@@ -23,9 +23,7 @@ body {
   overflow-x: hidden;
 }
 
-/* ════════════════════════════════
-   ANIMATED BACKGROUND
-════════════════════════════════ */
+/*ANIMATED BACKGROUND*/
 .vv-bg {
   min-height: 100vh;
   background: linear-gradient(135deg, #1a0000 0%, #3d0000 30%, #1a0000 60%, #0d0000 100%);
@@ -64,9 +62,7 @@ body {
   z-index: 0;
 }
 
-/* ════════════════════════════════
-   GLASS CARD
-════════════════════════════════ */
+/*GLASS CARD*/
 .glass-card {
   background: rgba(253, 248, 240, 0.04);
   backdrop-filter: blur(24px);
@@ -91,9 +87,7 @@ body {
     inset 0 1px 0 rgba(255,255,255,0.8);
 }
 
-/* ════════════════════════════════
-   GOLD LINE DECORATIONS
-════════════════════════════════ */
+/*GOLD LINE DECORATIONS*/
 .gold-rule {
   height: 1px;
   background: linear-gradient(90deg, transparent 0%, rgba(212,175,55,0.8) 40%, rgba(212,175,55,0.8) 60%, transparent 100%);
@@ -113,9 +107,7 @@ body {
 .gold-corner-bl { bottom: 12px; left: 12px; border-width: 0 0 1px 1px; }
 .gold-corner-br { bottom: 12px; right: 12px; border-width: 0 1px 1px 0; }
 
-/* ════════════════════════════════
-   TYPOGRAPHY
-════════════════════════════════ */
+/*TYPOGRAPHY*/
 .display-title {
   font-family: 'Cormorant Garamond', serif;
   font-weight: 300;
@@ -133,9 +125,7 @@ body {
 .cream-text { color: #FDF8F0; }
 .maroon-text { color: var(--maroon); }
 
-/* ════════════════════════════════
-   INPUTS — dark glass style
-════════════════════════════════ */
+/*INPUTS — dark glass style*/
 .vv-input {
   width: 100%;
   height: 52px;
@@ -170,9 +160,7 @@ body {
   background: #fff;
 }
 
-/* ════════════════════════════════
-   BUTTONS
-════════════════════════════════ */
+/*BUTTONS*/
 .btn-gold {
   position: relative;
   overflow: hidden;
@@ -228,9 +216,7 @@ body {
   color: var(--gold-light);
 }
 
-/* ════════════════════════════════
-   OTP INPUTS
-════════════════════════════════ */
+/*OTP INPUTS*/
 .otp-input {
   width: 56px; height: 68px;
   text-align: center;
@@ -254,9 +240,7 @@ body {
   background: rgba(212,175,55,0.08);
 }
 
-/* ════════════════════════════════
-   LABELS
-════════════════════════════════ */
+/*LABELS*/
 .field-label {
   display: block;
   font-family: 'Jost', sans-serif;
@@ -271,9 +255,7 @@ body {
   color: rgba(139,0,0,0.5);
 }
 
-/* ════════════════════════════════
-   ANIMATIONS
-════════════════════════════════ */
+/*ANIMATIONS*/
 @keyframes orbFloat {
   0%, 100% { transform: translate(0, 0) scale(1); }
   33%       { transform: translate(30px, -40px) scale(1.05); }
@@ -335,9 +317,7 @@ body {
 .anim-float     { animation: floatUp 4s ease-in-out infinite; }
 .anim-border-glow { animation: borderGlow 3s ease-in-out infinite; }
 
-/* ════════════════════════════════
-   STEP INDICATOR
-════════════════════════════════ */
+/*STEP INDICATOR*/
 .step-dot-active {
   background: linear-gradient(135deg, #D4AF37, #F5D060);
   box-shadow: 0 0 0 4px rgba(212,175,55,0.2), 0 0 20px rgba(212,175,55,0.3);
@@ -352,9 +332,7 @@ body {
   border: 1px solid rgba(212,175,55,0.2);
 }
 
-/* ════════════════════════════════
-   ROLE CARD
-════════════════════════════════ */
+/*ROLE CARD*/
 .role-card {
   border: 1px solid rgba(212,175,55,0.15);
   border-radius: 14px;
@@ -383,9 +361,7 @@ body {
 }
 .role-card.selected::before { opacity: 1; }
 
-/* ════════════════════════════════
-   UPLOAD ZONE
-════════════════════════════════ */
+/*UPLOAD ZONE*/
 .upload-zone {
   border: 1.5px dashed rgba(212,175,55,0.3);
   border-radius: 14px;
@@ -402,9 +378,7 @@ body {
   transform: scale(1.01);
 }
 
-/* ════════════════════════════════
-   SIDEBAR (Sub Admin)
-════════════════════════════════ */
+/*SIDEBAR (Sub Admin)*/
 .sidebar-item {
   display: flex; align-items: center; gap: 10px;
   padding: 10px 14px;
@@ -423,9 +397,7 @@ body {
   border: 1px solid rgba(212,175,55,0.2);
 }
 
-/* ════════════════════════════════
-   FLOATING PARTICLES (decorative)
-════════════════════════════════ */
+/*FLOATING PARTICLES (decorative)*/
 .particle {
   position: absolute;
   width: 3px; height: 3px;
