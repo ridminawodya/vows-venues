@@ -7,9 +7,9 @@ type Section = 'kyc'|'reported'|'users'|'fraud'
 
 /* ── DATA ── */
 const KYC_DATA = [
-  { id:1, name:'Nimal Perera',      initials:'NP', role:'Marriage seeker', docType:'NIC',      docs:['NIC_front.jpg','NIC_back.jpg'],                       submitted:'2 hours ago',  status:'pending'  as Status, color:'#D4AF37' },
+  { id:1, name:'Nimal Perera',      initials:'NP', role:'Marriage seeker', docType:'NIC',      docs:['NIC_front.jpg','NIC_back.jpg'],                       submitted:'2 hours ago',  status:'pending'  as Status, color:'#C5A059' },
   { id:2, name:'Amali Silva',       initials:'AS', role:'Marriage seeker', docType:'Passport', docs:['Passport_scan.pdf'],                                  submitted:'5 hours ago',  status:'approved' as Status, color:'#5DCAA5' },
-  { id:3, name:'Ruwan Jayawardena', initials:'RJ', role:'Service agent',   docType:'NIC',      docs:['NIC_front.jpg','NIC_back.jpg','Business_reg.pdf'],    submitted:'1 day ago',    status:'pending'  as Status, color:'#F5A623' },
+  { id:3, name:'Ruwan Jayawardena', initials:'RJ', role:'Service agent',   docType:'NIC',      docs:['NIC_front.jpg','NIC_back.jpg','Business_reg.pdf'],    submitted:'1 day ago',    status:'pending'  as Status, color:'#D9BC85' },
   { id:4, name:'Dilani Fernando',   initials:'DF', role:'Marriage seeker', docType:'NIC',      docs:['NIC_front.jpg','NIC_back.jpg'],                       submitted:'3 hours ago',  status:'rejected' as Status, color:'#E24B4A' },
   { id:5, name:'Kasun Bandara',     initials:'KB', role:'Service agent',   docType:'Licence',  docs:['Licence_front.jpg','Licence_back.jpg'],               submitted:'4 hours ago',  status:'pending'  as Status, color:'#A78BFA' },
   { id:6, name:'Nethmi Rathnayake', initials:'NR', role:'Marriage seeker', docType:'NIC',      docs:['NIC_front.jpg','NIC_back.jpg'],                       submitted:'6 hours ago',  status:'approved' as Status, color:'#F472B6' },
@@ -63,10 +63,10 @@ const riskColor: Record<string,string> = {
 }
 const riskBg: Record<string,string> = {
   critical:'rgba(220,38,38,0.1)', high:'rgba(234,88,12,0.1)',
-  medium:'rgba(212,175,55,0.1)', low:'rgba(34,197,94,0.08)'
+  medium:'rgba(197,160,89,0.1)', low:'rgba(34,197,94,0.08)'
 }
-const sevColor: Record<string,string> = { high:'rgba(220,38,38,0.9)', medium:'rgba(212,175,55,0.9)', low:'rgba(34,197,94,0.8)' }
-const sevBg: Record<string,string>    = { high:'rgba(220,38,38,0.08)', medium:'rgba(212,175,55,0.08)', low:'rgba(34,197,94,0.06)' }
+const sevColor: Record<string,string> = { high:'rgba(220,38,38,0.9)', medium:'rgba(197,160,89,0.9)', low:'rgba(34,197,94,0.8)' }
+const sevBg: Record<string,string>    = { high:'rgba(220,38,38,0.08)', medium:'rgba(197,160,89,0.08)', low:'rgba(34,197,94,0.06)' }
 
 const Pill=({label,color,bg}:{label:string,color:string,bg:string})=>(
   <span style={{fontSize:'10px',fontWeight:600,letterSpacing:'0.08em',textTransform:'uppercase',
@@ -93,7 +93,7 @@ useEffect(() => {
         docs: [doc.doc_type + '_' + doc.side + '.jpg'],
         submitted: new Date(doc.submitted_at).toLocaleString(),
         status: doc.status,
-        color: '#D4AF37',
+        color: '#C5A059',
       }))
       setKyc(mapped)
     } catch (err) {
@@ -138,15 +138,15 @@ useEffect(() => {
 
       {/* ── SIDEBAR ── */}
       <aside style={{width:'220px',background:'rgba(0,0,0,0.6)',backdropFilter:'blur(20px)',
-        borderRight:'1px solid rgba(212,175,55,0.12)',display:'flex',flexDirection:'column',
+        borderRight:'1px solid rgba(197,160,89,0.12)',display:'flex',flexDirection:'column',
         padding:'24px 12px',gap:'4px',flexShrink:0,position:'relative',zIndex:10}}>
 
         {/* Logo */}
-        <div style={{padding:'0 8px 20px',marginBottom:'4px',borderBottom:'1px solid rgba(212,175,55,0.1)'}}>
+        <div style={{padding:'0 8px 20px',marginBottom:'4px',borderBottom:'1px solid rgba(197,160,89,0.1)'}}>
           <div style={{fontFamily:"'Cormorant Garamond',serif",fontSize:'22px',fontWeight:300,
-            background:'linear-gradient(135deg,#D4AF37,#F5D060)',WebkitBackgroundClip:'text',
+            background:'linear-gradient(135deg,#C5A059,#D9BC85)',WebkitBackgroundClip:'text',
             WebkitTextFillColor:'transparent',backgroundClip:'text'}}>V&amp;V</div>
-          <div style={{fontSize:'9px',letterSpacing:'0.2em',color:'rgba(212,175,55,0.4)',textTransform:'uppercase',marginTop:'2px'}}>Sub Admin</div>
+          <div style={{fontSize:'9px',letterSpacing:'0.2em',color:'rgba(197,160,89,0.4)',textTransform:'uppercase',marginTop:'2px'}}>Sub Admin</div>
         </div>
 
         {/* Nav */}
@@ -154,8 +154,8 @@ useEffect(() => {
           <button key={item.id} onClick={()=>setSection(item.id)}
             className="sidebar-item" style={{border:'none',background:'none',width:'100%',textAlign:'left',
               ...(section===item.id ? {
-                background:'linear-gradient(135deg,rgba(212,175,55,0.12),rgba(212,175,55,0.04))',
-                color:'#F5D060',border:'1px solid rgba(212,175,55,0.2)',borderRadius:'10px'
+                background:'linear-gradient(135deg,rgba(197,160,89,0.12),rgba(197,160,89,0.04))',
+                color:'#D9BC85',border:'1px solid rgba(197,160,89,0.2)',borderRadius:'10px'
               } : {})}}>
             <span style={{fontSize:'16px'}}>{item.icon}</span>
             <span style={{flex:1}}>{item.label}</span>
@@ -167,24 +167,24 @@ useEffect(() => {
         ))}
 
         {/* Profile at bottom */}
-        <div style={{marginTop:'auto',paddingTop:'16px',borderTop:'1px solid rgba(212,175,55,0.1)'}}>
+        <div style={{marginTop:'auto',paddingTop:'16px',borderTop:'1px solid rgba(197,160,89,0.1)'}}>
           <button onClick={()=>setShowProfile(!showProfile)}
             style={{width:'100%',background:'none',border:'none',cursor:'pointer',
               display:'flex',alignItems:'center',gap:'10px',padding:'8px',
               borderRadius:'10px',transition:'background 0.2s'}}
-            onMouseEnter={e=>(e.currentTarget.style.background='rgba(212,175,55,0.06)')}
+            onMouseEnter={e=>(e.currentTarget.style.background='rgba(197,160,89,0.06)')}
             onMouseLeave={e=>(e.currentTarget.style.background='none')}>
             <div style={{width:'36px',height:'36px',borderRadius:'50%',flexShrink:0,
-              background:'linear-gradient(135deg,#7a0000,#cc0000)',
+              background:'linear-gradient(135deg,#660019,#A0002A)',
               display:'flex',alignItems:'center',justifyContent:'center',
-              fontSize:'12px',fontWeight:600,color:'#D4AF37',
-              boxShadow:'0 0 12px rgba(139,0,0,0.4)'}}>
+              fontSize:'12px',fontWeight:600,color:'#C5A059',
+              boxShadow:'0 0 12px rgba(128,0,32,0.4)'}}>
               {ADMIN.avatar}
             </div>
             <div style={{textAlign:'left',flex:1,minWidth:0}}>
-              <div style={{fontSize:'12px',fontWeight:500,color:'rgba(212,175,55,0.8)',
+              <div style={{fontSize:'12px',fontWeight:500,color:'rgba(197,160,89,0.8)',
                 overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{ADMIN.name.split(' ')[0]}</div>
-              <div style={{fontSize:'10px',color:'rgba(212,175,55,0.35)',display:'flex',alignItems:'center',gap:'4px'}}>
+              <div style={{fontSize:'10px',color:'rgba(197,160,89,0.35)',display:'flex',alignItems:'center',gap:'4px'}}>
                 <span style={{width:'5px',height:'5px',borderRadius:'50%',background:'#4ade80',display:'inline-block'}}/>
                 Online
               </div>
@@ -194,19 +194,19 @@ useEffect(() => {
           {/* Profile dropdown */}
           {showProfile&&(
             <div style={{position:'absolute',bottom:'90px',left:'12px',right:'12px',
-              background:'rgba(15,0,0,0.95)',backdropFilter:'blur(20px)',
-              border:'1px solid rgba(212,175,55,0.2)',borderRadius:'14px',padding:'16px',zIndex:100,
+              background:'rgba(13,0,4,0.95)',backdropFilter:'blur(20px)',
+              border:'1px solid rgba(197,160,89,0.2)',borderRadius:'14px',padding:'16px',zIndex:100,
               boxShadow:'0 20px 60px rgba(0,0,0,0.8)'}}>
               <div style={{textAlign:'center',marginBottom:'14px'}}>
                 <div style={{width:'56px',height:'56px',borderRadius:'50%',margin:'0 auto 8px',
-                  background:'linear-gradient(135deg,#7a0000,#cc0000)',
+                  background:'linear-gradient(135deg,#660019,#A0002A)',
                   display:'flex',alignItems:'center',justifyContent:'center',
-                  fontSize:'20px',fontWeight:600,color:'#D4AF37',
-                  boxShadow:'0 0 20px rgba(139,0,0,0.5)'}}>
+                  fontSize:'20px',fontWeight:600,color:'#C5A059',
+                  boxShadow:'0 0 20px rgba(128,0,32,0.5)'}}>
                   {ADMIN.avatar}
                 </div>
-                <div style={{fontSize:'14px',fontWeight:500,color:'#F5D060'}}>{ADMIN.name}</div>
-                <div style={{fontSize:'11px',color:'rgba(212,175,55,0.45)',marginTop:'2px'}}>{ADMIN.role}</div>
+                <div style={{fontSize:'14px',fontWeight:500,color:'#D9BC85'}}>{ADMIN.name}</div>
+                <div style={{fontSize:'11px',color:'rgba(197,160,89,0.45)',marginTop:'2px'}}>{ADMIN.role}</div>
               </div>
               <div className="gold-rule" style={{marginBottom:'12px'}}/>
               {[
@@ -214,23 +214,23 @@ useEffect(() => {
               ].map(([ic,val])=>(
                 <div key={val} style={{display:'flex',alignItems:'center',gap:'8px',marginBottom:'7px'}}>
                   <span style={{fontSize:'12px'}}>{ic}</span>
-                  <span style={{fontSize:'11px',color:'rgba(212,175,55,0.55)',overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{val}</span>
+                  <span style={{fontSize:'11px',color:'rgba(197,160,89,0.55)',overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{val}</span>
                 </div>
               ))}
               <div className="gold-rule" style={{margin:'12px 0 10px'}}/>
               <div style={{display:'grid',gridTemplateColumns:'1fr 1fr 1fr',gap:'6px',textAlign:'center'}}>
                 {[['Reviewed',ADMIN.reviewed],['Approved',ADMIN.approved],['Rejected',ADMIN.rejected]].map(([l,v])=>(
-                  <div key={String(l)} style={{background:'rgba(212,175,55,0.05)',borderRadius:'8px',padding:'6px 2px',border:'1px solid rgba(212,175,55,0.1)'}}>
+                  <div key={String(l)} style={{background:'rgba(197,160,89,0.05)',borderRadius:'8px',padding:'6px 2px',border:'1px solid rgba(197,160,89,0.1)'}}>
                     <div style={{fontFamily:"'Cormorant Garamond',serif",fontSize:'18px',
-                      background:'linear-gradient(135deg,#D4AF37,#F5D060)',WebkitBackgroundClip:'text',
+                      background:'linear-gradient(135deg,#C5A059,#D9BC85)',WebkitBackgroundClip:'text',
                       WebkitTextFillColor:'transparent',backgroundClip:'text'}}>{v}</div>
-                    <div style={{fontSize:'9px',color:'rgba(212,175,55,0.35)',letterSpacing:'0.05em'}}>{l}</div>
+                    <div style={{fontSize:'9px',color:'rgba(197,160,89,0.35)',letterSpacing:'0.05em'}}>{l}</div>
                   </div>
                 ))}
               </div>
               <button onClick={()=>setShowProfile(false)} style={{width:'100%',marginTop:'10px',
-                padding:'7px',borderRadius:'8px',background:'rgba(139,0,0,0.3)',
-                border:'1px solid rgba(139,0,0,0.4)',color:'rgba(212,175,55,0.6)',
+                padding:'7px',borderRadius:'8px',background:'rgba(128,0,32,0.3)',
+                border:'1px solid rgba(128,0,32,0.4)',color:'rgba(197,160,89,0.6)',
                 fontSize:'11px',cursor:'pointer',fontFamily:"'Jost',sans-serif"}}>
                 Close
               </button>
@@ -243,19 +243,19 @@ useEffect(() => {
       <main style={{flex:1,display:'flex',flexDirection:'column',overflow:'hidden',position:'relative',zIndex:5}}>
 
         {/* Header */}
-        <header style={{padding:'18px 28px',borderBottom:'1px solid rgba(212,175,55,0.1)',
+        <header style={{padding:'18px 28px',borderBottom:'1px solid rgba(197,160,89,0.1)',
           background:'rgba(0,0,0,0.3)',backdropFilter:'blur(10px)',
           display:'flex',alignItems:'center',justifyContent:'space-between',flexShrink:0}}>
           <div>
             <h1 style={{fontFamily:"'Cormorant Garamond',serif",fontSize:'26px',fontWeight:400,
-              background:'linear-gradient(135deg,#D4AF37,#F5D060)',WebkitBackgroundClip:'text',
+              background:'linear-gradient(135deg,#C5A059,#D9BC85)',WebkitBackgroundClip:'text',
               WebkitTextFillColor:'transparent',backgroundClip:'text',lineHeight:1.2}}>
               {section==='kyc'&&'KYC Review Queue'}
               {section==='reported'&&'Reported Users'}
               {section==='users'&&'All Users'}
               {section==='fraud'&&'Fraud Monitor'}
             </h1>
-            <p style={{fontSize:'12px',color:'rgba(212,175,55,0.35)',marginTop:'2px',fontWeight:300}}>
+            <p style={{fontSize:'12px',color:'rgba(197,160,89,0.35)',marginTop:'2px',fontWeight:300}}>
               {section==='kyc'&&'Review and verify identity documents'}
               {section==='reported'&&'Investigate flagged profiles and incidents'}
               {section==='users'&&'Manage all registered users and their roles'}
@@ -268,11 +268,11 @@ useEffect(() => {
               <input value={userSearch} onChange={e=>setUserSearch(e.target.value)}
                 placeholder="Search users…"
                 style={{height:'38px',paddingLeft:'36px',paddingRight:'14px',width:'220px',
-                  background:'rgba(212,175,55,0.06)',border:'1px solid rgba(212,175,55,0.15)',
-                  borderRadius:'10px',color:'rgba(212,175,55,0.8)',fontSize:'13px',
+                  background:'rgba(197,160,89,0.06)',border:'1px solid rgba(197,160,89,0.15)',
+                  borderRadius:'10px',color:'rgba(197,160,89,0.8)',fontSize:'13px',
                   fontFamily:"'Jost',sans-serif",outline:'none'}}/>
               <span style={{position:'absolute',left:'12px',top:'50%',transform:'translateY(-50%)',
-                color:'rgba(212,175,55,0.4)',fontSize:'14px'}}>🔍</span>
+                color:'rgba(197,160,89,0.4)',fontSize:'14px'}}>🔍</span>
             </div>
           )}
         </header>
@@ -283,11 +283,11 @@ useEffect(() => {
           {section==='kyc'&&(<>
             {/* Summary cards */}
             <div style={{display:'grid',gridTemplateColumns:'repeat(4,1fr)',gap:'12px',marginBottom:'20px'}}>
-              {[['All',kycCounts.all,'rgba(212,175,55,0.7)'],['Pending',kycCounts.pending,'rgba(234,88,12,0.8)'],
+              {[['All',kycCounts.all,'rgba(197,160,89,0.7)'],['Pending',kycCounts.pending,'rgba(234,88,12,0.8)'],
                 ['Approved',kycCounts.approved,'rgba(34,197,94,0.7)'],['Rejected',kycCounts.rejected,'rgba(220,38,38,0.7)']].map(([l,v,c])=>(
-                <div key={String(l)} style={{background:'rgba(212,175,55,0.04)',border:'1px solid rgba(212,175,55,0.1)',
+                <div key={String(l)} style={{background:'rgba(197,160,89,0.04)',border:'1px solid rgba(197,160,89,0.1)',
                   borderRadius:'12px',padding:'14px 16px',display:'flex',alignItems:'center',justifyContent:'space-between'}}>
-                  <span style={{fontSize:'12px',color:'rgba(212,175,55,0.4)',fontWeight:400}}>{l}</span>
+                  <span style={{fontSize:'12px',color:'rgba(197,160,89,0.4)',fontWeight:400}}>{l}</span>
                   <span style={{fontFamily:"'Cormorant Garamond',serif",fontSize:'26px',color:String(c),fontWeight:300}}>{v}</span>
                 </div>
               ))}
@@ -299,10 +299,10 @@ useEffect(() => {
                 <button key={f} onClick={()=>setKycFilter(f)}
                   style={{padding:'5px 14px',borderRadius:'99px',fontSize:'12px',cursor:'pointer',
                     fontFamily:"'Jost',sans-serif",transition:'all 0.2s',
-                    background:kycFilter===f?'linear-gradient(135deg,#7a0000,#cc0000)':'rgba(212,175,55,0.06)',
-                    color:kycFilter===f?'#D4AF37':'rgba(212,175,55,0.4)',
-                    boxShadow:kycFilter===f?'0 4px 12px rgba(139,0,0,0.3)':'none',
-                    border:kycFilter===f?'none':'1px solid rgba(212,175,55,0.12)'}}>
+                    background:kycFilter===f?'linear-gradient(135deg,#660019,#A0002A)':'rgba(197,160,89,0.06)',
+                    color:kycFilter===f?'#C5A059':'rgba(197,160,89,0.4)',
+                    boxShadow:kycFilter===f?'0 4px 12px rgba(128,0,32,0.3)':'none',
+                    border:kycFilter===f?'none':'1px solid rgba(197,160,89,0.12)'}}>
                   {f.charAt(0).toUpperCase()+f.slice(1)} ({kycCounts[f]})
                 </button>
               ))}
@@ -311,9 +311,9 @@ useEffect(() => {
             <div style={{display:'flex',flexDirection:'column',gap:'10px'}}>
               {visibleKyc.map(entry=>(
                 <div key={entry.id} onClick={()=>setExpanded(expanded===entry.id?null:entry.id)}
-                  style={{background:'rgba(212,175,55,0.03)',border:`1px solid ${expanded===entry.id?'rgba(212,175,55,0.3)':'rgba(212,175,55,0.1)'}`,
+                  style={{background:'rgba(197,160,89,0.03)',border:`1px solid ${expanded===entry.id?'rgba(197,160,89,0.3)':'rgba(197,160,89,0.1)'}`,
                     borderRadius:'14px',overflow:'hidden',cursor:'pointer',transition:'all 0.2s',
-                    boxShadow:expanded===entry.id?'0 0 24px rgba(212,175,55,0.08)':'none'}}>
+                    boxShadow:expanded===entry.id?'0 0 24px rgba(197,160,89,0.08)':'none'}}>
                   <div style={{padding:'14px 18px',display:'flex',alignItems:'center',gap:'12px'}}>
                     <div style={{width:'40px',height:'40px',borderRadius:'50%',flexShrink:0,
                       display:'flex',alignItems:'center',justifyContent:'center',
@@ -323,25 +323,25 @@ useEffect(() => {
                       <div style={{display:'flex',alignItems:'center',gap:'8px'}}>
                         <span style={{fontSize:'14px',fontWeight:500,color:'rgba(253,248,240,0.85)'}}>{entry.name}</span>
                         <Pill label={entry.status}
-                          color={entry.status==='approved'?'rgba(34,197,94,0.9)':entry.status==='rejected'?'rgba(220,38,38,0.9)':'rgba(212,175,55,0.8)'}
-                          bg={entry.status==='approved'?'rgba(34,197,94,0.08)':entry.status==='rejected'?'rgba(220,38,38,0.08)':'rgba(212,175,55,0.06)'}/>
+                          color={entry.status==='approved'?'rgba(34,197,94,0.9)':entry.status==='rejected'?'rgba(220,38,38,0.9)':'rgba(197,160,89,0.8)'}
+                          bg={entry.status==='approved'?'rgba(34,197,94,0.08)':entry.status==='rejected'?'rgba(220,38,38,0.08)':'rgba(197,160,89,0.06)'}/>
                       </div>
-                      <div style={{fontSize:'11px',color:'rgba(212,175,55,0.35)',marginTop:'2px'}}>
+                      <div style={{fontSize:'11px',color:'rgba(197,160,89,0.35)',marginTop:'2px'}}>
                         {entry.role} · {entry.docType} · {entry.submitted}
                       </div>
                     </div>
-                    <span style={{color:'rgba(212,175,55,0.3)',fontSize:'12px',transition:'transform 0.2s',
+                    <span style={{color:'rgba(197,160,89,0.3)',fontSize:'12px',transition:'transform 0.2s',
                       display:'inline-block',transform:expanded===entry.id?'rotate(180deg)':'rotate(0)'}}>▼</span>
                   </div>
 
                   {expanded===entry.id&&(
-                    <div style={{padding:'0 18px 16px',borderTop:'1px solid rgba(212,175,55,0.08)'}}>
-                      <p style={{fontSize:'11px',color:'rgba(212,175,55,0.4)',marginBottom:'10px',marginTop:'12px',letterSpacing:'0.1em',textTransform:'uppercase'}}>Documents submitted</p>
+                    <div style={{padding:'0 18px 16px',borderTop:'1px solid rgba(197,160,89,0.08)'}}>
+                      <p style={{fontSize:'11px',color:'rgba(197,160,89,0.4)',marginBottom:'10px',marginTop:'12px',letterSpacing:'0.1em',textTransform:'uppercase'}}>Documents submitted</p>
                       <div style={{display:'flex',flexWrap:'wrap',gap:'8px',marginBottom:'14px'}}>
                         {entry.docs.map(doc=>(
                           <div key={doc} style={{display:'flex',alignItems:'center',gap:'6px',
-                            background:'rgba(212,175,55,0.06)',border:'1px solid rgba(212,175,55,0.15)',
-                            borderRadius:'8px',padding:'6px 12px',fontSize:'12px',color:'rgba(212,175,55,0.7)',cursor:'pointer'}}>
+                            background:'rgba(197,160,89,0.06)',border:'1px solid rgba(197,160,89,0.15)',
+                            borderRadius:'8px',padding:'6px 12px',fontSize:'12px',color:'rgba(197,160,89,0.7)',cursor:'pointer'}}>
                             📄 {doc}
                           </div>
                         ))}
@@ -375,8 +375,8 @@ useEffect(() => {
                               background:'rgba(220,38,38,0.08)',color:'#fca5a5',
                               fontSize:'13px',fontFamily:"'Jost',sans-serif"}}>✕ Reject</button>
                           <button onClick={e=>e.stopPropagation()}
-                            style={{padding:'0 16px',height:'38px',borderRadius:'9px',border:'1px solid rgba(212,175,55,0.15)',
-                              background:'transparent',color:'rgba(212,175,55,0.5)',cursor:'pointer',
+                            style={{padding:'0 16px',height:'38px',borderRadius:'9px',border:'1px solid rgba(197,160,89,0.15)',
+                              background:'transparent',color:'rgba(197,160,89,0.5)',cursor:'pointer',
                               fontSize:'12px',fontFamily:"'Jost',sans-serif"}}>👁 View</button>
                         </div>
                       )}
@@ -399,7 +399,7 @@ useEffect(() => {
           {section==='reported'&&(
             <div style={{display:'flex',flexDirection:'column',gap:'10px'}}>
               {REPORTED_DATA.map(r=>(
-                <div key={r.id} style={{background:'rgba(212,175,55,0.03)',border:'1px solid rgba(212,175,55,0.1)',borderRadius:'14px',padding:'18px 20px'}}>
+                <div key={r.id} style={{background:'rgba(197,160,89,0.03)',border:'1px solid rgba(197,160,89,0.1)',borderRadius:'14px',padding:'18px 20px'}}>
                   <div style={{display:'flex',alignItems:'flex-start',gap:'12px'}}>
                     <div style={{width:'38px',height:'38px',borderRadius:'50%',flexShrink:0,
                       background:sevBg[r.severity],border:`1px solid ${sevColor[r.severity]}40`,
@@ -411,17 +411,17 @@ useEffect(() => {
                         </span>
                         <Pill label={r.severity} color={sevColor[r.severity]} bg={sevBg[r.severity]}/>
                         <Pill label={r.status.replace('_',' ')}
-                          color={r.status==='resolved'?'rgba(34,197,94,0.8)':'rgba(212,175,55,0.7)'}
-                          bg={r.status==='resolved'?'rgba(34,197,94,0.08)':'rgba(212,175,55,0.06)'}/>
+                          color={r.status==='resolved'?'rgba(34,197,94,0.8)':'rgba(197,160,89,0.7)'}
+                          bg={r.status==='resolved'?'rgba(34,197,94,0.08)':'rgba(197,160,89,0.06)'}/>
                       </div>
-                      <p style={{fontSize:'13px',color:'rgba(212,175,55,0.55)',marginBottom:'6px',lineHeight:1.5}}>{r.reason}</p>
-                      <p style={{fontSize:'11px',color:'rgba(212,175,55,0.3)'}}>Reported by <strong style={{color:'rgba(212,175,55,0.5)'}}>{r.reporter}</strong> · {r.time}</p>
+                      <p style={{fontSize:'13px',color:'rgba(197,160,89,0.55)',marginBottom:'6px',lineHeight:1.5}}>{r.reason}</p>
+                      <p style={{fontSize:'11px',color:'rgba(197,160,89,0.3)'}}>Reported by <strong style={{color:'rgba(197,160,89,0.5)'}}>{r.reporter}</strong> · {r.time}</p>
                     </div>
                     <div style={{display:'flex',gap:'6px',flexShrink:0}}>
                       <button style={{padding:'6px 12px',borderRadius:'8px',fontSize:'11px',cursor:'pointer',fontFamily:"'Jost',sans-serif",
                         background:'rgba(220,38,38,0.1)',border:'1px solid rgba(220,38,38,0.3)',color:'#fca5a5'}}>Suspend</button>
                       <button style={{padding:'6px 12px',borderRadius:'8px',fontSize:'11px',cursor:'pointer',fontFamily:"'Jost',sans-serif",
-                        background:'rgba(212,175,55,0.06)',border:'1px solid rgba(212,175,55,0.15)',color:'rgba(212,175,55,0.6)'}}>Review</button>
+                        background:'rgba(197,160,89,0.06)',border:'1px solid rgba(197,160,89,0.15)',color:'rgba(197,160,89,0.6)'}}>Review</button>
                     </div>
                   </div>
                 </div>
@@ -431,42 +431,42 @@ useEffect(() => {
 
           {/* ════ USERS SECTION ════ */}
           {section==='users'&&(
-            <div style={{background:'rgba(212,175,55,0.02)',border:'1px solid rgba(212,175,55,0.1)',borderRadius:'14px',overflow:'hidden'}}>
+            <div style={{background:'rgba(197,160,89,0.02)',border:'1px solid rgba(197,160,89,0.1)',borderRadius:'14px',overflow:'hidden'}}>
               <table style={{width:'100%',borderCollapse:'collapse'}}>
                 <thead>
-                  <tr style={{borderBottom:'1px solid rgba(212,175,55,0.1)'}}>
+                  <tr style={{borderBottom:'1px solid rgba(197,160,89,0.1)'}}>
                     {['User','Role','Joined','KYC','Last Login','Status','Actions'].map(h=>(
                       <th key={h} style={{padding:'12px 16px',textAlign:'left',fontSize:'10px',
-                        letterSpacing:'0.12em',textTransform:'uppercase',color:'rgba(212,175,55,0.4)',fontWeight:500}}>{h}</th>
+                        letterSpacing:'0.12em',textTransform:'uppercase',color:'rgba(197,160,89,0.4)',fontWeight:500}}>{h}</th>
                     ))}
                   </tr>
                 </thead>
                 <tbody>
                   {visibleUsers.map((u,i)=>(
-                    <tr key={u.id} style={{borderBottom:'1px solid rgba(212,175,55,0.06)',
-                      background:i%2===0?'transparent':'rgba(212,175,55,0.015)'}}>
+                    <tr key={u.id} style={{borderBottom:'1px solid rgba(197,160,89,0.06)',
+                      background:i%2===0?'transparent':'rgba(197,160,89,0.015)'}}>
                       <td style={{padding:'12px 16px'}}>
                         <div style={{display:'flex',alignItems:'center',gap:'10px'}}>
                           <div style={{width:'32px',height:'32px',borderRadius:'50%',flexShrink:0,
-                            background:'linear-gradient(135deg,rgba(139,0,0,0.6),rgba(100,0,0,0.8))',
+                            background:'linear-gradient(135deg,rgba(128,0,32,0.6),rgba(102,0,25,0.8))',
                             display:'flex',alignItems:'center',justifyContent:'center',
-                            fontSize:'11px',fontWeight:600,color:'#D4AF37'}}>
+                            fontSize:'11px',fontWeight:600,color:'#C5A059'}}>
                             {u.name.split(' ').map(n=>n[0]).join('').slice(0,2)}
                           </div>
                           <div>
                             <div style={{fontSize:'13px',fontWeight:500,color:'rgba(253,248,240,0.8)'}}>{u.name}</div>
-                            <div style={{fontSize:'11px',color:'rgba(212,175,55,0.35)'}}>{u.email}</div>
+                            <div style={{fontSize:'11px',color:'rgba(197,160,89,0.35)'}}>{u.email}</div>
                           </div>
                         </div>
                       </td>
-                      <td style={{padding:'12px 16px',fontSize:'12px',color:'rgba(212,175,55,0.5)'}}>{u.role}</td>
-                      <td style={{padding:'12px 16px',fontSize:'12px',color:'rgba(212,175,55,0.4)'}}>{u.joined}</td>
+                      <td style={{padding:'12px 16px',fontSize:'12px',color:'rgba(197,160,89,0.5)'}}>{u.role}</td>
+                      <td style={{padding:'12px 16px',fontSize:'12px',color:'rgba(197,160,89,0.4)'}}>{u.joined}</td>
                       <td style={{padding:'12px 16px'}}>
                         <Pill label={u.kyc}
-                          color={u.kyc==='verified'?'rgba(34,197,94,0.8)':u.kyc==='pending'?'rgba(212,175,55,0.7)':'rgba(220,38,38,0.8)'}
-                          bg={u.kyc==='verified'?'rgba(34,197,94,0.06)':u.kyc==='pending'?'rgba(212,175,55,0.06)':'rgba(220,38,38,0.06)'}/>
+                          color={u.kyc==='verified'?'rgba(34,197,94,0.8)':u.kyc==='pending'?'rgba(197,160,89,0.7)':'rgba(220,38,38,0.8)'}
+                          bg={u.kyc==='verified'?'rgba(34,197,94,0.06)':u.kyc==='pending'?'rgba(197,160,89,0.06)':'rgba(220,38,38,0.06)'}/>
                       </td>
-                      <td style={{padding:'12px 16px',fontSize:'12px',color:'rgba(212,175,55,0.4)'}}>{u.lastLogin}</td>
+                      <td style={{padding:'12px 16px',fontSize:'12px',color:'rgba(197,160,89,0.4)'}}>{u.lastLogin}</td>
                       <td style={{padding:'12px 16px'}}>
                         <Pill label={u.status}
                           color={u.status==='active'?'rgba(34,197,94,0.8)':'rgba(220,38,38,0.8)'}
@@ -475,7 +475,7 @@ useEffect(() => {
                       <td style={{padding:'12px 16px'}}>
                         <div style={{display:'flex',gap:'5px'}}>
                           <button style={{padding:'4px 10px',borderRadius:'6px',fontSize:'10px',cursor:'pointer',fontFamily:"'Jost',sans-serif",
-                            background:'rgba(212,175,55,0.06)',border:'1px solid rgba(212,175,55,0.15)',color:'rgba(212,175,55,0.6)'}}>View</button>
+                            background:'rgba(197,160,89,0.06)',border:'1px solid rgba(197,160,89,0.15)',color:'rgba(197,160,89,0.6)'}}>View</button>
                           {u.status==='active'
                             ? <button style={{padding:'4px 10px',borderRadius:'6px',fontSize:'10px',cursor:'pointer',fontFamily:"'Jost',sans-serif",
                                 background:'rgba(220,38,38,0.08)',border:'1px solid rgba(220,38,38,0.25)',color:'#fca5a5'}}>Suspend</button>
@@ -507,18 +507,18 @@ useEffect(() => {
                       <div style={{display:'flex',alignItems:'center',gap:'8px',marginBottom:'4px',flexWrap:'wrap'}}>
                         <span style={{fontSize:'14px',fontWeight:600,color:riskColor[f.risk]}}>{f.type}</span>
                         <Pill label={f.risk} color={riskColor[f.risk]} bg={riskBg[f.risk]}/>
-                        <Pill label={f.action.replace(/_/g,' ')} color='rgba(212,175,55,0.7)' bg='rgba(212,175,55,0.06)'/>
+                        <Pill label={f.action.replace(/_/g,' ')} color='rgba(197,160,89,0.7)' bg='rgba(197,160,89,0.06)'/>
                       </div>
-                      <p style={{fontSize:'13px',color:'rgba(212,175,55,0.6)',marginBottom:'5px',lineHeight:1.5}}>{f.detail}</p>
-                      <p style={{fontSize:'11px',color:'rgba(212,175,55,0.3)'}}>
-                        User: <strong style={{color:'rgba(212,175,55,0.5)'}}>{f.user}</strong> · {f.time}
+                      <p style={{fontSize:'13px',color:'rgba(197,160,89,0.6)',marginBottom:'5px',lineHeight:1.5}}>{f.detail}</p>
+                      <p style={{fontSize:'11px',color:'rgba(197,160,89,0.3)'}}>
+                        User: <strong style={{color:'rgba(197,160,89,0.5)'}}>{f.user}</strong> · {f.time}
                       </p>
                     </div>
                     <div style={{display:'flex',gap:'6px',flexShrink:0}}>
                       <button style={{padding:'6px 12px',borderRadius:'8px',fontSize:'11px',cursor:'pointer',fontFamily:"'Jost',sans-serif",
                         background:'rgba(220,38,38,0.1)',border:'1px solid rgba(220,38,38,0.3)',color:'#fca5a5'}}>Ban</button>
                       <button style={{padding:'6px 12px',borderRadius:'8px',fontSize:'11px',cursor:'pointer',fontFamily:"'Jost',sans-serif",
-                        background:'rgba(212,175,55,0.06)',border:'1px solid rgba(212,175,55,0.15)',color:'rgba(212,175,55,0.6)'}}>Escalate</button>
+                        background:'rgba(197,160,89,0.06)',border:'1px solid rgba(197,160,89,0.15)',color:'rgba(197,160,89,0.6)'}}>Escalate</button>
                     </div>
                   </div>
                 </div>
