@@ -1,14 +1,21 @@
-# Node
+# Frontend (Next.js)
 frontend/node_modules/
 frontend/.next/
 frontend/.env.local
+frontend/out/
 
-# Python
+# Backend (Django)
 backend/env/
+backend/venv/
 backend/__pycache__/
 backend/**/__pycache__/
 backend/*.pyc
 backend/.env
+backend/db.sqlite3
+
+# Root (legacy - shouldn't exist but just in case)
+node_modules/
+.next/
 
 # OS
 .DS_Store
