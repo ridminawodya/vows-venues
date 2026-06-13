@@ -3,6 +3,7 @@ import { useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import AuthLayout from '@/components/ui/AuthLayout'
+import api from '@/lib/api'
 
 export default function RegisterPage() {
   const router = useRouter()
@@ -21,10 +22,25 @@ export default function RegisterPage() {
     if (form.password !== form.confirm) { setError('Passwords do not match'); return }
     setLoading(true); setError('')
     try {
-      await new Promise(r => setTimeout(r, 900))
-      router.push('/verify-otp?email=' + encodeURIComponent(form.email))
-    } catch { setError('Registration failed. Please try again.') }
-    finally { setLoading(false) }
+  await api.post('/api/auth/register/', {
+    first_name: form.firstName,
+    last_name:  form.lastName,
+    email:      form.email,
+    phone:      form.phone,
+    role:       form.role,
+    password:   form.password,
+    confirm:    form.confirm,
+  })
+  router.push('/verify-otp?email=' + encodeURIComponent(form.email))
+} catch (err: any) {
+  const data = err?.response?.data
+  if (data) {
+    const firstError = Object.values(data)[0]
+    setError(Array.isArray(firstError) ? firstError[0] : String(firstError))
+  } else {
+    setError('Registration failed. Please try again.')
+  }
+}finally { setLoading(false) }
   }
 
   return (
