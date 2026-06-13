@@ -59,7 +59,7 @@ export default function AuthLayout({ children, step, quote }: AuthLayoutProps) {
       <div className="fixed pointer-events-none" style={{bottom:'-15%',right:'-10%',width:'600px',height:'600px',borderRadius:'50%',background:'radial-gradient(circle,rgba(100,0,0,0.25) 0%,transparent 70%)',animation:'orbFloat 9s ease-in-out infinite reverse'}}/>
 
       <div className="relative z-10 w-full max-w-5xl mx-auto">
-        <div className="grid glass-card overflow-hidden" style={{gridTemplateColumns:'1fr 1.15fr',minHeight:'700px'}}>
+        <div className="grid lg:grid-cols-[1fr_1.15fr] glass-card overflow-hidden" style={{minHeight:'700px'}}>
 
           {/* ── LEFT panel ── */}
           <div className="relative flex flex-col items-center justify-between py-14 px-10 overflow-hidden"
