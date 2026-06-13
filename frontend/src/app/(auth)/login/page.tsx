@@ -3,6 +3,7 @@ import { useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import AuthLayout from '@/components/ui/AuthLayout'
+import api from '@/lib/api'
 
 export default function LoginPage() {
   const router = useRouter()
@@ -16,10 +17,19 @@ export default function LoginPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault(); setLoading(true); setError('')
     try {
-      await new Promise(r => setTimeout(r, 800))
-      router.push('/dashboard')
-    } catch { setError('Incorrect email or password.') }
-    finally { setLoading(false) }
+  const res = await api.post('/api/auth/login/', { email, password })
+  localStorage.setItem('access_token', res.data.access)
+  localStorage.setItem('refresh_token', res.data.refresh)
+  localStorage.setItem('user_role', res.data.role)
+
+  if (res.data.role === 'subadmin' || res.data.role === 'admin') {
+    router.push('/subadmin/kyc-queue')
+  } else {
+    router.push('/kyc/upload')
+  }
+} catch (err: any) {
+  setError(err?.response?.data?.error || 'Incorrect email or password.')
+}finally { setLoading(false) }
   }
 
   return (

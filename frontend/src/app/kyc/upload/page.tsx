@@ -2,6 +2,7 @@
 import { useState, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import AuthLayout from '@/components/ui/AuthLayout'
+import api from '@/lib/api'
 
 interface DocFile { name:string; size:string; status:'uploading'|'done' }
 
@@ -30,6 +31,31 @@ export default function KYCUploadPage() {
     {value:'licence',icon:'🚗',label:"Licence",sides:2},
   ]
   const sel=docTypes.find(d=>d.value===docType)!
+
+  const handleSubmit = async (e: React.FormEvent) => {
+  e.preventDefault()
+  if (!frontFile || frontFile.status !== 'done') return
+  setLoading(true)
+  try {
+    await api.post('/api/auth/kyc/upload/', {
+  doc_type: docType,
+  doc_url: 'https://placeholder-s3-url.com/' + frontFile.name,
+  side: 'front',
+})
+if (sel.sides === 2 && backFile) {
+  await api.post('/api/auth/kyc/upload/', {
+    doc_type: docType,
+    doc_url: 'https://placeholder-s3-url.com/' + backFile.name,
+    side: 'back',
+  })
+}
+    router.push('/kyc/upload?submitted=true')
+  } catch {
+    alert('Upload failed. Please try again.')
+  } finally {
+    setLoading(false)
+  }
+}
 
   const UploadZone=({side,file}:{side:'front'|'back',file:DocFile|null})=>(
     <div className="upload-zone" onClick={()=>(side==='front'?frontRef:backRef).current?.click()}
@@ -80,7 +106,7 @@ export default function KYCUploadPage() {
         </p>
       </div>
 
-      <form onSubmit={async e=>{e.preventDefault();setLoading(true);await new Promise(r=>setTimeout(r,800));router.push('/dashboard')}}>
+      <form onSubmit={handleSubmit}>
         {/* Doc type */}
         <div className="anim-fade-up-2" style={{marginBottom:'18px'}}>
           <label className="field-label">Document type</label>

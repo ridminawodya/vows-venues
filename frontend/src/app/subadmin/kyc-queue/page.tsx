@@ -1,5 +1,6 @@
 'use client'
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
+import api from '@/lib/api'
 
 type Status = 'pending'|'approved'|'rejected'
 type Section = 'kyc'|'reported'|'users'|'fraud'
@@ -76,7 +77,33 @@ const Pill=({label,color,bg}:{label:string,color:string,bg:string})=>(
 
 export default function SubAdminPage() {
   const [section, setSection] = useState<Section>('kyc')
-  const [kyc, setKyc]         = useState(KYC_DATA)
+  const [kyc, setKyc]         = useState<any[]>([])
+const [loadingKyc, setLoadingKyc] = useState(true)
+
+useEffect(() => {
+  const fetchQueue = async () => {
+    try {
+      const res = await api.get('/api/auth/kyc/queue/')
+      const mapped = res.data.map((doc: any) => ({
+        id: doc.id,
+        name: doc.user_name,
+        initials: doc.user_name.split(' ').map((n: string) => n[0]).join('').slice(0,2).toUpperCase(),
+        role: doc.user_role === 'seeker' ? 'Marriage seeker' : doc.user_role === 'agent' ? 'Service agent' : doc.user_role,
+        docType: doc.doc_type.toUpperCase(),
+        docs: [doc.doc_type + '_' + doc.side + '.jpg'],
+        submitted: new Date(doc.submitted_at).toLocaleString(),
+        status: doc.status,
+        color: '#D4AF37',
+      }))
+      setKyc(mapped)
+    } catch (err) {
+      console.error('Failed to fetch KYC queue', err)
+    } finally {
+      setLoadingKyc(false)
+    }
+  }
+  fetchQueue()
+}, [])
   const [kycFilter, setKycFilter] = useState<'all'|Status>('all')
   const [expanded, setExpanded]   = useState<number|null>(null)
   const [userSearch, setUserSearch] = useState('')
@@ -321,11 +348,29 @@ export default function SubAdminPage() {
                       </div>
                       {entry.status==='pending'&&(
                         <div style={{display:'flex',gap:'10px'}}>
-                          <button onClick={e=>{e.stopPropagation();setKyc(prev=>prev.map(k=>k.id===entry.id?{...k,status:'approved' as Status}:k));setExpanded(null)}}
+                          <button onClick={async e=>{
+                            e.stopPropagation()
+                            try {
+                              await api.patch(`/api/auth/kyc/${entry.id}/review/`, { status: 'approved' })
+                              setKyc(prev=>prev.map(k=>k.id===entry.id?{...k,status:'approved' as Status}:k))
+                              setExpanded(null)
+                            } catch {
+                              alert('Failed to approve')
+                            }
+                            }}
                             style={{flex:1,height:'38px',borderRadius:'9px',border:'none',cursor:'pointer',
                               background:'linear-gradient(135deg,#155534,#16a34a)',color:'#86efac',
                               fontSize:'13px',fontWeight:500,fontFamily:"'Jost',sans-serif"}}>✓ Approve</button>
-                          <button onClick={e=>{e.stopPropagation();setKyc(prev=>prev.map(k=>k.id===entry.id?{...k,status:'rejected' as Status}:k));setExpanded(null)}}
+                          <button onClick={async e=>{
+                            e.stopPropagation()
+                            try {
+                              await api.patch(`/api/auth/kyc/${entry.id}/review/`, { status: 'rejected' })
+                              setKyc(prev=>prev.map(k=>k.id===entry.id?{...k,status:'rejected' as Status}:k))
+                              setExpanded(null)
+                            } catch {
+                              alert('Failed to reject')
+                            }
+                            }}
                             style={{flex:1,height:'38px',borderRadius:'9px',border:'1px solid rgba(220,38,38,0.4)',cursor:'pointer',
                               background:'rgba(220,38,38,0.08)',color:'#fca5a5',
                               fontSize:'13px',fontFamily:"'Jost',sans-serif"}}>✕ Reject</button>

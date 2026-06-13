@@ -2,6 +2,7 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import AuthLayout from '@/components/ui/AuthLayout'
+import api from '@/lib/api'
 
 export default function ForgotPasswordPage() {
   const [email, setEmail]     = useState('')
@@ -9,13 +10,17 @@ export default function ForgotPasswordPage() {
   const [loading, setLoading] = useState(false)
 
   const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault()
-    setLoading(true)
-    // API call: POST /api/auth/forgot-password/
-    await new Promise(r => setTimeout(r, 800))
-    setLoading(false)
+  e.preventDefault()
+  setLoading(true)
+  try {
+    await api.post('/api/auth/forgot-password/', { email })
     setSent(true)
+  } catch {
+    setSent(true) // Always show success (don't reveal if email exists)
+  } finally {
+    setLoading(false)
   }
+}
 
   return (
     <AuthLayout quote='"A fresh start is just one step away."'>
