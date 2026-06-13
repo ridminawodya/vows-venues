@@ -47,7 +47,7 @@ export default function RegisterPage() {
     <AuthLayout step={0} quote="Where Sri Lankan hearts find their perfect match.">
       {/* Title */}
       <div className="anim-fade-up mb-7">
-        <div className="text-xs tracking-[0.2em] uppercase mb-2" style={{color:'rgba(212,175,55,0.5)'}}>Step 1 of 3</div>
+        <div className="text-xs tracking-[0.2em] uppercase mb-2" style={{color:'rgba(197,160,89,0.5)'}}>Step 1 of 3</div>
         <h1 className="display-title text-4xl cream-text mb-2">Create your <span className="gold-text italic">account</span></h1>
         <p className="text-sm font-light" style={{color:'rgba(253,248,240,0.4)'}}>Join Sri Lanka's most trusted wedding platform</p>
       </div>
@@ -91,12 +91,12 @@ export default function RegisterPage() {
                 onClick={()=>setForm({...form,role:r.value})}>
                 <div className="text-2xl mb-2">{r.icon}</div>
                 <div className="text-xs font-body whitespace-pre-line leading-tight"
-                  style={{color: form.role===r.value ? '#F5D060' : 'rgba(212,175,55,0.5)'}}>
+                  style={{color: form.role===r.value ? '#D9BC85' : 'rgba(197,160,89,0.5)'}}>
                   {r.label}
                 </div>
                 {form.role===r.value && (
                   <div className="absolute bottom-2 left-1/2 -translate-x-1/2 w-4 h-0.5 rounded-full"
-                    style={{background:'linear-gradient(90deg,transparent,#D4AF37,transparent)'}} />
+                    style={{background:'linear-gradient(90deg,transparent,#C5A059,transparent)'}} />
                 )}
               </div>
             ))}
@@ -133,9 +133,9 @@ export default function RegisterPage() {
               </span>
             ) : 'Create Account & Send OTP →'}
           </button>
-          <p className="text-center text-xs" style={{color:'rgba(212,175,55,0.35)'}}>
+          <p className="text-center text-xs" style={{color:'rgba(197,160,89,0.35)'}}>
             Already have an account?{' '}
-            <Link href="/login" className="hover:underline transition-all" style={{color:'rgba(212,175,55,0.7)'}}>Sign in</Link>
+            <Link href="/login" className="hover:underline transition-all" style={{color:'rgba(197,160,89,0.7)'}}>Sign in</Link>
           </p>
         </div>
       </form>
