@@ -16,7 +16,7 @@ const categories = [
   },
   {
     id: "catering",
-    name: "Catering",
+    name: "Caterings",
     count: 189,
     emoji: "🍽️",
     color: "from-amber-100 to-amber-50",
