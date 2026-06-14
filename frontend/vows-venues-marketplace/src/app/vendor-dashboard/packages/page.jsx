@@ -1,82 +1,157 @@
+"use client";
+
+import { useState } from "react";
 import VendorSidebar from "@/components/VendorSidebar";
 
-export default function Packages(){
+export default function PackagesPage() {
 
-return(
+  const [packages, setPackages] = useState([]);
 
-<div className="flex">
+  const [newPackage, setNewPackage] = useState({
+    name: "",
+    price: "",
+    inclusions: "",
+  });
 
-<VendorSidebar/>
+  const handleChange = (e) => {
+    setNewPackage({
+      ...newPackage,
+      [e.target.name]: e.target.value,
+    });
+  };
 
-<div className="ml-64 p-10 w-full bg-[#e0c2c4] min-h-screen">
+  const addPackage = () => {
 
-<div className="
-flex
-justify-between">
+    if (!newPackage.name || !newPackage.price) {
+      alert("Please fill package name and price");
+      return;
+    }
 
-<h1 className="
-text-4xl
-font-bold
-text-[#800020]">
+    setPackages([...packages, newPackage]);
 
-Packages
+    setNewPackage({
+      name: "",
+      price: "",
+      inclusions: "",
+    });
+  };
 
-</h1>
+  const deletePackage = (index) => {
+    setPackages(
+      packages.filter((_, i) => i !== index)
+    );
+  };
 
-<button className="
-bg-[#800020]
-text-white
-px-6
-py-3
-rounded-full">
+  return (
+    <div className="flex">
 
-Add Package
+      <VendorSidebar />
 
-</button>
+      <div className="ml-72 p-10 bg-[#FFF9F5] min-h-screen w-full">
 
-</div>
+        <h1 className="text-4xl font-bold text-[#800020]">
+          Manage Packages
+        </h1>
 
-<div className="
-grid
-md:grid-cols-2
-gap-6
-mt-10">
+        {/* Form */}
 
-<div className="
-bg-white
-rounded-3xl
-shadow-lg
-p-6">
+        <div className="bg-white rounded-3xl shadow-lg p-8 mt-8">
 
-<h2 className="text-2xl font-bold">
-Basic Package
-</h2>
+          <div className="grid md:grid-cols-2 gap-6">
 
-<p className="
-text-3xl
-text-[#C5A059]
-font-bold">
+            <input
+              type="text"
+              name="name"
+              placeholder="Package Name"
+              value={newPackage.name}
+              onChange={handleChange}
+              className="border p-3 rounded-xl"
+            />
 
-LKR 50,000
+            <input
+              type="number"
+              name="price"
+              placeholder="Price"
+              value={newPackage.price}
+              onChange={handleChange}
+              className="border p-3 rounded-xl"
+            />
 
-</p>
+          </div>
 
-<ul className="mt-4 space-y-2">
+          <textarea
+            name="inclusions"
+            placeholder="Package Inclusions"
+            value={newPackage.inclusions}
+            onChange={handleChange}
+            className="w-full border p-3 rounded-xl mt-4"
+            rows="4"
+          />
 
-<li>✔ 4 Hours Coverage</li>
-<li>✔ 100 Photos</li>
-<li>✔ 1 Photographer</li>
+          <button
+            onClick={addPackage}
+            className="
+            mt-5
+            bg-[#800020]
+            text-white
+            px-8
+            py-3
+            rounded-full
+            "
+          >
+            Add Package
+          </button>
 
-</ul>
+        </div>
 
-</div>
+        {/* Package List */}
 
-</div>
+        <div className="mt-10 grid md:grid-cols-2 gap-6">
 
-</div>
+          {packages.map((pkg, index) => (
 
-</div>
+            <div
+              key={index}
+              className="
+              bg-white
+              p-6
+              rounded-3xl
+              shadow-lg
+              "
+            >
+              <h2 className="text-2xl font-bold text-[#800020]">
+                {pkg.name}
+              </h2>
 
-)
+              <p className="mt-2 font-semibold">
+                LKR {pkg.price}
+              </p>
 
+              <p className="mt-3 text-gray-600">
+                {pkg.inclusions}
+              </p>
+
+              <button
+                onClick={() => deletePackage(index)}
+                className="
+                mt-5
+                bg-red-500
+                text-white
+                px-5
+                py-2
+                rounded-full
+                "
+              >
+                Delete
+              </button>
+            </div>
+
+          ))}
+
+        </div>
+
+      </div>
+
+    </div>
+  );
 }
