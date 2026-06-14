@@ -1,6 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+
 import {
   LayoutDashboard,
   Package,
@@ -10,6 +12,8 @@ import {
 } from "lucide-react";
 
 export default function VendorSidebar() {
+  const router = useRouter();
+
   return (
     <div
       className="
@@ -42,20 +46,25 @@ export default function VendorSidebar() {
         {/* Navigation */}
 
         <div className="mt-8 px-4 space-y-3">
-            <Link href="/vendor-dashboard/profile">
-              <div
-                className="
-                flex
-                items-center
-                gap-3
-                p-4
-                rounded-2xl
-                hover:bg-[#C5A059]
-                hover:text-black" >
-                👤
-               <span>Profile</span>
-              </div>
-            </Link>
+
+          <Link href="/vendor-dashboard/profile">
+            <div
+              className="
+              flex
+              items-center
+              gap-3
+              p-4
+              rounded-2xl
+              hover:bg-[#C5A059]
+              hover:text-black
+              transition-all
+              duration-300
+            "
+            >
+              👤
+              <span>Profile</span>
+            </div>
+          </Link>
 
           <Link href="/vendor-dashboard">
             <div
@@ -133,6 +142,25 @@ export default function VendorSidebar() {
             </div>
           </Link>
 
+          <Link href="/vendor-dashboard/reviews">
+            <div
+              className="
+              flex
+              items-center
+              gap-3
+              p-4
+              rounded-2xl
+              hover:bg-[#C5A059]
+              hover:text-black
+              transition-all
+              duration-300
+            "
+            >
+              ⭐
+              <span>Reviews</span>
+            </div>
+          </Link>
+
         </div>
       </div>
 
@@ -179,7 +207,18 @@ export default function VendorSidebar() {
           </div>
         </div>
 
+        {/* Logout Button */}
+
         <button
+          onClick={() => {
+            const confirmLogout = window.confirm(
+              "Are you sure you want to logout?"
+            );
+
+            if (confirmLogout) {
+              router.push("/");
+            }
+          }}
           className="
           w-full
           flex
@@ -192,7 +231,8 @@ export default function VendorSidebar() {
           py-3
           rounded-2xl
           hover:scale-105
-          transition
+          transition-all
+          duration-300
         "
         >
           <LogOut size={20} />

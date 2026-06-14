@@ -2,7 +2,7 @@ import Link from "next/link";
 
 export default function CategoryCard({ category }) {
   return (
-    <Link href={`/vendors/${category.name.toLowerCase()}`}>
+    <Link href="/vendor-dashboard">
       <div
         className="
         bg-white/90
