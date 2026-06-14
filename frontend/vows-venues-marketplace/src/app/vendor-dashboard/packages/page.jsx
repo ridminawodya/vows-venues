@@ -10,7 +10,10 @@ export default function PackagesPage() {
   const [newPackage, setNewPackage] = useState({
     name: "",
     price: "",
+    image: "",
+    description: "",
     inclusions: "",
+    deliveryTime: "",
   });
 
   const handleChange = (e) => {
@@ -22,8 +25,12 @@ export default function PackagesPage() {
 
   const addPackage = () => {
 
-    if (!newPackage.name || !newPackage.price) {
-      alert("Please fill package name and price");
+    if (
+      !newPackage.name ||
+      !newPackage.price ||
+      !newPackage.description
+    ) {
+      alert("Please fill required fields");
       return;
     }
 
@@ -32,7 +39,10 @@ export default function PackagesPage() {
     setNewPackage({
       name: "",
       price: "",
+      image: "",
+      description: "",
       inclusions: "",
+      deliveryTime: "",
     });
   };
 
@@ -47,17 +57,53 @@ export default function PackagesPage() {
 
       <VendorSidebar />
 
-      <div className="ml-72 p-10 bg-[#FFF9F5] min-h-screen w-full">
+      <div
+        className="
+        ml-72
+        p-10
+        min-h-screen
+        w-full
+        bg-gradient-to-br
+        from-[#FFF9F5]
+        via-[#FDF7EE]
+        to-[#F8ECE8]
+        "
+      >
 
-        <h1 className="text-4xl font-bold text-[#800020]">
+        <h1
+          className="
+          text-4xl
+          font-bold
+          text-[#800020]
+          "
+        >
           Manage Packages
         </h1>
 
-        {/* Form */}
+        {/* FORM */}
 
-        <div className="bg-white rounded-3xl shadow-lg p-8 mt-8">
+        <div
+          className="
+          bg-white
+          rounded-3xl
+          shadow-xl
+          p-8
+          mt-8
+          "
+        >
 
-          <div className="grid md:grid-cols-2 gap-6">
+          <h2
+            className="
+            text-2xl
+            font-semibold
+            text-[#800020]
+            mb-6
+            "
+          >
+            Add New Package
+          </h2>
+
+          <div className="grid md:grid-cols-2 gap-5">
 
             <input
               type="text"
@@ -71,8 +117,26 @@ export default function PackagesPage() {
             <input
               type="number"
               name="price"
-              placeholder="Price"
+              placeholder="Price (LKR)"
               value={newPackage.price}
+              onChange={handleChange}
+              className="border p-3 rounded-xl"
+            />
+
+            <input
+              type="text"
+              name="image"
+              placeholder="Package Image URL"
+              value={newPackage.image}
+              onChange={handleChange}
+              className="border p-3 rounded-xl"
+            />
+
+            <input
+              type="text"
+              name="deliveryTime"
+              placeholder="Delivery Time (e.g. 14 Days)"
+              value={newPackage.deliveryTime}
               onChange={handleChange}
               className="border p-3 rounded-xl"
             />
@@ -80,23 +144,46 @@ export default function PackagesPage() {
           </div>
 
           <textarea
+            name="description"
+            placeholder="Package Description"
+            value={newPackage.description}
+            onChange={handleChange}
+            rows="3"
+            className="
+            w-full
+            border
+            p-3
+            rounded-xl
+            mt-5
+            "
+          />
+
+          <textarea
             name="inclusions"
-            placeholder="Package Inclusions"
+            placeholder="Package Inclusions (e.g. Album, Drone, Edited Photos)"
             value={newPackage.inclusions}
             onChange={handleChange}
-            className="w-full border p-3 rounded-xl mt-4"
-            rows="4"
+            rows="3"
+            className="
+            w-full
+            border
+            p-3
+            rounded-xl
+            mt-5
+            "
           />
 
           <button
             onClick={addPackage}
             className="
-            mt-5
+            mt-6
             bg-[#800020]
             text-white
             px-8
             py-3
             rounded-full
+            hover:bg-[#5E0017]
+            transition
             "
           >
             Add Package
@@ -104,9 +191,17 @@ export default function PackagesPage() {
 
         </div>
 
-        {/* Package List */}
+        {/* PACKAGE LIST */}
 
-        <div className="mt-10 grid md:grid-cols-2 gap-6">
+        <div
+          className="
+          mt-10
+          grid
+          md:grid-cols-2
+          xl:grid-cols-3
+          gap-8
+          "
+        >
 
           {packages.map((pkg, index) => (
 
@@ -114,36 +209,99 @@ export default function PackagesPage() {
               key={index}
               className="
               bg-white
-              p-6
               rounded-3xl
-              shadow-lg
+              overflow-hidden
+              shadow-xl
+              hover:shadow-2xl
+              transition
               "
             >
-              <h2 className="text-2xl font-bold text-[#800020]">
-                {pkg.name}
-              </h2>
 
-              <p className="mt-2 font-semibold">
-                LKR {pkg.price}
-              </p>
+              {pkg.image && (
+                <img
+                  src={pkg.image}
+                  alt={pkg.name}
+                  className="
+                  w-full
+                  h-56
+                  object-cover
+                  "
+                />
+              )}
 
-              <p className="mt-3 text-gray-600">
-                {pkg.inclusions}
-              </p>
+              <div className="p-6">
 
-              <button
-                onClick={() => deletePackage(index)}
-                className="
-                mt-5
-                bg-red-500
-                text-white
-                px-5
-                py-2
-                rounded-full
-                "
-              >
-                Delete
-              </button>
+                <h2
+                  className="
+                  text-2xl
+                  font-bold
+                  text-[#800020]
+                  "
+                >
+                  {pkg.name}
+                </h2>
+
+                <p
+                  className="
+                  text-[#C5A059]
+                  font-bold
+                  text-xl
+                  mt-2
+                  "
+                >
+                  LKR {pkg.price}
+                </p>
+
+                <p className="mt-4 text-gray-600">
+                  {pkg.description}
+                </p>
+
+                {pkg.inclusions && (
+                  <div className="mt-4">
+
+                    <h3 className="font-semibold">
+                      Includes:
+                    </h3>
+
+                    <p className="text-gray-600 mt-1">
+                      {pkg.inclusions}
+                    </p>
+
+                  </div>
+                )}
+
+                {pkg.deliveryTime && (
+                  <div
+                    className="
+                    mt-4
+                    text-sm
+                    text-[#800020]
+                    font-semibold
+                    "
+                  >
+                    Delivery: {pkg.deliveryTime}
+                  </div>
+                )}
+
+                <button
+                  onClick={() =>
+                    deletePackage(index)
+                  }
+                  className="
+                  mt-6
+                  bg-red-500
+                  text-white
+                  px-5
+                  py-2
+                  rounded-full
+                  hover:bg-red-600
+                  "
+                >
+                  Delete
+                </button>
+
+              </div>
+
             </div>
 
           ))}
