@@ -1,13 +1,78 @@
 export const categories = [
-  { id: 1, name: "Photography", icon: "📸" },
-  { id: 2, name: "Catering", icon: "🍽️" },
-  { id: 3, name: "Decoration", icon: "✨" },
-  { id: 4, name: "Music", icon: "🎵" },
-  { id: 5, name: "Makeup", icon: "💄" },
-  { id: 6, name: "Venue", icon: "🏛️" },
-  { id: 7, name: "Transport", icon: "🚗" },
-  { id: 8, name: "Cake", icon: "🎂" },
-  { id: 9, name: "Dress", icon: "👗" },
-  { id: 10, name: "Jewellery", icon: "💍" },
-  { id: 11, name: "Planning", icon: "📋" },
+  {
+    id: 1,
+    name: "Photography",
+    slug: "photography",
+    icon: "📸",
+  },
+
+  {
+    id: 2,
+    name: "Catering",
+    slug: "catering",
+    icon: "🍽️",
+  },
+
+  {
+    id: 3,
+    name: "Decoration",
+    slug: "decoration",
+    icon: "✨",
+  },
+
+  {
+    id: 4,
+    name: "Music",
+    slug: "music",
+    icon: "🎵",
+  },
+
+  {
+    id: 5,
+    name: "Makeup",
+    slug: "makeup",
+    icon: "💄",
+  },
+
+  {
+    id: 6,
+    name: "Venue",
+    slug: "venue",
+    icon: "🏛️",
+  },
+
+  {
+    id: 7,
+    name: "Transport",
+    slug: "transport",
+    icon: "🚗",
+  },
+
+  {
+    id: 8,
+    name: "Cake",
+    slug: "cake",
+    icon: "🎂",
+  },
+
+  {
+    id: 9,
+    name: "Dress",
+    slug: "dress",
+    icon: "👗",
+  },
+
+  {
+    id: 10,
+    name: "Jewellery",
+    slug: "jewellery",
+    icon: "💍",
+  },
+
+  {
+    id: 11,
+    name: "Planning",
+    slug: "planning",
+    icon: "📋",
+  },
 ];

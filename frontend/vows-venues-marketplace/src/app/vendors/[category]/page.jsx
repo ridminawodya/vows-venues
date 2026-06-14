@@ -1,38 +1,100 @@
-export default function VendorList({params}){
+import Link from "next/link";
+import { vendors } from "@/data/vendors";
 
-return(
+export default async function VendorsPage({
+  params,
+}) {
 
-<div className="p-10">
+  const filtered = vendors.filter(
+    (vendor) =>
+      vendor.category === params.category
+  );
 
-<h1 className="text-4xl font-bold text-[#800020]">
+  return (
+    <div
+      className="
+      min-h-screen
+      p-10
+      bg-gradient-to-br
+      from-[#FFF9F5]
+      to-[#F8ECE8]
+      "
+    >
+      <h1
+        className="
+        text-5xl
+        font-bold
+        text-[#800020]
+        "
+      >
+        Vendors
+      </h1>
 
-{params.category}
+      <div
+        className="
+        grid
+        md:grid-cols-3
+        gap-8
+        mt-10
+        "
+      >
+        {filtered.map((vendor) => (
 
-Vendors
+          <Link
+            key={vendor.id}
+            href={`/vendor/${vendor.id}`}
+          >
 
-</h1>
+            <div
+              className="
+              bg-white
+              rounded-3xl
+              overflow-hidden
+              shadow-xl
+              cursor-pointer
+              hover:-translate-y-2
+              transition
+              "
+            >
 
-<div className="grid md:grid-cols-3 gap-6 mt-10">
+              <img
+                src={vendor.image}
+                alt={vendor.name}
+                className="
+                w-full
+                h-64
+                object-cover
+                "
+              />
 
-<div className="bg-white shadow-lg rounded-3xl p-5">
+              <div className="p-6">
 
-<img
-src="https://picsum.photos/400/250"
-className="rounded-xl"
-/>
+                <h2
+                  className="
+                  text-2xl
+                  font-bold
+                  text-[#800020]
+                  "
+                >
+                  {vendor.name}
+                </h2>
 
-<h3 className="mt-4 font-bold">
-Dream Photography
-</h3>
+                <p className="mt-2">
+                  ⭐ {vendor.rating}
+                </p>
 
-<p>LKR 75,000</p>
+                <p className="text-gray-500">
+                  📍 {vendor.location}
+                </p>
 
-</div>
+              </div>
 
-</div>
+            </div>
 
-</div>
+          </Link>
 
-)
-
+        ))}
+      </div>
+    </div>
+  );
 }
