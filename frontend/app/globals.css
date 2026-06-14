@@ -5,13 +5,13 @@
 @tailwind utilities;
 
 :root {
-  --rose-primary: #df5234;
+  --rose-primary: #af99e0;
   --rose-dark: #c43d22;
   --champagne: #e2b476;
   --cream: #fdf4f0;
   --ivory: #fdfaee;
   --text-dark: #2d1f1a;
-  --text-mid: #6b4c3b;
+  --text-mid: #ae7455;
   --text-light: #a07060;
 }
 
