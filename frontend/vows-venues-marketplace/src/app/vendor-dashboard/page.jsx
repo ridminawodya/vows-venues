@@ -1,93 +1,243 @@
 import VendorSidebar from "@/components/VendorSidebar";
 
-export default function Dashboard(){
+export default function Dashboard() {
+  return (
+    <div className="flex">
 
-return(
+      <VendorSidebar />
 
-<div className="flex">
+      <div
+        className="
+        ml-72
+        p-10
+        min-h-screen
+        w-full
+        bg-gradient-to-br
+        from-[#FFF9F5]
+        via-[#FDF7EE]
+        to-[#F8ECE8]
+        "
+      >
 
-<VendorSidebar/>
+        {/* Header */}
 
-<div className="ml-64 p-10 w-full bg-[#e0c2c4] min-h-screen">
+        <div className="mb-10">
 
-<h1 className="
-text-4xl
-font-bold
-text-[#800020]">
+          <h1
+            className="
+            text-5xl
+            font-bold
+            text-[#800020]
+            "
+          >
+            Dashboard Overview
+          </h1>
 
-Dashboard Overview
+          <p className="text-gray-600 mt-2">
+            Welcome back to your vendor portal.
+          </p>
 
-</h1>
+        </div>
 
-<div className="
-grid
-grid-cols-3
-gap-6
-mt-10">
+        {/* Statistics Cards */}
 
-<div className="
-bg-white
-rounded-3xl
-shadow-md
-p-6">
+        <div
+          className="
+          grid
+          md:grid-cols-2
+          xl:grid-cols-3
+          gap-8
+          "
+        >
 
-<h3>Total Bookings</h3>
+          <div className="bg-white rounded-3xl p-8 shadow-xl">
+            <h3 className="text-gray-500">
+              Total Bookings
+            </h3>
 
-<p className="
-text-4xl
-font-bold
-text-[#C5A059]">
+            <p
+              className="
+              text-5xl
+              font-bold
+              text-[#800020]
+              mt-3
+              "
+            >
+              24
+            </p>
+          </div>
 
-24
+          <div className="bg-white rounded-3xl p-8 shadow-xl">
+            <h3 className="text-gray-500">
+              Pending Requests
+            </h3>
 
-</p>
+            <p
+              className="
+              text-5xl
+              font-bold
+              text-[#C5A059]
+              mt-3
+              "
+            >
+              7
+            </p>
+          </div>
 
-</div>
+          <div className="bg-white rounded-3xl p-8 shadow-xl">
+            <h3 className="text-gray-500">
+              Total Revenue
+            </h3>
 
-<div className="
-bg-white
-rounded-3xl
-shadow-md
-p-6">
+            <p
+              className="
+              text-4xl
+              font-bold
+              text-[#800020]
+              mt-3
+              "
+            >
+              LKR 425K
+            </p>
+          </div>
 
-<h3>Pending Requests</h3>
+          <div className="bg-white rounded-3xl p-8 shadow-xl">
+            <h3 className="text-gray-500">
+              Portfolio Images
+            </h3>
 
-<p className="
-text-4xl
-font-bold
-text-[#C5A059]">
+            <p
+              className="
+              text-5xl
+              font-bold
+              text-[#C5A059]
+              mt-3
+              "
+            >
+              18
+            </p>
+          </div>
 
-7
+          <div className="bg-white rounded-3xl p-8 shadow-xl">
+            <h3 className="text-gray-500">
+              Average Rating
+            </h3>
 
-</p>
+            <p
+              className="
+              text-5xl
+              font-bold
+              text-[#800020]
+              mt-3
+              "
+            >
+              4.9★
+            </p>
+          </div>
 
-</div>
+          <div className="bg-white rounded-3xl p-8 shadow-xl">
+            <h3 className="text-gray-500">
+              Active Packages
+            </h3>
 
-<div className="
-bg-white
-rounded-3xl
-shadow-md
-p-6">
+            <p
+              className="
+              text-5xl
+              font-bold
+              text-[#C5A059]
+              mt-3
+              "
+            >
+              5
+            </p>
+          </div>
 
-<h3>Total Revenue</h3>
+        </div>
 
-<p className="
-text-4xl
-font-bold
-text-[#C5A059]">
+        {/* Quick Actions */}
 
-LKR 425,000
+        <div className="mt-12">
 
-</p>
+          <h2
+            className="
+            text-3xl
+            font-bold
+            text-[#800020]
+            mb-6
+            "
+          >
+            Quick Actions
+          </h2>
 
-</div>
+          <div className="flex flex-wrap gap-4">
 
-</div>
+            <button className="bg-[#800020] text-white px-6 py-3 rounded-full">
+              Add Package
+            </button>
 
-</div>
+            <button className="bg-[#C5A059] text-white px-6 py-3 rounded-full">
+              Upload Portfolio
+            </button>
 
-</div>
+            <button className="bg-[#800020] text-white px-6 py-3 rounded-full">
+              Manage Availability
+            </button>
 
-)
+          </div>
 
+        </div>
+
+        {/* Recent Reviews */}
+
+        <div className="mt-12">
+
+          <h2
+            className="
+            text-3xl
+            font-bold
+            text-[#800020]
+            mb-6
+            "
+          >
+            Recent Reviews
+          </h2>
+
+          <div className="space-y-5">
+
+            <div className="bg-white p-6 rounded-3xl shadow-lg">
+              <p className="font-semibold">
+                Nimal & Tharushi
+              </p>
+
+              <p className="text-[#C5A059]">
+                ⭐⭐⭐⭐⭐
+              </p>
+
+              <p className="mt-2 text-gray-600">
+                Amazing service and beautiful photos.
+              </p>
+            </div>
+
+            <div className="bg-white p-6 rounded-3xl shadow-lg">
+              <p className="font-semibold">
+                Kasun & Dinithi
+              </p>
+
+              <p className="text-[#C5A059]">
+                ⭐⭐⭐⭐
+              </p>
+
+              <p className="mt-2 text-gray-600">
+                Great communication and quality work.
+              </p>
+            </div>
+
+          </div>
+
+        </div>
+
+      </div>
+
+    </div>
+  );
 }
