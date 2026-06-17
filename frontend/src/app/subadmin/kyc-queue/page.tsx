@@ -5,43 +5,17 @@ import api from '@/lib/api'
 type Status = 'pending'|'approved'|'rejected'
 type Section = 'kyc'|'reported'|'users'|'fraud'
 
-/* ── DATA ── */
-const KYC_DATA = [
-  { id:1, name:'Nimal Perera',      initials:'NP', role:'Marriage seeker', docType:'NIC',      docs:['NIC_front.jpg','NIC_back.jpg'],                       submitted:'2 hours ago',  status:'pending'  as Status, color:'#C5A059' },
-  { id:2, name:'Amali Silva',       initials:'AS', role:'Marriage seeker', docType:'Passport', docs:['Passport_scan.pdf'],                                  submitted:'5 hours ago',  status:'approved' as Status, color:'#5DCAA5' },
-  { id:3, name:'Ruwan Jayawardena', initials:'RJ', role:'Service agent',   docType:'NIC',      docs:['NIC_front.jpg','NIC_back.jpg','Business_reg.pdf'],    submitted:'1 day ago',    status:'pending'  as Status, color:'#D9BC85' },
-  { id:4, name:'Dilani Fernando',   initials:'DF', role:'Marriage seeker', docType:'NIC',      docs:['NIC_front.jpg','NIC_back.jpg'],                       submitted:'3 hours ago',  status:'rejected' as Status, color:'#E24B4A' },
-  { id:5, name:'Kasun Bandara',     initials:'KB', role:'Service agent',   docType:'Licence',  docs:['Licence_front.jpg','Licence_back.jpg'],               submitted:'4 hours ago',  status:'pending'  as Status, color:'#A78BFA' },
-  { id:6, name:'Nethmi Rathnayake', initials:'NR', role:'Marriage seeker', docType:'NIC',      docs:['NIC_front.jpg','NIC_back.jpg'],                       submitted:'6 hours ago',  status:'approved' as Status, color:'#F472B6' },
-]
-
-const REPORTED_DATA = [
-  { id:1, reporter:'Amali Silva',    reported:'Unknown User #4421', reason:'Fake profile — photos appear stolen from social media', time:'1 hour ago',   severity:'high',   status:'under_review' },
-  { id:2, reporter:'Kasun Bandara',  reported:'Priya Fernando',     reason:'Harassment through messaging after proposal declined',  time:'3 hours ago',  severity:'high',   status:'under_review' },
-  { id:3, reporter:'Nethmi R.',      reported:'Roshan Kumara',      reason:'Providing false information about occupation and income',time:'5 hours ago',  severity:'medium', status:'resolved' },
-  { id:4, reporter:'System Auto',    reported:'Anonymous #8820',    reason:'Multiple failed login attempts detected — possible bot', time:'2 hours ago',  severity:'low',    status:'monitoring' },
-  { id:5, reporter:'Dilani Fernando',reported:'Service Agent #112', reason:'Quoted price significantly higher than listed amount',  time:'1 day ago',    severity:'medium', status:'resolved' },
-]
-
-const USERS_DATA = [
-  { id:1,  name:'Nimal Perera',      email:'nimal@email.com',     role:'Marriage seeker', joined:'2026-05-20', status:'active',   kyc:'verified',  lastLogin:'2h ago' },
-  { id:2,  name:'Amali Silva',       email:'amali@gmail.com',     role:'Marriage seeker', joined:'2026-05-18', status:'active',   kyc:'verified',  lastLogin:'5h ago' },
-  { id:3,  name:'Ruwan Jayawardena', email:'ruwan@biz.lk',        role:'Service agent',   joined:'2026-05-15', status:'active',   kyc:'pending',   lastLogin:'1d ago' },
-  { id:4,  name:'Dilani Fernando',   email:'dilani@email.com',    role:'Marriage seeker', joined:'2026-05-22', status:'suspended',kyc:'rejected',  lastLogin:'3d ago' },
-  { id:5,  name:'Kasun Bandara',     email:'kasun@photo.lk',      role:'Service agent',   joined:'2026-05-10', status:'active',   kyc:'pending',   lastLogin:'4h ago' },
-  { id:6,  name:'Nethmi Rathnayake', email:'nethmi@email.com',    role:'Marriage seeker', joined:'2026-05-25', status:'active',   kyc:'verified',  lastLogin:'1h ago' },
-  { id:7,  name:'Priya Fernando',    email:'priya@yahoo.com',     role:'Marriage seeker', joined:'2026-05-12', status:'suspended',kyc:'verified',  lastLogin:'2d ago' },
-  { id:8,  name:'Chamara Perera',    email:'chamara@biz.lk',      role:'Service agent',   joined:'2026-04-30', status:'active',   kyc:'verified',  lastLogin:'3h ago' },
-]
-
-const FRAUD_DATA = [
-  { id:1, type:'Duplicate Account',   user:'Unknown #4421', detail:'Same NIC number used across 3 different profiles', risk:'critical', time:'30 min ago',   action:'auto_flagged' },
-  { id:2, type:'Suspicious Login',    user:'Priya Fernando', detail:'Login from 4 different countries within 2 hours', risk:'high',     time:'2 hours ago',  action:'account_locked' },
-  { id:3, type:'Photo Mismatch',      user:'Unknown #8820',  detail:'Profile photo reverse-matched to Indian actress',  risk:'high',     time:'3 hours ago',  action:'under_review' },
-  { id:4, type:'Payment Anomaly',     user:'Agent #112',     detail:'Refund requested 8 times in 30 days across users', risk:'medium',   time:'5 hours ago',  action:'monitoring' },
-  { id:5, type:'Rapid Messaging',     user:'Roshan Kumara',  detail:'1,200+ messages sent in under 10 minutes (bot)',   risk:'medium',   time:'1 day ago',    action:'rate_limited' },
-  { id:6, type:'KYC Forgery Attempt', user:'Unknown #2291',  detail:'Photoshopped NIC detected by document scanner',    risk:'critical', time:'6 hours ago',  action:'banned' },
-]
+type ApiUser = {
+  id: number
+  first_name: string
+  last_name: string
+  email: string
+  phone: string | null
+  role: string
+  is_active: boolean
+  is_verified: boolean
+  date_joined: string
+}
 
 const ADMIN = {
   name: 'Min Admin',
@@ -75,45 +49,142 @@ const Pill=({label,color,bg}:{label:string,color:string,bg:string})=>(
   </span>
 )
 
+const formatDate = (iso: string) => {
+  try {
+    return new Date(iso).toLocaleDateString('en-GB', { year:'numeric', month:'short', day:'numeric' })
+  } catch {
+    return iso
+  }
+}
+
+const initialsOf = (first: string, last: string) =>
+  `${first?.[0] ?? ''}${last?.[0] ?? ''}`.toUpperCase() || '??'
+
 export default function SubAdminPage() {
   const [section, setSection] = useState<Section>('kyc')
   const [kyc, setKyc]         = useState<any[]>([])
-const [loadingKyc, setLoadingKyc] = useState(true)
-
-useEffect(() => {
-  const fetchQueue = async () => {
-    try {
-      const res = await api.get('/api/auth/kyc/queue/')
-      const mapped = res.data.map((doc: any) => ({
-        id: doc.id,
-        name: doc.user_name,
-        initials: doc.user_name.split(' ').map((n: string) => n[0]).join('').slice(0,2).toUpperCase(),
-        role: doc.user_role === 'seeker' ? 'Marriage seeker' : doc.user_role === 'agent' ? 'Service agent' : doc.user_role,
-        docType: doc.doc_type.toUpperCase(),
-        docs: [doc.doc_type + '_' + doc.side + '.jpg'],
-        submitted: new Date(doc.submitted_at).toLocaleString(),
-        status: doc.status,
-        color: '#C5A059',
-      }))
-      setKyc(mapped)
-    } catch (err) {
-      console.error('Failed to fetch KYC queue', err)
-    } finally {
-      setLoadingKyc(false)
-    }
-  }
-  fetchQueue()
-}, [])
+  const [loadingKyc, setLoadingKyc] = useState(true)
+  const [reports, setReports] = useState<any[]>([])
+  const [fraud, setFraud] = useState<any[]>([])
   const [kycFilter, setKycFilter] = useState<'all'|Status>('all')
   const [expanded, setExpanded]   = useState<number|null>(null)
   const [userSearch, setUserSearch] = useState('')
   const [showProfile, setShowProfile] = useState(false)
 
+  /* ── USERS STATE ── */
+  const [users, setUsers] = useState<ApiUser[]>([])
+  const [loadingUsers, setLoadingUsers] = useState(true)
+  const [userActionLoading, setUserActionLoading] = useState<number|null>(null)
+  const [viewUser, setViewUser] = useState<ApiUser|null>(null)
+
+  const fetchUsers = async () => {
+    setLoadingUsers(true)
+    try {
+      const res = await api.get('/api/auth/users/')
+      setUsers(res.data)
+    } catch (err) {
+      console.error('Failed to fetch users', err)
+    } finally {
+      setLoadingUsers(false)
+    }
+  }
+
+  const handleSuspendReinstate = async (user: ApiUser) => {
+    const action = user.is_active ? 'suspend' : 'reactivate'
+    setUserActionLoading(user.id)
+    try {
+      await api.patch(`/api/auth/users/${user.id}/action/`, { action })
+      setUsers(prev => prev.map(u => u.id === user.id ? { ...u, is_active: !u.is_active } : u))
+      if (viewUser?.id === user.id) setViewUser(prev => prev ? { ...prev, is_active: !prev.is_active } : prev)
+    } catch (err) {
+      console.error(err)
+      alert(`Failed to ${action} user`)
+    } finally {
+      setUserActionLoading(null)
+    }
+  }
+
+  const handleBan = async (user: ApiUser) => {
+    if (!confirm(`Ban ${user.email}? This will deactivate their account.`)) return
+    setUserActionLoading(user.id)
+    try {
+      await api.patch(`/api/auth/users/${user.id}/ban/`)
+      setUsers(prev => prev.map(u => u.id === user.id ? { ...u, is_active: false } : u))
+      if (viewUser?.id === user.id) setViewUser(prev => prev ? { ...prev, is_active: false } : prev)
+    } catch (err) {
+      console.error(err)
+      alert('Failed to ban user')
+    } finally {
+      setUserActionLoading(null)
+    }
+  }
+
+  const fetchReports = async () => {
+    try {
+      const res = await api.get('/api/auth/reports/?status=all')
+      setReports(res.data)
+    } catch (err) {
+      console.error('Failed to fetch reports', err)
+    }
+  }
+
+  const fetchFraud = async () => {
+    try {
+      const res = await api.get('/api/auth/fraud/')
+      setFraud(res.data)
+    } catch (err) {
+      console.error('Failed to fetch fraud flags', err)
+    }
+  }
+
+  useEffect(() => {
+    const fetchQueue = async () => {
+      try {
+        const res = await api.get('/api/auth/kyc/queue/')
+
+        const mapped = res.data.map((doc: any) => ({
+          id: doc.id,
+          name: doc.user_name,
+          initials: doc.user_name
+            .split(' ')
+            .map((n: string) => n[0])
+            .join('')
+            .slice(0, 2)
+            .toUpperCase(),
+          role:
+            doc.user_role === 'seeker'
+              ? 'Marriage seeker'
+              : doc.user_role === 'agent'
+              ? 'Service agent'
+              : doc.user_role,
+          docType: doc.doc_type.toUpperCase(),
+          docs: [doc.doc_type + '_' + doc.side + '.jpg'],
+          submitted: new Date(doc.submitted_at).toLocaleString(),
+          status: doc.status,
+          color: '#C5A059',
+        }))
+
+        setKyc(mapped)
+      } catch (err) {
+        console.error('Failed to fetch KYC queue', err)
+      } finally {
+        setLoadingKyc(false)
+      }
+    }
+
+    fetchQueue()
+    fetchReports()
+    fetchFraud()
+    fetchUsers()
+  }, [])
+
+  const suspendedCount = users.filter(u => !u.is_active).length
+
   const counts = {
     kyc:      kyc.filter(e=>e.status==='pending').length,
-    reported: REPORTED_DATA.filter(e=>e.status==='under_review').length,
-    users:    USERS_DATA.filter(e=>e.status==='suspended').length,
-    fraud:    FRAUD_DATA.filter(e=>e.risk==='critical').length,
+    reported: reports.filter(e=>e.status==='under_review' || e.status==='open').length,
+    users:    suspendedCount,
+    fraud:    fraud.filter(e=>e.risk_level==='high' || e.risk==='critical').length,
   }
 
   const nav = [
@@ -124,10 +195,12 @@ useEffect(() => {
   ]
 
   const visibleKyc = kyc.filter(e=>kycFilter==='all'||e.status===kycFilter)
-  const visibleUsers = USERS_DATA.filter(u=>
-    u.name.toLowerCase().includes(userSearch.toLowerCase())||
-    u.email.toLowerCase().includes(userSearch.toLowerCase())
-  )
+
+  const visibleUsers = users.filter(u => {
+    const fullName = `${u.first_name} ${u.last_name}`.toLowerCase()
+    const q = userSearch.toLowerCase()
+    return fullName.includes(q) || u.email.toLowerCase().includes(q)
+  })
 
   const kycCounts = { all:kyc.length, pending:kyc.filter(e=>e.status==='pending').length,
     approved:kyc.filter(e=>e.status==='approved').length, rejected:kyc.filter(e=>e.status==='rejected').length }
@@ -308,6 +381,11 @@ useEffect(() => {
               ))}
             </div>
 
+            {loadingKyc ? (
+              <div style={{padding:'40px',textAlign:'center',color:'rgba(197,160,89,0.4)',fontSize:'13px'}}>Loading KYC queue…</div>
+            ) : visibleKyc.length===0 ? (
+              <div style={{padding:'40px',textAlign:'center',color:'rgba(197,160,89,0.3)',fontSize:'13px'}}>No documents found</div>
+            ) : (
             <div style={{display:'flex',flexDirection:'column',gap:'10px'}}>
               {visibleKyc.map(entry=>(
                 <div key={entry.id} onClick={()=>setExpanded(expanded===entry.id?null:entry.id)}
@@ -338,7 +416,7 @@ useEffect(() => {
                     <div style={{padding:'0 18px 16px',borderTop:'1px solid rgba(197,160,89,0.08)'}}>
                       <p style={{fontSize:'11px',color:'rgba(197,160,89,0.4)',marginBottom:'10px',marginTop:'12px',letterSpacing:'0.1em',textTransform:'uppercase'}}>Documents submitted</p>
                       <div style={{display:'flex',flexWrap:'wrap',gap:'8px',marginBottom:'14px'}}>
-                        {entry.docs.map(doc=>(
+                        {entry.docs.map((doc: string) => (
                           <div key={doc} style={{display:'flex',alignItems:'center',gap:'6px',
                             background:'rgba(197,160,89,0.06)',border:'1px solid rgba(197,160,89,0.15)',
                             borderRadius:'8px',padding:'6px 12px',fontSize:'12px',color:'rgba(197,160,89,0.7)',cursor:'pointer'}}>
@@ -393,56 +471,128 @@ useEffect(() => {
                 </div>
               ))}
             </div>
+            )}
           </>)}
 
           {/* ════ REPORTED SECTION ════ */}
           {section==='reported'&&(
+            reports.length===0 ? (
+              <div style={{padding:'40px',textAlign:'center',color:'rgba(197,160,89,0.3)',fontSize:'13px'}}>No reports found</div>
+            ) : (
             <div style={{display:'flex',flexDirection:'column',gap:'10px'}}>
-              {REPORTED_DATA.map(r=>(
+              {reports.map(r=>(
                 <div key={r.id} style={{background:'rgba(197,160,89,0.03)',border:'1px solid rgba(197,160,89,0.1)',borderRadius:'14px',padding:'18px 20px'}}>
                   <div style={{display:'flex',alignItems:'flex-start',gap:'12px'}}>
                     <div style={{width:'38px',height:'38px',borderRadius:'50%',flexShrink:0,
-                      background:sevBg[r.severity],border:`1px solid ${sevColor[r.severity]}40`,
+                      background:sevBg[r.severity] ?? sevBg.medium,border:`1px solid ${(sevColor[r.severity] ?? sevColor.medium)}40`,
                       display:'flex',alignItems:'center',justifyContent:'center',fontSize:'16px'}}>🚩</div>
                     <div style={{flex:1}}>
                       <div style={{display:'flex',alignItems:'center',gap:'8px',marginBottom:'4px',flexWrap:'wrap'}}>
                         <span style={{fontSize:'14px',fontWeight:500,color:'rgba(253,248,240,0.85)'}}>
                           {r.reported}
                         </span>
-                        <Pill label={r.severity} color={sevColor[r.severity]} bg={sevBg[r.severity]}/>
-                        <Pill label={r.status.replace('_',' ')}
+                        <Pill label={r.severity ?? 'medium'} color={sevColor[r.severity] ?? sevColor.medium} bg={sevBg[r.severity] ?? sevBg.medium}/>
+                        <Pill label={(r.status ?? '').replace('_',' ')}
                           color={r.status==='resolved'?'rgba(34,197,94,0.8)':'rgba(197,160,89,0.7)'}
                           bg={r.status==='resolved'?'rgba(34,197,94,0.08)':'rgba(197,160,89,0.06)'}/>
                       </div>
                       <p style={{fontSize:'13px',color:'rgba(197,160,89,0.55)',marginBottom:'6px',lineHeight:1.5}}>{r.reason}</p>
-                      <p style={{fontSize:'11px',color:'rgba(197,160,89,0.3)'}}>Reported by <strong style={{color:'rgba(197,160,89,0.5)'}}>{r.reporter}</strong> · {r.time}</p>
+                      <p style={{fontSize:'11px',color:'rgba(197,160,89,0.3)'}}>Reported by <strong style={{color:'rgba(197,160,89,0.5)'}}>{r.reporter}</strong> · {r.time ?? r.created_at}</p>
                     </div>
                     <div style={{display:'flex',gap:'6px',flexShrink:0}}>
-                      <button style={{padding:'6px 12px',borderRadius:'8px',fontSize:'11px',cursor:'pointer',fontFamily:"'Jost',sans-serif",
-                        background:'rgba(220,38,38,0.1)',border:'1px solid rgba(220,38,38,0.3)',color:'#fca5a5'}}>Suspend</button>
-                      <button style={{padding:'6px 12px',borderRadius:'8px',fontSize:'11px',cursor:'pointer',fontFamily:"'Jost',sans-serif",
-                        background:'rgba(197,160,89,0.06)',border:'1px solid rgba(197,160,89,0.15)',color:'rgba(197,160,89,0.6)'}}>Review</button>
+                      <button
+                        onClick={async () => {
+                          try {
+                            await api.patch(
+                              `/api/auth/reports/${r.id}/action/`,
+                              { status: 'actioned' }
+                            )
+
+                            setReports(prev =>
+                              prev.map(x =>
+                                x.id === r.id
+                                  ? { ...x, status: 'actioned' }
+                                  : x
+                              )
+                            )
+                          } catch {
+                            alert('Failed to action report')
+                          }
+                        }}
+                        style={{
+                          padding:'6px 12px',
+                          borderRadius:'8px',
+                          fontSize:'11px',
+                          cursor:'pointer',
+                          background:'rgba(220,38,38,0.1)',
+                          border:'1px solid rgba(220,38,38,0.3)',
+                          color:'#fca5a5'
+                        }}
+                      >
+                        Action
+                      </button>
+
+                      <button
+                        onClick={async () => {
+                          try {
+                            await api.patch(
+                              `/api/auth/reports/${r.id}/action/`,
+                              { status: 'dismissed' }
+                            )
+
+                            setReports(prev =>
+                              prev.map(x =>
+                                x.id === r.id
+                                  ? { ...x, status: 'dismissed' }
+                                  : x
+                              )
+                            )
+                          } catch {
+                            alert('Failed to dismiss report')
+                          }
+                        }}
+                        style={{
+                          padding:'6px 12px',
+                          borderRadius:'8px',
+                          fontSize:'11px',
+                          cursor:'pointer',
+                          background:'rgba(197,160,89,0.06)',
+                          border:'1px solid rgba(197,160,89,0.15)',
+                          color:'rgba(197,160,89,0.6)'
+                        }}
+                      >
+                        Dismiss
+                      </button>
                     </div>
                   </div>
                 </div>
               ))}
             </div>
+            )
           )}
 
           {/* ════ USERS SECTION ════ */}
           {section==='users'&&(
+            loadingUsers ? (
+              <div style={{padding:'40px',textAlign:'center',color:'rgba(197,160,89,0.4)',fontSize:'13px'}}>Loading users…</div>
+            ) : visibleUsers.length===0 ? (
+              <div style={{padding:'40px',textAlign:'center',color:'rgba(197,160,89,0.3)',fontSize:'13px'}}>No users found</div>
+            ) : (
             <div style={{background:'rgba(197,160,89,0.02)',border:'1px solid rgba(197,160,89,0.1)',borderRadius:'14px',overflow:'hidden'}}>
               <table style={{width:'100%',borderCollapse:'collapse'}}>
                 <thead>
                   <tr style={{borderBottom:'1px solid rgba(197,160,89,0.1)'}}>
-                    {['User','Role','Joined','KYC','Last Login','Status','Actions'].map(h=>(
+                    {['User','Role','Joined','Verified','Status','Actions'].map(h=>(
                       <th key={h} style={{padding:'12px 16px',textAlign:'left',fontSize:'10px',
                         letterSpacing:'0.12em',textTransform:'uppercase',color:'rgba(197,160,89,0.4)',fontWeight:500}}>{h}</th>
                     ))}
                   </tr>
                 </thead>
                 <tbody>
-                  {visibleUsers.map((u,i)=>(
+                  {visibleUsers.map((u,i)=>{
+                    const fullName = `${u.first_name} ${u.last_name}`.trim() || u.email
+                    const busy = userActionLoading === u.id
+                    return (
                     <tr key={u.id} style={{borderBottom:'1px solid rgba(197,160,89,0.06)',
                       background:i%2===0?'transparent':'rgba(197,160,89,0.015)'}}>
                       <td style={{padding:'12px 16px'}}>
@@ -451,83 +601,210 @@ useEffect(() => {
                             background:'linear-gradient(135deg,rgba(128,0,32,0.6),rgba(102,0,25,0.8))',
                             display:'flex',alignItems:'center',justifyContent:'center',
                             fontSize:'11px',fontWeight:600,color:'#C5A059'}}>
-                            {u.name.split(' ').map(n=>n[0]).join('').slice(0,2)}
+                            {initialsOf(u.first_name, u.last_name)}
                           </div>
                           <div>
-                            <div style={{fontSize:'13px',fontWeight:500,color:'rgba(253,248,240,0.8)'}}>{u.name}</div>
+                            <div style={{fontSize:'13px',fontWeight:500,color:'rgba(253,248,240,0.8)'}}>{fullName}</div>
                             <div style={{fontSize:'11px',color:'rgba(197,160,89,0.35)'}}>{u.email}</div>
                           </div>
                         </div>
                       </td>
-                      <td style={{padding:'12px 16px',fontSize:'12px',color:'rgba(197,160,89,0.5)'}}>{u.role}</td>
-                      <td style={{padding:'12px 16px',fontSize:'12px',color:'rgba(197,160,89,0.4)'}}>{u.joined}</td>
+                      <td style={{padding:'12px 16px',fontSize:'12px',color:'rgba(197,160,89,0.5)',textTransform:'capitalize'}}>{u.role}</td>
+                      <td style={{padding:'12px 16px',fontSize:'12px',color:'rgba(197,160,89,0.4)'}}>{formatDate(u.date_joined)}</td>
                       <td style={{padding:'12px 16px'}}>
-                        <Pill label={u.kyc}
-                          color={u.kyc==='verified'?'rgba(34,197,94,0.8)':u.kyc==='pending'?'rgba(197,160,89,0.7)':'rgba(220,38,38,0.8)'}
-                          bg={u.kyc==='verified'?'rgba(34,197,94,0.06)':u.kyc==='pending'?'rgba(197,160,89,0.06)':'rgba(220,38,38,0.06)'}/>
+                        <Pill label={u.is_verified ? 'verified' : 'unverified'}
+                          color={u.is_verified ? 'rgba(34,197,94,0.8)' : 'rgba(197,160,89,0.7)'}
+                          bg={u.is_verified ? 'rgba(34,197,94,0.06)' : 'rgba(197,160,89,0.06)'}/>
                       </td>
-                      <td style={{padding:'12px 16px',fontSize:'12px',color:'rgba(197,160,89,0.4)'}}>{u.lastLogin}</td>
                       <td style={{padding:'12px 16px'}}>
-                        <Pill label={u.status}
-                          color={u.status==='active'?'rgba(34,197,94,0.8)':'rgba(220,38,38,0.8)'}
-                          bg={u.status==='active'?'rgba(34,197,94,0.06)':'rgba(220,38,38,0.06)'}/>
+                        <Pill label={u.is_active ? 'active' : 'suspended'}
+                          color={u.is_active ? 'rgba(34,197,94,0.8)' : 'rgba(220,38,38,0.8)'}
+                          bg={u.is_active ? 'rgba(34,197,94,0.06)' : 'rgba(220,38,38,0.06)'}/>
                       </td>
                       <td style={{padding:'12px 16px'}}>
                         <div style={{display:'flex',gap:'5px'}}>
-                          <button style={{padding:'4px 10px',borderRadius:'6px',fontSize:'10px',cursor:'pointer',fontFamily:"'Jost',sans-serif",
+                          <button onClick={()=>setViewUser(u)}
+                            style={{padding:'4px 10px',borderRadius:'6px',fontSize:'10px',cursor:'pointer',fontFamily:"'Jost',sans-serif",
                             background:'rgba(197,160,89,0.06)',border:'1px solid rgba(197,160,89,0.15)',color:'rgba(197,160,89,0.6)'}}>View</button>
-                          {u.status==='active'
-                            ? <button style={{padding:'4px 10px',borderRadius:'6px',fontSize:'10px',cursor:'pointer',fontFamily:"'Jost',sans-serif",
-                                background:'rgba(220,38,38,0.08)',border:'1px solid rgba(220,38,38,0.25)',color:'#fca5a5'}}>Suspend</button>
-                            : <button style={{padding:'4px 10px',borderRadius:'6px',fontSize:'10px',cursor:'pointer',fontFamily:"'Jost',sans-serif",
-                                background:'rgba(34,197,94,0.08)',border:'1px solid rgba(34,197,94,0.25)',color:'#86efac'}}>Reinstate</button>
-                          }
+                          <button disabled={busy} onClick={()=>handleSuspendReinstate(u)}
+                            style={{padding:'4px 10px',borderRadius:'6px',fontSize:'10px',cursor:busy?'wait':'pointer',fontFamily:"'Jost',sans-serif",
+                              opacity:busy?0.5:1,
+                              background:u.is_active?'rgba(220,38,38,0.08)':'rgba(34,197,94,0.08)',
+                              border:`1px solid ${u.is_active?'rgba(220,38,38,0.25)':'rgba(34,197,94,0.25)'}`,
+                              color:u.is_active?'#fca5a5':'#86efac'}}>
+                            {u.is_active ? 'Suspend' : 'Reinstate'}
+                          </button>
+                          <button disabled={busy || !u.is_active} onClick={()=>handleBan(u)}
+                            style={{padding:'4px 10px',borderRadius:'6px',fontSize:'10px',cursor:(busy||!u.is_active)?'not-allowed':'pointer',fontFamily:"'Jost',sans-serif",
+                              opacity:(busy||!u.is_active)?0.35:1,
+                              background:'rgba(220,38,38,0.15)',border:'1px solid rgba(220,38,38,0.4)',color:'#fca5a5'}}>
+                            Ban
+                          </button>
                         </div>
                       </td>
                     </tr>
-                  ))}
+                  )})}
                 </tbody>
               </table>
             </div>
+            )
           )}
 
           {/* ════ FRAUD SECTION ════ */}
           {section==='fraud'&&(
+            fraud.length===0 ? (
+              <div style={{padding:'40px',textAlign:'center',color:'rgba(197,160,89,0.3)',fontSize:'13px'}}>No fraud flags found</div>
+            ) : (
             <div style={{display:'flex',flexDirection:'column',gap:'10px'}}>
-              {FRAUD_DATA.map(f=>(
-                <div key={f.id} style={{background:riskBg[f.risk],border:`1px solid ${riskColor[f.risk]}25`,
-                  borderRadius:'14px',padding:'18px 20px',borderLeft:`3px solid ${riskColor[f.risk]}`}}>
+              {fraud.map(f=>{
+                const risk = f.risk_level ?? f.risk ?? 'medium'
+                return (
+                <div key={f.id} style={{background:riskBg[risk] ?? riskBg.medium,border:`1px solid ${(riskColor[risk] ?? riskColor.medium)}25`,
+                  borderRadius:'14px',padding:'18px 20px',borderLeft:`3px solid ${riskColor[risk] ?? riskColor.medium}`}}>
                   <div style={{display:'flex',alignItems:'flex-start',gap:'14px'}}>
                     <div style={{width:'40px',height:'40px',borderRadius:'10px',flexShrink:0,
-                      background:riskBg[f.risk],border:`1px solid ${riskColor[f.risk]}40`,
+                      background:riskBg[risk] ?? riskBg.medium,border:`1px solid ${(riskColor[risk] ?? riskColor.medium)}40`,
                       display:'flex',alignItems:'center',justifyContent:'center',fontSize:'18px'}}>
-                      {f.risk==='critical'?'🔴':f.risk==='high'?'🟠':f.risk==='medium'?'🟡':'🟢'}
+                      {risk==='critical'?'🔴':risk==='high'?'🟠':risk==='medium'?'🟡':'🟢'}
                     </div>
                     <div style={{flex:1}}>
                       <div style={{display:'flex',alignItems:'center',gap:'8px',marginBottom:'4px',flexWrap:'wrap'}}>
-                        <span style={{fontSize:'14px',fontWeight:600,color:riskColor[f.risk]}}>{f.type}</span>
-                        <Pill label={f.risk} color={riskColor[f.risk]} bg={riskBg[f.risk]}/>
-                        <Pill label={f.action.replace(/_/g,' ')} color='rgba(197,160,89,0.7)' bg='rgba(197,160,89,0.06)'/>
+                        <span style={{fontSize:'14px',fontWeight:600,color:riskColor[risk] ?? riskColor.medium}}>{f.flag_type ?? f.type}</span>
+                        <Pill label={risk} color={riskColor[risk] ?? riskColor.medium} bg={riskBg[risk] ?? riskBg.medium}/>
+                        {(f.auto_actioned !== undefined) && (
+                          <Pill label={f.auto_actioned ? 'auto actioned' : 'pending review'} color='rgba(197,160,89,0.7)' bg='rgba(197,160,89,0.06)'/>
+                        )}
                       </div>
                       <p style={{fontSize:'13px',color:'rgba(197,160,89,0.6)',marginBottom:'5px',lineHeight:1.5}}>{f.detail}</p>
                       <p style={{fontSize:'11px',color:'rgba(197,160,89,0.3)'}}>
-                        User: <strong style={{color:'rgba(197,160,89,0.5)'}}>{f.user}</strong> · {f.time}
+                        User: <strong style={{color:'rgba(197,160,89,0.5)'}}>{f.user}</strong> · {f.time ?? f.created_at}
                       </p>
                     </div>
                     <div style={{display:'flex',gap:'6px',flexShrink:0}}>
-                      <button style={{padding:'6px 12px',borderRadius:'8px',fontSize:'11px',cursor:'pointer',fontFamily:"'Jost',sans-serif",
-                        background:'rgba(220,38,38,0.1)',border:'1px solid rgba(220,38,38,0.3)',color:'#fca5a5'}}>Ban</button>
-                      <button style={{padding:'6px 12px',borderRadius:'8px',fontSize:'11px',cursor:'pointer',fontFamily:"'Jost',sans-serif",
-                        background:'rgba(197,160,89,0.06)',border:'1px solid rgba(197,160,89,0.15)',color:'rgba(197,160,89,0.6)'}}>Escalate</button>
+                      <button
+                        onClick={async () => {
+                          if (!confirm(`Ban ${f.user}?`)) return
+                          try {
+                            await api.patch(
+                              `/api/auth/users/${f.user_id}/ban/`
+                            )
+
+                            setFraud(prev =>
+                              prev.map(x =>
+                                x.id === f.id
+                                  ? { ...x, auto_actioned: true }
+                                  : x
+                              )
+                            )
+                          } catch {
+                            alert('Failed to ban user')
+                          }
+                        }}
+                        style={{
+                          padding:'6px 12px',
+                          borderRadius:'8px',
+                          fontSize:'11px',
+                          cursor:'pointer',
+                          background:'rgba(220,38,38,0.1)',
+                          border:'1px solid rgba(220,38,38,0.3)',
+                          color:'#fca5a5'
+                        }}
+                      >
+                        Ban User
+                      </button>
+
+                      <button
+                        style={{
+                          padding:'6px 12px',
+                          borderRadius:'8px',
+                          fontSize:'11px',
+                          cursor:'pointer',
+                          background:'rgba(197,160,89,0.06)',
+                          border:'1px solid rgba(197,160,89,0.15)',
+                          color:'rgba(197,160,89,0.6)'
+                        }}
+                      >
+                        Escalate
+                      </button>
                     </div>
                   </div>
                 </div>
-              ))}
+              )})}
             </div>
+            )
           )}
 
         </div>
       </main>
+
+      {/* ── VIEW USER MODAL ── */}
+      {viewUser && (
+        <div onClick={()=>setViewUser(null)} style={{position:'fixed',inset:0,background:'rgba(0,0,0,0.7)',
+          backdropFilter:'blur(4px)',display:'flex',alignItems:'center',justifyContent:'center',zIndex:200}}>
+          <div onClick={e=>e.stopPropagation()} style={{width:'420px',maxWidth:'90vw',
+            background:'rgba(13,0,4,0.97)',border:'1px solid rgba(197,160,89,0.2)',
+            borderRadius:'16px',padding:'24px',boxShadow:'0 24px 70px rgba(0,0,0,0.85)'}}>
+
+            <div style={{display:'flex',alignItems:'center',gap:'14px',marginBottom:'18px'}}>
+              <div style={{width:'52px',height:'52px',borderRadius:'50%',flexShrink:0,
+                background:'linear-gradient(135deg,rgba(128,0,32,0.6),rgba(102,0,25,0.8))',
+                display:'flex',alignItems:'center',justifyContent:'center',
+                fontSize:'16px',fontWeight:600,color:'#C5A059'}}>
+                {initialsOf(viewUser.first_name, viewUser.last_name)}
+              </div>
+              <div>
+                <div style={{fontFamily:"'Cormorant Garamond',serif",fontSize:'20px',color:'#D9BC85'}}>
+                  {viewUser.first_name} {viewUser.last_name}
+                </div>
+                <div style={{fontSize:'12px',color:'rgba(197,160,89,0.45)'}}>{viewUser.email}</div>
+              </div>
+            </div>
+
+            <div className="gold-rule" style={{marginBottom:'16px'}}/>
+
+            <div style={{display:'flex',flexDirection:'column',gap:'10px',marginBottom:'18px'}}>
+              {[
+                ['Role', viewUser.role],
+                ['Phone', viewUser.phone || '—'],
+                ['Joined', formatDate(viewUser.date_joined)],
+                ['Email verified', viewUser.is_verified ? 'Yes' : 'No'],
+                ['Account status', viewUser.is_active ? 'Active' : 'Suspended'],
+              ].map(([label, val])=>(
+                <div key={label} style={{display:'flex',justifyContent:'space-between',fontSize:'13px'}}>
+                  <span style={{color:'rgba(197,160,89,0.4)'}}>{label}</span>
+                  <span style={{color:'rgba(253,248,240,0.85)',fontWeight:500}}>{val}</span>
+                </div>
+              ))}
+            </div>
+
+            <div style={{display:'flex',gap:'10px'}}>
+              <button
+                disabled={userActionLoading===viewUser.id}
+                onClick={()=>handleSuspendReinstate(viewUser)}
+                style={{flex:1,height:'38px',borderRadius:'9px',cursor:'pointer',fontSize:'13px',fontFamily:"'Jost',sans-serif",
+                  opacity:userActionLoading===viewUser.id?0.5:1,
+                  background:viewUser.is_active?'rgba(220,38,38,0.1)':'rgba(34,197,94,0.12)',
+                  border:`1px solid ${viewUser.is_active?'rgba(220,38,38,0.3)':'rgba(34,197,94,0.3)'}`,
+                  color:viewUser.is_active?'#fca5a5':'#86efac'}}>
+                {viewUser.is_active ? 'Suspend' : 'Reinstate'}
+              </button>
+              <button
+                disabled={userActionLoading===viewUser.id || !viewUser.is_active}
+                onClick={()=>handleBan(viewUser)}
+                style={{flex:1,height:'38px',borderRadius:'9px',cursor:'pointer',fontSize:'13px',fontFamily:"'Jost',sans-serif",
+                  opacity:(userActionLoading===viewUser.id || !viewUser.is_active)?0.35:1,
+                  background:'rgba(220,38,38,0.18)',border:'1px solid rgba(220,38,38,0.45)',color:'#fca5a5'}}>
+                Ban
+              </button>
+              <button onClick={()=>setViewUser(null)}
+                style={{flex:1,height:'38px',borderRadius:'9px',cursor:'pointer',fontSize:'13px',fontFamily:"'Jost',sans-serif",
+                  background:'rgba(197,160,89,0.06)',border:'1px solid rgba(197,160,89,0.15)',color:'rgba(197,160,89,0.6)'}}>
+                Close
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }
