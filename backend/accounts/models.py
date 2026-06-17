@@ -104,3 +104,68 @@ class RolePermission(models.Model):
 
     def __str__(self):
         return f"{self.role} - {self.permission}"
+    
+
+class Report(models.Model):
+    REASONS = [
+        ('fake_photos',   'Fake or stolen photos'),
+        ('false_info',    'False personal information'),
+        ('harassment',    'Harassment or abuse'),
+        ('money_request', 'Requesting money'),
+        ('suspicious',    'Suspicious behaviour'),
+        ('other',         'Other'),
+    ]
+    STATUS = [
+        ('open',      'Open'),
+        ('actioned',  'Actioned'),
+        ('dismissed', 'Dismissed'),
+    ]
+    reporter      = models.ForeignKey(User, on_delete=models.CASCADE, related_name='reports_made')
+    reported_user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='reports_received')
+    reason        = models.CharField(max_length=30, choices=REASONS)
+    description   = models.TextField(blank=True)
+    status        = models.CharField(max_length=20, choices=STATUS, default='open')
+    reviewed_by   = models.ForeignKey(User, null=True, blank=True, on_delete=models.SET_NULL, related_name='reports_reviewed')
+    created_at    = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f'{self.reporter.email} → {self.reported_user.email} ({self.reason})'
+
+
+class FraudFlag(models.Model):
+    TYPES = [
+        ('duplicate_account', 'Duplicate Account'),
+        ('suspicious_login',  'Suspicious Login'),
+        ('bot_behaviour',     'Bot Behaviour'),
+        ('payment_fraud',     'Payment Anomaly'),
+        ('kyc_forgery',       'KYC Forgery'),
+    ]
+    RISK = [
+        ('critical', 'Critical'),
+        ('high',     'High'),
+        ('medium',   'Medium'),
+        ('low',      'Low'),
+    ]
+    user          = models.ForeignKey(User, on_delete=models.CASCADE, related_name='fraud_flags')
+    flag_type     = models.CharField(max_length=30, choices=TYPES)
+    detail        = models.TextField()
+    risk_level    = models.CharField(max_length=10, choices=RISK)
+    auto_actioned = models.BooleanField(default=False)
+    actioned_by   = models.ForeignKey(User, null=True, blank=True, on_delete=models.SET_NULL, related_name='fraud_actioned')
+    created_at    = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f'{self.flag_type} — {self.user.email} ({self.risk_level})'
+
+
+class AuditLog(models.Model):
+    actor      = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, related_name='audit_actions')
+    action     = models.CharField(max_length=60)
+    target_id  = models.IntegerField(null=True, blank=True)
+    old_value  = models.TextField(blank=True)
+    new_value  = models.TextField(blank=True)
+    ip_address = models.GenericIPAddressField(null=True, blank=True)
+    timestamp  = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f'{self.actor} — {self.action} at {self.timestamp}'
