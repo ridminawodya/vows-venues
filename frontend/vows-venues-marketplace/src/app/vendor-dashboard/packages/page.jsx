@@ -100,7 +100,7 @@ export default function PackagesPage() {
             mb-6
             "
           >
-            Add New Package
+            Add New Packages
           </h2>
 
           <div className="grid md:grid-cols-2 gap-5">
