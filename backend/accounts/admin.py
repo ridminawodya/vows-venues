@@ -9,5 +9,3 @@ admin.site.register(RolePermission)
 admin.site.register(Report)
 admin.site.register(FraudFlag)
 admin.site.register(AuditLog)
-
-..
