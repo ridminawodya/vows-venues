@@ -17,19 +17,30 @@ export default function LoginPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault(); setLoading(true); setError('')
     try {
-  const res = await api.post('/api/auth/login/', { email, password })
-  localStorage.setItem('access_token', res.data.access)
-  localStorage.setItem('refresh_token', res.data.refresh)
-  localStorage.setItem('user_role', res.data.role)
+      const res = await api.post('/api/auth/login/', { email, password })
+      localStorage.setItem('access_token', res.data.access)
+      localStorage.setItem('refresh_token', res.data.refresh)
+      localStorage.setItem('user_role', res.data.role)
 
-  if (res.data.role === 'subadmin' || res.data.role === 'admin') {
-    router.push('/subadmin/kyc-queue')
-  } else {
-    router.push('/kyc/upload')
-  }
-} catch (err: any) {
-  setError(err?.response?.data?.error || 'Incorrect email or password.')
-}finally { setLoading(false) }
+      // 1. Define the dashboard map matching your registration fields
+      const dashboardMap: Record<string, string> = {
+        admin: '/admin/dashboard',
+        subadmin: '/subadmin/kyc-queue',
+        seeker: '/seeker/dashboard',
+        couple: '/couple/dashboard',
+        agent: '/agent/dashboard',
+        family: '/family/dashboard',
+      }
+
+      // 2. Fetch target route or fallback to uploading KYC documents
+      const targetRoute = dashboardMap[res.data.role] || '/kyc/upload'
+      
+      router.push(targetRoute)
+    } catch (err: any) {
+      setError(err?.response?.data?.error || 'Incorrect email or password.')
+    } finally { 
+      setLoading(false) 
+    }
   }
 
   return (
