@@ -13,6 +13,7 @@ export default function RegisterPage() {
 
   const roles = [
     { value:'seeker',  icon:'💍', label:'Marriage\nSeeker' },
+    { value:'couple',  icon:'👫', label:'Wedding\nCouple' },
     { value:'agent',   icon:'🏪', label:'Service\nAgent' },
     { value:'family',  icon:'👨‍👩‍👧', label:'Family\nMember' },
   ]
@@ -84,7 +85,7 @@ export default function RegisterPage() {
         {/* Role */}
         <div className="mb-5 anim-fade-up-3">
           <label className="field-label">I am registering as</label>
-          <div className="grid grid-cols-3 gap-2">
+          <div className="grid grid-cols-4 gap-2">
             {roles.map(r=>(
               <div key={r.value}
                 className={`role-card ${form.role===r.value?'selected':''}`}
