@@ -7,40 +7,49 @@ import api from '@/lib/api'
 
 export default function RegisterPage() {
   const router = useRouter()
-  const [form, setForm] = useState({ firstName:'',lastName:'',email:'',phone:'',role:'',password:'',confirm:'' })
+  const [form, setForm] = useState({ firstName:'', lastName:'', email:'', phone:'', role:'', password:'', confirm:'' })
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
 
   const roles = [
     { value:'seeker',  icon:'💍', label:'Marriage\nSeeker' },
+    { value:'couple',  icon:'👫', label:'Wedding\nCouple' },
     { value:'agent',   icon:'🏪', label:'Service\nAgent' },
     { value:'family',  icon:'👨‍👩‍👧', label:'Family\nMember' },
   ]
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
+    if (!form.role) { setError('Please select a registration role'); return }
     if (form.password !== form.confirm) { setError('Passwords do not match'); return }
-    setLoading(true); setError('')
+    
+    setLoading(true)
+    setError('')
+    
     try {
-  await api.post('/api/auth/register/', {
-    first_name: form.firstName,
-    last_name:  form.lastName,
-    email:      form.email,
-    phone:      form.phone,
-    role:       form.role,
-    password:   form.password,
-    confirm:    form.confirm,
-  })
-  router.push('/verify-otp?email=' + encodeURIComponent(form.email))
-} catch (err: any) {
-  const data = err?.response?.data
-  if (data) {
-    const firstError = Object.values(data)[0]
-    setError(Array.isArray(firstError) ? firstError[0] : String(firstError))
-  } else {
-    setError('Registration failed. Please try again.')
-  }
-}finally { setLoading(false) }
+      await api.post('/api/auth/register/', {
+        first_name: form.firstName,
+        last_name:  form.lastName,
+        email:      form.email,
+        phone:      form.phone,
+        role:       form.role,
+        password:   form.password,
+        confirm:    form.confirm,
+      })
+      
+      // Successfully registered -> Send to verification
+      router.push('/verify-otp?email=' + encodeURIComponent(form.email))
+    } catch (err: any) {
+      const data = err?.response?.data
+      if (data) {
+        const firstError = Object.values(data)[0]
+        setError(Array.isArray(firstError) ? firstError[0] : String(firstError))
+      } else {
+        setError('Registration failed. Please try again.')
+      }
+    } finally { 
+      setLoading(false) 
+    }
   }
 
   return (
@@ -84,10 +93,10 @@ export default function RegisterPage() {
         {/* Role */}
         <div className="mb-5 anim-fade-up-3">
           <label className="field-label">I am registering as</label>
-          <div className="grid grid-cols-3 gap-2">
+          <div className="grid grid-cols-4 gap-2">
             {roles.map(r=>(
               <div key={r.value}
-                className={`role-card ${form.role===r.value?'selected':''}`}
+                className={`role-card relative cursor-pointer ${form.role===r.value?'selected':''}`}
                 onClick={()=>setForm({...form,role:r.value})}>
                 <div className="text-2xl mb-2">{r.icon}</div>
                 <div className="text-xs font-body whitespace-pre-line leading-tight"
