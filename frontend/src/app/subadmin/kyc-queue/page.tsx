@@ -152,31 +152,42 @@ export default function SubAdminPage() {
     }
   }
 
-  const handleMatchAction = async (matchId: number, action: 'approve' | 'reject') => {
-    setMatchActionLoading(matchId)
-    try{
-      await api.patch(`/api/auth/matches/${matchId}/review/`, { status })
-      setMatches(prev => prev.filter(m => m.id !== matchId))
-    }catch(err){
-      console.error(err)
-      alert('Failed to ${status} match interaction.')
-    }finally{
-      setMatchActionLoading(null)
-    }
-  }
-
-  const handleReviewMatch = async (matchId: number, status: 'approved' | 'rejected') => {
+const handleMatchAction = async (matchId: number, action: 'approve' | 'reject') => {
   setMatchActionLoading(matchId);
   try {
-    await api.patch(`/api/auth/matches/${matchId}/review/`, { status });
+    // 1. Fixed the URL to match Django's route 
+    // 2. Sent 'action' in the body payload exactly as Django expects it
+    await api.patch(`/api/auth/matches/review-queue/${matchId}/`, { action });
+    
+    // Smoothly remove the processed item from the UI queue
     setMatches(prev => prev.filter(m => m.id !== matchId));
-  } catch {
-    alert(`Failed to execute action on profile release verification request.`);
+  } catch (err) {
+    console.error(err);
+    alert(`Failed to execute action on profile release verification request.`); // Fixed string backticks
   } finally {
     setMatchActionLoading(null);
   }
 };
 
+  const handleReviewMatch = async (matchId: number, action: 'approved' | 'rejected') => {
+  setMatchActionLoading(matchId);
+  
+  // Convert 'approved'/'rejected' cleanly to standard verbs for the backend ('approve'/'reject')
+  const backendVerb = action === 'approved' ? 'approve' : 'reject';
+  
+  try {
+    // Hits our registered clean URL route with the correct payload key structure
+    await api.patch(`/api/auth/matches/review-queue/${matchId}/`, { action: backendVerb });
+    
+    // Smoothly update the UI list state and fade the card out from view
+    setMatches(prev => prev.filter(m => m.id !== matchId));
+  } catch (err) {
+    console.error(err);
+    alert(`Failed to execute verification update on this match interaction.`);
+  } finally {
+    setMatchActionLoading(null);
+  }
+};
 
   useEffect(() => {
     const fetchQueue = async () => {
@@ -217,6 +228,7 @@ export default function SubAdminPage() {
     fetchReports()
     fetchFraud()
     fetchUsers()
+    fetchMatches()
   }, [])
 
   const suspendedCount = users.filter(u => !u.is_active).length
@@ -613,6 +625,40 @@ export default function SubAdminPage() {
             </div>
             )
           )}
+
+          {/* ════ FRAUD MONITOR SECTION ════ */}
+{section === 'fraud' && (
+  fraud.length === 0 ? (
+    <div style={{ padding: '40px', textAlign: 'center', color: 'rgba(197,160,89,0.3)', fontSize: '13px' }}>
+      No fraud flags reported.
+    </div>
+  ) : (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+      {fraud.map(f => (
+        <div key={f.id} style={{ background: 'rgba(197,160,89,0.03)', border: '1px solid rgba(197,160,89,0.1)', borderRadius: '14px', padding: '18px 20px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '4px' }}>
+              <span style={{ fontSize: '14px', fontWeight: 500, color: '#fdf8f0' }}>{f.user}</span>
+              <span style={{ fontSize: '11px', color: 'rgba(197,160,89,0.5)' }}>({f.email})</span>
+              <span style={{ fontSize: '10px', fontWeight: 600, padding: '2px 8px', borderRadius: '99px', background: f.risk_level === 'critical' ? 'rgba(220,38,38,0.1)' : 'rgba(234,88,12,0.1)', color: f.risk_level === 'critical' ? '#fca5a5' : '#fed7aa' }}>
+                {f.risk_level?.toUpperCase()}
+              </span>
+            </div>
+            <p style={{ fontSize: '13px', color: 'rgba(197,160,89,0.6)', margin: '4px 0' }}>
+              <strong>{f.flag_type.replace('_', ' ')}:</strong> {f.detail}
+            </p>
+            <span style={{ fontSize: '11px', color: 'rgba(197,160,89,0.3)' }}>Logged: {new Date(f.created_at).toLocaleString()}</span>
+          </div>
+          {f.auto_actioned && (
+            <span style={{ fontSize: '11px', color: '#86efac', background: 'rgba(34,197,94,0.1)', padding: '4px 10px', borderRadius: '6px' }}>
+              Auto Actioned
+            </span>
+          )}
+        </div>
+      ))}
+    </div>
+  )
+)}
 
           {/* ════ USERS SECTION ════ */}
           {section==='users'&&(
