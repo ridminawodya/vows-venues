@@ -248,3 +248,74 @@ body {
   0%, 100% { box-shadow: 0 0 0 0 rgba(197,160,89,0.4); }
   50%       { box-shadow: 0 0 0 12px rgba(197,160,89,0); }
 }
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+  body {
+    background-color: #1a0008;
+    color: #fdf8f0;
+    font-family: 'Jost', sans-serif;
+    overflow-x: hidden;
+  }
+}
+
+@layer utilities {
+  .font-cormorant {
+    font-family: 'Cormorant Garamond', serif;
+  }
+  .font-jost {
+    font-family: 'Jost', sans-serif;
+  }
+
+  .animate-float {
+    animation: float 6s ease-in-out infinite;
+  }
+
+  .animate-fadeUp {
+    animation: fadeUp 1s cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  .animation-delay-300 {
+    animation-delay: 300ms;
+  }
+
+  /* Step number ghost text */
+  .step-ghost::before {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 5rem;
+    font-weight: 600;
+    color: rgba(197, 160, 89, 0.05);
+    position: absolute;
+    right: 1.5rem;
+    top: 0.5rem;
+    line-height: 1;
+    content: attr(data-n);
+    transition: color 0.3s ease;
+  }
+  .step-ghost:hover::before {
+    color: rgba(197, 160, 89, 0.1);
+  }
+}
+
+@keyframes float {
+  0%, 100% { transform: translateY(0); }
+  50%       { transform: translateY(-15px); }
+}
+
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(24px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* Scroll Fade Framework */
+.reveal {
+  opacity: 0;
+  transform: translateY(25px);
+  transition: opacity 0.8s cubic-bezier(0.16, 1, 0.3, 1), transform 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.reveal.visible {
+  opacity: 1;
+  transform: translateY(0);
+}

@@ -1,5 +1,6 @@
 'use client'
 import { useEffect, useRef, useState } from 'react'
+import Logo from './Logo' // Importing your dedicated Logo component
 
 interface AuthLayoutProps {
   children: React.ReactNode
@@ -82,15 +83,9 @@ export default function AuthLayout({ children, step, quote }: AuthLayoutProps) {
               </svg>
             </div>
 
-            {/* Logo */}
+            {/* Logo Section Refactored to use Component */}
             <div className="relative z-10 text-center">
-              <div style={{fontFamily:"'Cormorant Garamond',serif",fontWeight:300,fontSize:'44px',lineHeight:1.1,
-                background:'linear-gradient(135deg,#C5A059 0%,#D9BC85 40%,#C5A059 70%,#8C6F3D 100%)',
-                backgroundSize:'200% auto',WebkitBackgroundClip:'text',WebkitTextFillColor:'transparent',
-                backgroundClip:'text',animation:'shimmer 5s linear infinite, logoReveal 1s ease both'}}>
-                Vows &amp; Venues
-              </div>
-              <div style={{fontSize:'11px',letterSpacing:'0.45em',color:'rgba(197,160,89,0.45)',marginTop:'4px',textTransform:'uppercase'}}>· online ·</div>
+              <Logo size="lg" />
               <div className="gold-rule w-20 mx-auto mt-4"/>
             </div>
 
