@@ -109,7 +109,7 @@ export default function Home() {
         </p>
 
         <p className="mt-4 text-sm text-white/60">
-          © 2025 Vows&Venues. All Rights Reserved.
+          © 2025 Vows&Venues. All Rights Reserved
         </p>
       </footer>
 
