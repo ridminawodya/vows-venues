@@ -13,7 +13,7 @@ const testimonials = [
     initials: "S",
     name: "Suresh & Dilani",
     location: "Kandy · Married January 2026",
-    text: "The AI compatibility scores were remarkably accurate. The horoscope matching aligned perfectly with what our elders had advised. A truly trustworthy platform.",
+    text: "The Algorithm compatibility scores were remarkably accurate. The horoscope matching aligned perfectly with what our elders had advised. A truly trustworthy platform.",
   },
   {
     initials: "N",
