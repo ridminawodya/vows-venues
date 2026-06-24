@@ -1,11 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import VendorSidebar from "@/components/VendorSidebar";
 
 export default function PackagesPage() {
 
   const [packages, setPackages] = useState([]);
+
+  const [editingId, setEditingId] = useState(null);
 
   const [newPackage, setNewPackage] = useState({
     name: "",
@@ -16,6 +18,26 @@ export default function PackagesPage() {
     deliveryTime: "",
   });
 
+  // Load packages
+  const fetchPackages = async () => {
+    try {
+      const response = await fetch(
+        "http://127.0.0.1:8000/api/packages/"
+      );
+
+      const data = await response.json();
+
+      setPackages(data);
+
+    } catch (error) {
+      console.error(error);
+    }
+  };
+
+  useEffect(() => {
+    fetchPackages();
+  }, []);
+
   const handleChange = (e) => {
     setNewPackage({
       ...newPackage,
@@ -23,7 +45,28 @@ export default function PackagesPage() {
     });
   };
 
-  const addPackage = () => {
+  // Edit Package
+  const editPackage = (pkg) => {
+
+    setEditingId(pkg.id);
+
+    setNewPackage({
+      name: pkg.name,
+      price: pkg.price,
+      image: pkg.image || "",
+      description: pkg.description,
+      inclusions: pkg.inclusions || "",
+      deliveryTime: pkg.delivery_time || "",
+    });
+
+    window.scrollTo({
+      top: 0,
+      behavior: "smooth",
+    });
+  };
+
+  // Add or Update Package
+  const savePackage = async () => {
 
     if (
       !newPackage.name ||
@@ -34,22 +77,102 @@ export default function PackagesPage() {
       return;
     }
 
-    setPackages([...packages, newPackage]);
+    try {
 
-    setNewPackage({
-      name: "",
-      price: "",
-      image: "",
-      description: "",
-      inclusions: "",
-      deliveryTime: "",
-    });
+      let response;
+
+      const payload = {
+        agent: 3,
+        name: newPackage.name,
+        price: newPackage.price,
+        image: newPackage.image,
+        description: newPackage.description,
+        inclusions: newPackage.inclusions,
+        delivery_time: newPackage.deliveryTime,
+      };
+
+      if (editingId) {
+
+        response = await fetch(
+          `http://127.0.0.1:8000/api/packages/${editingId}/`,
+          {
+            method: "PUT",
+            headers: {
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify(payload),
+          }
+        );
+
+      } else {
+
+        response = await fetch(
+          "http://127.0.0.1:8000/api/packages/",
+          {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify(payload),
+          }
+        );
+      }
+
+      if (response.ok) {
+
+        alert(
+          editingId
+            ? "Package Updated Successfully"
+            : "Package Added Successfully"
+        );
+
+        setEditingId(null);
+
+        setNewPackage({
+          name: "",
+          price: "",
+          image: "",
+          description: "",
+          inclusions: "",
+          deliveryTime: "",
+        });
+
+        fetchPackages();
+
+      } else {
+        alert("Something went wrong");
+      }
+
+    } catch (error) {
+      console.error(error);
+    }
   };
 
-  const deletePackage = (index) => {
-    setPackages(
-      packages.filter((_, i) => i !== index)
+  // Delete Package
+  const deletePackage = async (id) => {
+
+    const confirmDelete = confirm(
+      "Are you sure you want to delete this package?"
     );
+
+    if (!confirmDelete) return;
+
+    try {
+
+      const response = await fetch(
+        `http://127.0.0.1:8000/api/packages/${id}/`,
+        {
+          method: "DELETE",
+        }
+      );
+
+      if (response.ok) {
+        fetchPackages();
+      }
+
+    } catch (error) {
+      console.error(error);
+    }
   };
 
   return (
@@ -67,20 +190,14 @@ export default function PackagesPage() {
         from-[#FFF9F5]
         via-[#FDF7EE]
         to-[#F8ECE8]
-        "
+      "
       >
 
-        <h1
-          className="
-          text-4xl
-          font-bold
-          text-[#800020]
-          "
-        >
+        <h1 className="text-4xl font-bold text-[#800020]">
           Manage Packages
         </h1>
 
-        {/* FORM */}
+        {/* Form */}
 
         <div
           className="
@@ -89,7 +206,7 @@ export default function PackagesPage() {
           shadow-xl
           p-8
           mt-8
-          "
+        "
         >
 
           <h2
@@ -98,9 +215,11 @@ export default function PackagesPage() {
             font-semibold
             text-[#800020]
             mb-6
-            "
+          "
           >
-            Add New Packages.
+            {editingId
+              ? "Edit Package"
+              : "Add New Package"}
           </h2>
 
           <div className="grid md:grid-cols-2 gap-5">
@@ -117,7 +236,7 @@ export default function PackagesPage() {
             <input
               type="number"
               name="price"
-              placeholder="Price (LKR)"
+              placeholder="Price"
               value={newPackage.price}
               onChange={handleChange}
               className="border p-3 rounded-xl"
@@ -126,7 +245,7 @@ export default function PackagesPage() {
             <input
               type="text"
               name="image"
-              placeholder="Package Image URL"
+              placeholder="Image URL"
               value={newPackage.image}
               onChange={handleChange}
               className="border p-3 rounded-xl"
@@ -135,7 +254,7 @@ export default function PackagesPage() {
             <input
               type="text"
               name="deliveryTime"
-              placeholder="Delivery Time (e.g. 14 Days)"
+              placeholder="Delivery Time"
               value={newPackage.deliveryTime}
               onChange={handleChange}
               className="border p-3 rounded-xl"
@@ -145,7 +264,7 @@ export default function PackagesPage() {
 
           <textarea
             name="description"
-            placeholder="Package Description"
+            placeholder="Description"
             value={newPackage.description}
             onChange={handleChange}
             rows="3"
@@ -155,12 +274,12 @@ export default function PackagesPage() {
             p-3
             rounded-xl
             mt-5
-            "
+          "
           />
 
           <textarea
             name="inclusions"
-            placeholder="Package Inclusions (e.g. Album, Drone, Edited Photos)"
+            placeholder="Inclusions"
             value={newPackage.inclusions}
             onChange={handleChange}
             rows="3"
@@ -170,11 +289,11 @@ export default function PackagesPage() {
             p-3
             rounded-xl
             mt-5
-            "
+          "
           />
 
           <button
-            onClick={addPackage}
+            onClick={savePackage}
             className="
             mt-6
             bg-[#800020]
@@ -184,14 +303,16 @@ export default function PackagesPage() {
             rounded-full
             hover:bg-[#5E0017]
             transition
-            "
+          "
           >
-            Add Package
+            {editingId
+              ? "Update Package"
+              : "Add Package"}
           </button>
 
         </div>
 
-        {/* PACKAGE LIST */}
+        {/* Package List */}
 
         <div
           className="
@@ -200,21 +321,19 @@ export default function PackagesPage() {
           md:grid-cols-2
           xl:grid-cols-3
           gap-8
-          "
+        "
         >
 
-          {packages.map((pkg, index) => (
+          {packages.map((pkg) => (
 
             <div
-              key={index}
+              key={pkg.id}
               className="
               bg-white
               rounded-3xl
               overflow-hidden
               shadow-xl
-              hover:shadow-2xl
-              transition
-              "
+            "
             >
 
               {pkg.image && (
@@ -225,7 +344,7 @@ export default function PackagesPage() {
                   w-full
                   h-56
                   object-cover
-                  "
+                "
                 />
               )}
 
@@ -236,7 +355,7 @@ export default function PackagesPage() {
                   text-2xl
                   font-bold
                   text-[#800020]
-                  "
+                "
                 >
                   {pkg.name}
                 </h2>
@@ -247,7 +366,7 @@ export default function PackagesPage() {
                   font-bold
                   text-xl
                   mt-2
-                  "
+                "
                 >
                   LKR {pkg.price}
                 </p>
@@ -256,49 +375,46 @@ export default function PackagesPage() {
                   {pkg.description}
                 </p>
 
-                {pkg.inclusions && (
-                  <div className="mt-4">
+                <div className="mt-4">
+                  <strong>Includes:</strong>
+                  <p>{pkg.inclusions}</p>
+                </div>
 
-                    <h3 className="font-semibold">
-                      Includes:
-                    </h3>
+                <div className="mt-3 text-sm text-[#800020] font-semibold">
+                  Delivery: {pkg.delivery_time}
+                </div>
 
-                    <p className="text-gray-600 mt-1">
-                      {pkg.inclusions}
-                    </p>
+                <div className="flex gap-3 mt-6">
 
-                  </div>
-                )}
-
-                {pkg.deliveryTime && (
-                  <div
+                  <button
+                    onClick={() => editPackage(pkg)}
                     className="
-                    mt-4
-                    text-sm
-                    text-[#800020]
-                    font-semibold
-                    "
-                  >
-                    Delivery: {pkg.deliveryTime}
-                  </div>
-                )}
-
-                <button
-                  onClick={() =>
-                    deletePackage(index)
-                  }
-                  className="
-                  mt-6
-                  bg-red-500
-                  text-white
-                  px-5
-                  py-2
-                  rounded-full
-                  hover:bg-red-600
+                    bg-[#C5A059]
+                    text-white
+                    px-5
+                    py-2
+                    rounded-full
                   "
-                >
-                  Delete
-                </button>
+                  >
+                    Edit
+                  </button>
+
+                  <button
+                    onClick={() =>
+                      deletePackage(pkg.id)
+                    }
+                    className="
+                    bg-red-500
+                    text-white
+                    px-5
+                    py-2
+                    rounded-full
+                  "
+                  >
+                    Delete
+                  </button>
+
+                </div>
 
               </div>
 
