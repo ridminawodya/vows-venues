@@ -22,7 +22,7 @@ class UserManager(BaseUserManager):
             raise ValueError('Superuser must have is_superuser=True.')
 
         return self.create_user(email, password, **extra_fields)
-    
+
 class User(AbstractUser):
     username = None
     ROLES = [
@@ -34,69 +34,76 @@ class User(AbstractUser):
         ('admin', 'Admin'),
     ]
 
-    email = models.EmailField(unique=True)
-    role = models.CharField(max_length=20, choices=ROLES)
-    first_name = models.CharField(max_length=50)
-    last_name = models.CharField(max_length=50)
-    phone = models.CharField(max_length=20)
-    is_verified = models.BooleanField(default=False)
-    is_active = models.BooleanField(default=True)
-    is_staff = models.BooleanField(default=False)
-    is_superuser = models.BooleanField(default=False)
-    created_at = models.DateTimeField(auto_now_add=True)
+    email         = models.EmailField(unique=True)
+    role          = models.CharField(max_length=20, choices=ROLES, blank=True)       # blank=True for Google users
+    first_name    = models.CharField(max_length=50, blank=True)
+    last_name     = models.CharField(max_length=50, blank=True)
+    phone         = models.CharField(max_length=20, blank=True)
+    is_verified   = models.BooleanField(default=True)                                # True by default now
+    is_active     = models.BooleanField(default=True)
+    is_staff      = models.BooleanField(default=False)
+    is_superuser  = models.BooleanField(default=False)
+    created_at    = models.DateTimeField(auto_now_add=True)
 
-    USERNAME_FIELD = 'email'
-    REQUIRED_FIELDS = ['first_name']
+    # Google auth fields
+    google_sub    = models.CharField(max_length=255, blank=True, null=True, unique=True, db_index=True)
+    auth_provider = models.CharField(max_length=20, default='email')  # 'email' | 'google'
+
+    USERNAME_FIELD  = 'email'
+    REQUIRED_FIELDS = []   # removed first_name
 
     objects = UserManager()
 
+    @property
+    def profile_complete(self):
+        return bool(self.role and self.phone)
+
     def __str__(self):
         return self.email
-    
+
     def has_perm(self, perm, obj=None):
         return self.is_superuser
-    
+
     def has_module_perms(self, app_label):
         return self.is_superuser
-    
+
 
 class OTPToken(models.Model):
-    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='otp_tokens')
-    token = models.CharField(max_length=6)
+    user       = models.ForeignKey(User, on_delete=models.CASCADE, related_name='otp_tokens')
+    token      = models.CharField(max_length=6)
     expires_at = models.DateTimeField()
-    used = models.BooleanField(default=False)
+    used       = models.BooleanField(default=False)
     created_at = models.DateTimeField(auto_now_add=True)
 
     def __str__(self):
         return f"{self.user.email} - {self.token}"
-    
+
 class KYCDocument(models.Model):
     STATUS_CHOICES = [
-        ('pending', 'Pending'),
+        ('pending',  'Pending'),
         ('verified', 'Verified'),
         ('rejected', 'Rejected'),
     ]
-
     DOC_TYPES = [
-        ('nic', 'National Identity Card'),
-        ('passport', 'Passport'),
+        ('nic',            'National Identity Card'),
+        ('passport',       'Passport'),
         ('driver_license', 'Driver License'),
     ]
 
-    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='kyc_documents')
-    doc_type = models.CharField(max_length=50)
-    doc_url = models.URLField()
-    side = models.CharField(max_length=10, default='front')  # For documents like NIC that have front and back
-    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='pending')
+    user        = models.ForeignKey(User, on_delete=models.CASCADE, related_name='kyc_documents')
+    doc_type    = models.CharField(max_length=50)
+    doc_url     = models.URLField()
+    side        = models.CharField(max_length=10, default='front')
+    status      = models.CharField(max_length=20, choices=STATUS_CHOICES, default='pending')
     reviewed_by = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, related_name='reviewed_kyc_documents')
-    reviewed_at = models.DateTimeField(null=True, blank=True)   
+    reviewed_at = models.DateTimeField(null=True, blank=True)
     submitted_at = models.DateTimeField(auto_now_add=True)
 
     def __str__(self):
         return f"{self.user.email} - {self.doc_type} ({self.status})"
-    
+
 class RolePermission(models.Model):
-    role = models.CharField(max_length=20)
+    role       = models.CharField(max_length=20)
     permission = models.CharField(max_length=100)
 
     class Meta:
@@ -104,7 +111,7 @@ class RolePermission(models.Model):
 
     def __str__(self):
         return f"{self.role} - {self.permission}"
-    
+
 
 class Report(models.Model):
     REASONS = [
