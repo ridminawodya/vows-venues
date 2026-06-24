@@ -2,14 +2,16 @@ from django.urls import path
 from . import views
 
 urlpatterns = [
+    # Auth
     path('register/',              views.register),
-    path('verify-otp/',            views.verify_otp),
-    path('resend-otp/',            views.resend_otp),
+    path('google/',                views.google_auth),
+    path('complete-profile/',      views.complete_profile),
     path('login/',                 views.login),
     path('forgot-password/',       views.forgot_password),
     path('reset-password/',        views.reset_password),
     path('me/',                    views.me),
 
+    # KYC
     path('kyc/upload/',            views.kyc_upload),
     path('kyc/queue/',             views.kyc_queue),
     path('kyc/<int:pk>/review/',   views.kyc_review),
@@ -30,4 +32,8 @@ urlpatterns = [
 
     # Audit
     path('audit/',                 views.get_audit_log),
+
+    # Matches
+    path('matches/review-queue/',          views.match_review_queue,   name='match_review_queue'),
+    path('matches/review-queue/<int:pk>/', views.review_match_action,  name='review_match_action'),
 ]

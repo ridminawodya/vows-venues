@@ -3,7 +3,7 @@ import { useState, useEffect } from 'react'
 import api from '@/lib/api'
 
 type Status = 'pending'|'approved'|'rejected'
-type Section = 'kyc'|'reported'|'users'|'fraud'
+type Section = 'kyc'|'reported'|'users'|'fraud'|'matches'
 
 type ApiUser = {
   id: number
@@ -67,6 +67,9 @@ export default function SubAdminPage() {
   const [reports, setReports] = useState<any[]>([])
   const [fraud, setFraud] = useState<any[]>([])
   const [kycFilter, setKycFilter] = useState<'all'|Status>('all')
+  const [matches, setMatches] = useState<any[]>([])
+  const [loadingMatches, setLoadingMatches] = useState(true)
+  const [matchActionLoading, setMatchActionLoading] = useState<number|null>(null)
   const [expanded, setExpanded]   = useState<number|null>(null)
   const [userSearch, setUserSearch] = useState('')
   const [showProfile, setShowProfile] = useState(false)
@@ -137,6 +140,55 @@ export default function SubAdminPage() {
     }
   }
 
+  const fetchMatches = async () => {
+    setLoadingMatches(true)
+    try {
+      const res = await api.get('/api/auth/matches/review-queue/')
+      setMatches(res.data)
+    }catch (err) {
+      console.error('Failed to fetch matches', err)
+    }finally {
+      setLoadingMatches(false)
+    }
+  }
+
+const handleMatchAction = async (matchId: number, action: 'approve' | 'reject') => {
+  setMatchActionLoading(matchId);
+  try {
+    // 1. Fixed the URL to match Django's route 
+    // 2. Sent 'action' in the body payload exactly as Django expects it
+    await api.patch(`/api/auth/matches/review-queue/${matchId}/`, { action });
+    
+    // Smoothly remove the processed item from the UI queue
+    setMatches(prev => prev.filter(m => m.id !== matchId));
+  } catch (err) {
+    console.error(err);
+    alert(`Failed to execute action on profile release verification request.`); // Fixed string backticks
+  } finally {
+    setMatchActionLoading(null);
+  }
+};
+
+  const handleReviewMatch = async (matchId: number, action: 'approved' | 'rejected') => {
+  setMatchActionLoading(matchId);
+  
+  // Convert 'approved'/'rejected' cleanly to standard verbs for the backend ('approve'/'reject')
+  const backendVerb = action === 'approved' ? 'approve' : 'reject';
+  
+  try {
+    // Hits our registered clean URL route with the correct payload key structure
+    await api.patch(`/api/auth/matches/review-queue/${matchId}/`, { action: backendVerb });
+    
+    // Smoothly update the UI list state and fade the card out from view
+    setMatches(prev => prev.filter(m => m.id !== matchId));
+  } catch (err) {
+    console.error(err);
+    alert(`Failed to execute verification update on this match interaction.`);
+  } finally {
+    setMatchActionLoading(null);
+  }
+};
+
   useEffect(() => {
     const fetchQueue = async () => {
       try {
@@ -176,6 +228,7 @@ export default function SubAdminPage() {
     fetchReports()
     fetchFraud()
     fetchUsers()
+    fetchMatches()
   }, [])
 
   const suspendedCount = users.filter(u => !u.is_active).length
@@ -185,6 +238,7 @@ export default function SubAdminPage() {
     reported: reports.filter(e=>e.status==='under_review' || e.status==='open').length,
     users:    suspendedCount,
     fraud:    fraud.filter(e=>e.risk_level==='high' || e.risk==='critical').length,
+    matches: matches.filter(e=>e.status==='pending').length,  
   }
 
   const nav = [
@@ -192,6 +246,7 @@ export default function SubAdminPage() {
     { id:'reported' as Section, icon:'🚩', label:'Reported Users', badge:counts.reported },
     { id:'users'    as Section, icon:'👥', label:'All Users',      badge:counts.users },
     { id:'fraud'    as Section, icon:'⚠️', label:'Fraud Monitor',  badge:counts.fraud },
+    { id:'matches'  as Section, icon:'🔍', label:'Match Review',   badge:counts.matches },
   ]
 
   const visibleKyc = kyc.filter(e=>kycFilter==='all'||e.status===kycFilter)
@@ -571,6 +626,40 @@ export default function SubAdminPage() {
             )
           )}
 
+          {/* ════ FRAUD MONITOR SECTION ════ */}
+{section === 'fraud' && (
+  fraud.length === 0 ? (
+    <div style={{ padding: '40px', textAlign: 'center', color: 'rgba(197,160,89,0.3)', fontSize: '13px' }}>
+      No fraud flags reported.
+    </div>
+  ) : (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+      {fraud.map(f => (
+        <div key={f.id} style={{ background: 'rgba(197,160,89,0.03)', border: '1px solid rgba(197,160,89,0.1)', borderRadius: '14px', padding: '18px 20px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '4px' }}>
+              <span style={{ fontSize: '14px', fontWeight: 500, color: '#fdf8f0' }}>{f.user}</span>
+              <span style={{ fontSize: '11px', color: 'rgba(197,160,89,0.5)' }}>({f.email})</span>
+              <span style={{ fontSize: '10px', fontWeight: 600, padding: '2px 8px', borderRadius: '99px', background: f.risk_level === 'critical' ? 'rgba(220,38,38,0.1)' : 'rgba(234,88,12,0.1)', color: f.risk_level === 'critical' ? '#fca5a5' : '#fed7aa' }}>
+                {f.risk_level?.toUpperCase()}
+              </span>
+            </div>
+            <p style={{ fontSize: '13px', color: 'rgba(197,160,89,0.6)', margin: '4px 0' }}>
+              <strong>{f.flag_type.replace('_', ' ')}:</strong> {f.detail}
+            </p>
+            <span style={{ fontSize: '11px', color: 'rgba(197,160,89,0.3)' }}>Logged: {new Date(f.created_at).toLocaleString()}</span>
+          </div>
+          {f.auto_actioned && (
+            <span style={{ fontSize: '11px', color: '#86efac', background: 'rgba(34,197,94,0.1)', padding: '4px 10px', borderRadius: '6px' }}>
+              Auto Actioned
+            </span>
+          )}
+        </div>
+      ))}
+    </div>
+  )
+)}
+
           {/* ════ USERS SECTION ════ */}
           {section==='users'&&(
             loadingUsers ? (
@@ -650,92 +739,91 @@ export default function SubAdminPage() {
             )
           )}
 
-          {/* ════ FRAUD SECTION ════ */}
-          {section==='fraud'&&(
-            fraud.length===0 ? (
-              <div style={{padding:'40px',textAlign:'center',color:'rgba(197,160,89,0.3)',fontSize:'13px'}}>No fraud flags found</div>
+          {/* ════ MATCHES APPROVAL SECTION ════ */}
+          {section === 'matches' && (
+            loadingMatches ? (
+              <div style={{ padding: '40px', textAlign: 'center', color: 'rgba(197,160,89,0.4)', fontSize: '13px' }}>
+                Loading profile payment verification entries...
+              </div>
+            ) : matches.length === 0 ? (
+              <div style={{ padding: '40px', textAlign: 'center', color: 'rgba(197,160,89,0.3)', fontSize: '13px' }}>
+                No match profiles pending subadmin verification.
+              </div>
             ) : (
-            <div style={{display:'flex',flexDirection:'column',gap:'10px'}}>
-              {fraud.map(f=>{
-                const risk = f.risk_level ?? f.risk ?? 'medium'
-                return (
-                <div key={f.id} style={{background:riskBg[risk] ?? riskBg.medium,border:`1px solid ${(riskColor[risk] ?? riskColor.medium)}25`,
-                  borderRadius:'14px',padding:'18px 20px',borderLeft:`3px solid ${riskColor[risk] ?? riskColor.medium}`}}>
-                  <div style={{display:'flex',alignItems:'flex-start',gap:'14px'}}>
-                    <div style={{width:'40px',height:'40px',borderRadius:'10px',flexShrink:0,
-                      background:riskBg[risk] ?? riskBg.medium,border:`1px solid ${(riskColor[risk] ?? riskColor.medium)}40`,
-                      display:'flex',alignItems:'center',justifyContent:'center',fontSize:'18px'}}>
-                      {risk==='critical'?'🔴':risk==='high'?'🟠':risk==='medium'?'🟡':'🟢'}
-                    </div>
-                    <div style={{flex:1}}>
-                      <div style={{display:'flex',alignItems:'center',gap:'8px',marginBottom:'4px',flexWrap:'wrap'}}>
-                        <span style={{fontSize:'14px',fontWeight:600,color:riskColor[risk] ?? riskColor.medium}}>{f.flag_type ?? f.type}</span>
-                        <Pill label={risk} color={riskColor[risk] ?? riskColor.medium} bg={riskBg[risk] ?? riskBg.medium}/>
-                        {(f.auto_actioned !== undefined) && (
-                          <Pill label={f.auto_actioned ? 'auto actioned' : 'pending review'} color='rgba(197,160,89,0.7)' bg='rgba(197,160,89,0.06)'/>
-                        )}
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                {matches.map(m => {
+                  const isBusy = matchActionLoading === m.id;
+                  return (
+                    <div key={m.id} style={{ background: 'rgba(197,160,89,0.03)', border: '1px solid rgba(197,160,89,0.1)', borderRadius: '14px', padding: '18px 20px' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '12px' }}>
+                        
+                        {/* Profiles / Transaction Description */}
+                        <div style={{ flex: 1, minWidth: '220px' }}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '4px', flexWrap: 'wrap' }}>
+                            <span style={{ fontSize: '14px', fontWeight: 500, color: 'rgba(253,248,240,0.85)' }}>
+                              {m.seeker_name || 'User'} ➔ <span style={{ color: '#D9BC85' }}>{m.matched_partner_name || 'Matched Profile'}</span>
+                            </span>
+                            <Pill label="Paid" color="rgba(34,197,94,0.8)" bg="rgba(34,197,94,0.08)" />
+                            <Pill label={m.status || 'pending'} color="rgba(197,160,89,0.7)" bg="rgba(197,160,89,0.06)" />
+                          </div>
+                          <p style={{ fontSize: '12px', color: 'rgba(197,160,89,0.55)', margin: '4px 0 6px 0' }}>
+                            Transaction Reference: <strong style={{ color: 'rgba(197,160,89,0.7)' }}>{m.transaction_reference || 'N/A'}</strong>
+                          </p>
+                          <div style={{ fontSize: '11px', color: 'rgba(197,160,89,0.3)' }}>
+                            Amount Paid: LKR {m.amount || '0.00'} · Requested {m.time ?? m.created_at ?? 'Recently'}
+                          </div>
+                        </div>
+
+                        {/* Action Operations */}
+                        <div style={{ display: 'flex', gap: '6px', flexShrink: 0 }}>
+                          <button
+                            disabled={isBusy}
+                            onClick={() => handleReviewMatch(m.id, 'approved')}
+                            style={{
+                              padding: '6px 14px',
+                              borderRadius: '8px',
+                              fontSize: '11px',
+                              cursor: isBusy ? 'wait' : 'pointer',
+                              background: 'rgba(34,197,94,0.12)',
+                              border: '1px solid rgba(34,197,94,0.3)',
+                              color: '#86efac',
+                              fontWeight: 500,
+                              fontFamily: "'Jost',sans-serif",
+                              opacity: isBusy ? 0.5 : 1
+                            }}
+                          >
+                            {isBusy ? '...' : '✓ Approve & Unlock'}
+                          </button>
+
+                          <button
+                            disabled={isBusy}
+                            onClick={() => handleReviewMatch(m.id, 'rejected')}
+                            style={{
+                              padding: '6px 14px',
+                              borderRadius: '8px',
+                              fontSize: '11px',
+                              cursor: isBusy ? 'wait' : 'pointer',
+                              background: 'rgba(220,38,38,0.1)',
+                              border: '1px solid rgba(220,38,38,0.3)',
+                              color: '#fca5a5',
+                              fontFamily: "'Jost',sans-serif",
+                              opacity: isBusy ? 0.5 : 1
+                            }}
+                          >
+                            ✕ Reject
+                          </button>
+                        </div>
+
                       </div>
-                      <p style={{fontSize:'13px',color:'rgba(197,160,89,0.6)',marginBottom:'5px',lineHeight:1.5}}>{f.detail}</p>
-                      <p style={{fontSize:'11px',color:'rgba(197,160,89,0.3)'}}>
-                        User: <strong style={{color:'rgba(197,160,89,0.5)'}}>{f.user}</strong> · {f.time ?? f.created_at}
-                      </p>
                     </div>
-                    <div style={{display:'flex',gap:'6px',flexShrink:0}}>
-                      <button
-                        onClick={async () => {
-                          if (!confirm(`Ban ${f.user}?`)) return
-                          try {
-                            await api.patch(
-                              `/api/auth/users/${f.user_id}/ban/`
-                            )
-
-                            setFraud(prev =>
-                              prev.map(x =>
-                                x.id === f.id
-                                  ? { ...x, auto_actioned: true }
-                                  : x
-                              )
-                            )
-                          } catch {
-                            alert('Failed to ban user')
-                          }
-                        }}
-                        style={{
-                          padding:'6px 12px',
-                          borderRadius:'8px',
-                          fontSize:'11px',
-                          cursor:'pointer',
-                          background:'rgba(220,38,38,0.1)',
-                          border:'1px solid rgba(220,38,38,0.3)',
-                          color:'#fca5a5'
-                        }}
-                      >
-                        Ban User
-                      </button>
-
-                      <button
-                        style={{
-                          padding:'6px 12px',
-                          borderRadius:'8px',
-                          fontSize:'11px',
-                          cursor:'pointer',
-                          background:'rgba(197,160,89,0.06)',
-                          border:'1px solid rgba(197,160,89,0.15)',
-                          color:'rgba(197,160,89,0.6)'
-                        }}
-                      >
-                        Escalate
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              )})}
-            </div>
+                  );
+                })}
+              </div>
             )
           )}
 
         </div>
-      </main>
+      </main> 
 
       {/* ── VIEW USER MODAL ── */}
       {viewUser && (
