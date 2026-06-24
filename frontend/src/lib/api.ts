@@ -7,8 +7,7 @@ const api = axios.create({
 
 const PUBLIC_ENDPOINTS = [
   '/api/auth/register/',
-  '/api/auth/verify-otp/',
-  '/api/auth/resend-otp/',
+  '/api/auth/google/',
   '/api/auth/login/',
   '/api/auth/forgot-password/',
   '/api/auth/reset-password/',
