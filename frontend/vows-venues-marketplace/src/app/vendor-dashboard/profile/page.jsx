@@ -1,8 +1,47 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import VendorSidebar from "@/components/VendorSidebar";
 
 export default function VendorProfile() {
+
+  const [vendor, setVendor] = useState({
+    name: "",
+    category: "",
+    contact: "",
+    description: "",
+    status: "",
+    verified: false,
+  });
+
+  useEffect(() => {
+    fetch("http://127.0.0.1:8000/api/vendors/2")
+      .then((res) => res.json())
+      .then((data) => {
+        setVendor(data);
+      });
+  }, []);
+
+  const handleSave = async () => {
+
+    const response = await fetch(
+      "http://127.0.0.1:8000/api/vendors/2",
+      {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(vendor),
+      }
+    );
+
+    if (response.ok) {
+      alert("Profile Updated Successfully");
+    } else {
+      alert("Update Failed");
+    }
+  };
+
   return (
     <div className="flex">
       <VendorSidebar />
@@ -24,7 +63,13 @@ export default function VendorProfile() {
 
               <input
                 type="text"
-                placeholder="Dream Photography"
+                value={vendor.name}
+                onChange={(e)=>
+                  setVendor({
+                    ...vendor,
+                    name:e.target.value
+                  })
+                }
                 className="w-full border rounded-xl p-3 mt-2"
               />
             </div>
@@ -34,43 +79,51 @@ export default function VendorProfile() {
                 Category
               </label>
 
-              <select
-                className="w-full border rounded-xl p-3 mt-2"
-              >
-                <option>Photography</option>
-                <option>Catering</option>
-                <option>Decoration</option>
-                <option>Music</option>
-                <option>Makeup</option>
-                <option>Venue</option>
-                <option>Transport</option>
-                <option>Cake</option>
-                <option>Dress</option>
-                <option>Jewellery</option>
-                <option>Planning</option>
-              </select>
-            </div>
-
-            <div>
-              <label className="font-semibold">
-                Phone Number
-              </label>
-
               <input
                 type="text"
-                placeholder="0771234567"
+                value={vendor.category}
+                onChange={(e)=>
+                  setVendor({
+                    ...vendor,
+                    category:e.target.value
+                  })
+                }
                 className="w-full border rounded-xl p-3 mt-2"
               />
             </div>
 
             <div>
               <label className="font-semibold">
-                Location
+                Contact Number
               </label>
 
               <input
                 type="text"
-                placeholder="Colombo"
+                value={vendor.contact}
+                onChange={(e)=>
+                  setVendor({
+                    ...vendor,
+                    contact:e.target.value
+                  })
+                }
+                className="w-full border rounded-xl p-3 mt-2"
+              />
+            </div>
+
+            <div>
+              <label className="font-semibold">
+                Status
+              </label>
+
+              <input
+                type="text"
+                value={vendor.status}
+                onChange={(e)=>
+                  setVendor({
+                    ...vendor,
+                    status:e.target.value
+                  })
+                }
                 className="w-full border rounded-xl p-3 mt-2"
               />
             </div>
@@ -85,13 +138,28 @@ export default function VendorProfile() {
 
             <textarea
               rows="5"
-              placeholder="Tell couples about your service..."
+              value={vendor.description}
+              onChange={(e)=>
+                setVendor({
+                  ...vendor,
+                  description:e.target.value
+                })
+              }
               className="w-full border rounded-xl p-3 mt-2"
             />
 
           </div>
 
+          {vendor.verified && (
+            <div className="mt-6">
+              <span className="bg-green-100 text-green-700 px-4 py-2 rounded-full">
+                ✅ Verified Vendor
+              </span>
+            </div>
+          )}
+
           <button
+            onClick={handleSave}
             className="
             mt-8
             bg-[#800020]

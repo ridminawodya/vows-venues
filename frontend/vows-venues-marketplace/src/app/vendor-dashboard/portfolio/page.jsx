@@ -1,43 +1,97 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import VendorSidebar from "@/components/VendorSidebar";
 
 export default function Portfolio() {
 
+  const [gallery, setGallery] = useState([]);
   const [imageUrl, setImageUrl] = useState("");
 
-  const [gallery, setGallery] = useState([
-    {
-      id: 1,
-      url: "https://images.unsplash.com/photo-1511285560929-80b456fea0bc"
-    },
-    {
-      id: 2,
-      url: "https://images.unsplash.com/photo-1522673607200-164d1b6ce486"
-    }
-  ]);
+  // Load Images
+  const fetchImages = async () => {
+    try {
 
-  const addImage = () => {
+      const response = await fetch(
+        "http://127.0.0.1:8000/api/portfolio/"
+      );
+
+      const data = await response.json();
+
+      setGallery(data);
+
+    } catch (error) {
+      console.error(error);
+    }
+  };
+
+  useEffect(() => {
+    fetchImages();
+  }, []);
+
+  // Add Image
+  const addImage = async () => {
 
     if (!imageUrl) {
       alert("Please enter image URL");
       return;
     }
 
-    const newImage = {
-      id: Date.now(),
-      url: imageUrl,
-    };
+    try {
 
-    setGallery([...gallery, newImage]);
-    setImageUrl("");
+      const response = await fetch(
+        "http://127.0.0.1:8000/api/portfolio/",
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            agent: 3,
+            image_url: imageUrl,
+          }),
+        }
+      );
+
+      if (response.ok) {
+
+        alert("Image Added");
+
+        setImageUrl("");
+
+        fetchImages();
+      }
+
+    } catch (error) {
+      console.error(error);
+    }
   };
 
-  const deleteImage = (id) => {
-    setGallery(
-      gallery.filter((image) => image.id !== id)
+  // Delete Image
+  const deleteImage = async (id) => {
+
+    const confirmDelete = confirm(
+      "Delete this image?"
     );
+
+    if (!confirmDelete) return;
+
+    try {
+
+      const response = await fetch(
+        `http://127.0.0.1:8000/api/portfolio/${id}/`,
+        {
+          method: "DELETE",
+        }
+      );
+
+      if (response.ok) {
+        fetchImages();
+      }
+
+    } catch (error) {
+      console.error(error);
+    }
   };
 
   return (
@@ -55,10 +109,8 @@ export default function Portfolio() {
         from-[#FFF9F5]
         via-[#FDF7EE]
         to-[#F8ECE8]
-        "
+      "
       >
-
-        {/* Header */}
 
         <div className="flex justify-between items-center">
 
@@ -69,7 +121,7 @@ export default function Portfolio() {
               text-4xl
               font-bold
               text-[#800020]
-              "
+            "
             >
               Portfolio Gallery
             </h1>
@@ -82,7 +134,7 @@ export default function Portfolio() {
 
         </div>
 
-        {/* Upload Section */}
+        {/* Add Image */}
 
         <div
           className="
@@ -91,7 +143,7 @@ export default function Portfolio() {
           shadow-xl
           p-8
           mt-8
-          "
+        "
         >
 
           <h2
@@ -100,7 +152,7 @@ export default function Portfolio() {
             font-semibold
             text-[#800020]
             mb-5
-            "
+          "
           >
             Add Portfolio Image
           </h2>
@@ -119,7 +171,7 @@ export default function Portfolio() {
               border
               p-3
               rounded-xl
-              "
+            "
             />
 
             <button
@@ -130,7 +182,7 @@ export default function Portfolio() {
               px-8
               rounded-xl
               hover:bg-[#5E0017]
-              "
+            "
             >
               Add
             </button>
@@ -149,7 +201,7 @@ export default function Portfolio() {
           xl:grid-cols-4
           gap-8
           mt-10
-          "
+        "
         >
 
           {gallery.map((image) => (
@@ -161,19 +213,17 @@ export default function Portfolio() {
               rounded-3xl
               overflow-hidden
               shadow-xl
-              hover:shadow-2xl
-              transition
-              "
+            "
             >
 
               <img
-                src={image.url}
+                src={image.image_url}
                 alt="portfolio"
                 className="
                 w-full
                 h-64
                 object-cover
-                "
+              "
               />
 
               <div className="p-4">
@@ -189,7 +239,7 @@ export default function Portfolio() {
                   py-2
                   rounded-xl
                   hover:bg-red-600
-                  "
+                "
                 >
                   Delete
                 </button>
@@ -202,8 +252,6 @@ export default function Portfolio() {
 
         </div>
 
-        {/* Empty State */}
-
         {gallery.length === 0 && (
 
           <div
@@ -214,7 +262,7 @@ export default function Portfolio() {
             text-center
             mt-10
             shadow-lg
-            "
+          "
           >
 
             <h2 className="text-2xl text-[#800020]">
