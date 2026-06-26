@@ -20,6 +20,7 @@ INSTALLED_APPS = [
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
+
     'rest_framework',
     'corsheaders',
 
@@ -60,11 +61,14 @@ WSGI_APPLICATION = 'config.wsgi.application'
 DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.postgresql',
-        'NAME': 'vowsvenues_db',
-        'USER': 'postgres',
-        'PASSWORD': '123',
-        'HOST': 'localhost',
-        'PORT': '5432',
+        'HOST': 'aws-1-ap-south-1.pooler.supabase.com',  # Changed from aws-0 to aws-1
+        'PORT': '5432',                                 # Standard session port
+        'USER': 'postgres.kgqqdbxkgjerkthbrrmy',        # Exact user string
+        'NAME': 'postgres',                             # Default project database
+        'PASSWORD': 'LaViola5VVWedding',
+        'OPTIONS': {
+            'sslmode': 'require',
+        }
     }
 }
 

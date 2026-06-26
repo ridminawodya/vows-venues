@@ -41,9 +41,8 @@ class ServiceAgent(models.Model):
         return self.name
 
 
-# ==========================
 # Service Package Model
-# ==========================
+
 
 class ServicePackage(models.Model):
 
@@ -83,4 +82,37 @@ class ServicePackage(models.Model):
     )
 
     def __str__(self):
-        return self.name
+        return self.name 
+class Availability(models.Model):
+    
+    agent = models.ForeignKey(
+        ServiceAgent,
+        on_delete=models.CASCADE,
+        related_name="availability"
+    )
+
+    date = models.DateField()
+
+    is_blocked = models.BooleanField(
+        default=True
+    )
+
+    def __str__(self):
+        return f"{self.agent.name} - {self.date}"
+    
+class PortfolioImage(models.Model):
+    
+    agent = models.ForeignKey(
+        ServiceAgent,
+        on_delete=models.CASCADE,
+        related_name="portfolio_images"
+    )
+
+    image_url = models.URLField()
+
+    created_at = models.DateTimeField(
+        auto_now_add=True
+    )
+
+    def __str__(self):
+        return self.image_url
