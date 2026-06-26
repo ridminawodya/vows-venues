@@ -245,7 +245,7 @@ export default function Availability() {
       <div className="mt-8 bg-[#F8ECE8] rounded-2xl p-5">
 
         <h3 className="font-semibold text-[#800020]">
-          Selected Date
+          Selected Dates
         </h3>
 
         <p className="mt-2 text-lg font-medium">
