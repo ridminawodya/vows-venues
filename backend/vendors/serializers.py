@@ -8,6 +8,7 @@ from .models import (
 )
 
 
+
 class ServiceAgentSerializer(serializers.ModelSerializer):
     class Meta:
         model = ServiceAgent
