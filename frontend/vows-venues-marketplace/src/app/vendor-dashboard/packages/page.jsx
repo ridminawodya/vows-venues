@@ -82,7 +82,7 @@ export default function PackagesPage() {
       let response;
 
       const payload = {
-        agent: 3,
+        agent: 1,
         name: newPackage.name,
         price: newPackage.price,
         image: newPackage.image,

@@ -47,7 +47,7 @@ export default function Portfolio() {
             "Content-Type": "application/json",
           },
           body: JSON.stringify({
-            agent: 3,
+            agent: 1,
             image_url: imageUrl,
           }),
         }

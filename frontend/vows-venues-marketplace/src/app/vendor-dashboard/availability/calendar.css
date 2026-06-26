@@ -46,36 +46,54 @@
 }
 
 .react-calendar__tile:hover {
-  transform: scale(1.12);
+  transform: scale(1.1);
   box-shadow: 0 6px 15px rgba(128, 0, 32, 0.2);
 }
 
+/* Future available dates */
 .available-date {
   background: #FFF9F5;
   color: #333;
 }
 
+/* Today's date */
+.today-date {
+  background: #C5A059 !important;
+  color: white !important;
+  border-radius: 50% !important;
+}
+
+/* Blocked dates */
 .blocked-date {
   background: #800020 !important;
   color: white !important;
   border-radius: 50% !important;
 }
 
-.react-calendar__tile--now {
-  background: #C5A059 !important;
-  color: white !important;
-  border-radius: 50% !important;
-}
-
+/* Selected date */
+/* Selected date */
 .react-calendar__tile--active {
   background: #5E0017 !important;
   color: white !important;
   border-radius: 50% !important;
 }
 
+/* Keep today's color even when selected */
+.today-date.react-calendar__tile--active {
+  background: #C5A059 !important;
+  color: white !important;
+}
+/* Disabled (past) dates */
 .react-calendar__tile:disabled {
-  background: #f5f5f5;
-  color: #999;
+  background: #f3f3f3 !important;
+  color: #b5b5b5 !important;
+  cursor: not-allowed;
+  border-radius: 50%;
+}
+
+.react-calendar__tile:disabled:hover {
+  transform: none !important;
+  box-shadow: none !important;
 }
 
 .react-calendar__month-view__days__day--neighboringMonth {

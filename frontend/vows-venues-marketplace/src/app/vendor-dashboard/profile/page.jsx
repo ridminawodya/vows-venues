@@ -4,6 +4,8 @@ import { useEffect, useState } from "react";
 import VendorSidebar from "@/components/VendorSidebar";
 
 export default function VendorProfile() {
+  // Temporary vendor ID
+  const vendorId = 1;
 
   const [vendor, setVendor] = useState({
     name: "",
@@ -15,30 +17,47 @@ export default function VendorProfile() {
   });
 
   useEffect(() => {
-    fetch("http://127.0.0.1:8000/api/vendors/2")
-      .then((res) => res.json())
-      .then((data) => {
+    const fetchVendor = async () => {
+      try {
+        const response = await fetch(
+          `http://127.0.0.1:8000/api/vendors/${vendorId}/`
+        );
+
+        if (!response.ok) {
+          throw new Error("Vendor not found");
+        }
+
+        const data = await response.json();
         setVendor(data);
-      });
+      } catch (error) {
+        console.error("Error fetching vendor:", error);
+      }
+    };
+
+    fetchVendor();
   }, []);
 
   const handleSave = async () => {
+    try {
+      const response = await fetch(
+        `http://127.0.0.1:8000/api/vendors/${vendorId}/`,
+        {
+          method: "PUT",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify(vendor),
+        }
+      );
 
-    const response = await fetch(
-      "http://127.0.0.1:8000/api/vendors/2",
-      {
-        method: "PUT",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(vendor),
+      if (response.ok) {
+        alert("Profile Updated Successfully");
+      } else {
+        alert("Update Failed");
       }
-    );
-
-    if (response.ok) {
-      alert("Profile Updated Successfully");
-    } else {
-      alert("Update Failed");
+    } catch (error) {
+      console.error(error);
+      alert("Something went wrong");
     }
   };
 
@@ -47,15 +66,12 @@ export default function VendorProfile() {
       <VendorSidebar />
 
       <div className="ml-72 p-10 w-full bg-[#FFF9F5] min-h-screen">
-
         <h1 className="text-4xl font-bold text-[#800020]">
           Vendor Profile
         </h1>
 
         <div className="bg-white rounded-3xl shadow-lg p-8 mt-8">
-
           <div className="grid md:grid-cols-2 gap-6">
-
             <div>
               <label className="font-semibold">
                 Business Name
@@ -64,10 +80,10 @@ export default function VendorProfile() {
               <input
                 type="text"
                 value={vendor.name}
-                onChange={(e)=>
+                onChange={(e) =>
                   setVendor({
                     ...vendor,
-                    name:e.target.value
+                    name: e.target.value,
                   })
                 }
                 className="w-full border rounded-xl p-3 mt-2"
@@ -82,10 +98,10 @@ export default function VendorProfile() {
               <input
                 type="text"
                 value={vendor.category}
-                onChange={(e)=>
+                onChange={(e) =>
                   setVendor({
                     ...vendor,
-                    category:e.target.value
+                    category: e.target.value,
                   })
                 }
                 className="w-full border rounded-xl p-3 mt-2"
@@ -100,10 +116,10 @@ export default function VendorProfile() {
               <input
                 type="text"
                 value={vendor.contact}
-                onChange={(e)=>
+                onChange={(e) =>
                   setVendor({
                     ...vendor,
-                    contact:e.target.value
+                    contact: e.target.value,
                   })
                 }
                 className="w-full border rounded-xl p-3 mt-2"
@@ -118,36 +134,33 @@ export default function VendorProfile() {
               <input
                 type="text"
                 value={vendor.status}
-                onChange={(e)=>
+                onChange={(e) =>
                   setVendor({
                     ...vendor,
-                    status:e.target.value
+                    status: e.target.value,
                   })
                 }
                 className="w-full border rounded-xl p-3 mt-2"
               />
             </div>
-
           </div>
 
           <div className="mt-6">
-
             <label className="font-semibold">
               About Business
             </label>
 
             <textarea
-              rows="5"
+              rows={5}
               value={vendor.description}
-              onChange={(e)=>
+              onChange={(e) =>
                 setVendor({
                   ...vendor,
-                  description:e.target.value
+                  description: e.target.value,
                 })
               }
               className="w-full border rounded-xl p-3 mt-2"
             />
-
           </div>
 
           {vendor.verified && (
@@ -160,20 +173,11 @@ export default function VendorProfile() {
 
           <button
             onClick={handleSave}
-            className="
-            mt-8
-            bg-[#800020]
-            text-white
-            px-8
-            py-3
-            rounded-full
-            "
+            className="mt-8 bg-[#800020] text-white px-8 py-3 rounded-full"
           >
             Save Profile
           </button>
-
         </div>
-
       </div>
     </div>
   );
