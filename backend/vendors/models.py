@@ -93,9 +93,9 @@ class Availability(models.Model):
 
     date = models.DateField()
 
-    is_blocked = models.BooleanField(
-        default=True
-    )
+    is_blocked = models.BooleanField(default=True)
+
+    
 
     def __str__(self):
         return f"{self.agent.name} - {self.date}"
