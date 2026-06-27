@@ -78,7 +78,7 @@ export default function Reviews() {
 
       <div className="ml-64 w-full min-h-screen bg-[#E8CFCF] p-10">
         <h1 className="text-4xl font-bold text-[#800020] mb-8">
-          Customer Reviews
+          Vendor Reviews
         </h1>
 
         {/* Summary Cards */}
@@ -108,7 +108,7 @@ export default function Reviews() {
         {/* Review Form */}
         <div className="bg-white rounded-3xl shadow-xl p-8">
           <h2 className="text-2xl font-bold text-[#800020] mb-6">
-            Add Customer Review
+            Add Vendor Review
           </h2>
 
           <div className="grid grid-cols-1 gap-6">
@@ -121,7 +121,7 @@ export default function Reviews() {
                 type="text"
                 value={customerName}
                 onChange={(e) => setCustomerName(e.target.value)}
-                placeholder="Enter customer name"
+                placeholder="Enter vendor name"
                 className="w-full border rounded-xl p-3 focus:outline-none focus:ring-2 focus:ring-[#800020]"
               />
             </div>
@@ -153,7 +153,7 @@ export default function Reviews() {
                 rows={5}
                 value={comment}
                 onChange={(e) => setComment(e.target.value)}
-                placeholder="Write customer review..."
+                placeholder="Write vendor review..."
                 className="w-full border rounded-xl p-3 focus:outline-none focus:ring-2 focus:ring-[#800020]"
               />
             </div>

@@ -1,7 +1,7 @@
 .react-calendar {
   width: 100%;
   border: none;
-  background: rgb(119, 11, 124);
+  background: rgb(124, 87, 6);
   border-radius: 30px;
   padding: 20px;
   font-family: inherit;
@@ -53,7 +53,7 @@
 /* Future available dates */
 .available-date {
   background: #FFF9F5;
-  color: #333;
+  color: #d2af2f;
 }
 
 /* Today's date */
