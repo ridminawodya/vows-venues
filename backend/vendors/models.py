@@ -1,8 +1,7 @@
 from django.db import models
 
-
 class ServiceAgent(models.Model):
-
+    
     CATEGORY_CHOICES = [
         ("Photography", "Photography"),
         ("Catering", "Catering"),
@@ -19,6 +18,13 @@ class ServiceAgent(models.Model):
 
     name = models.CharField(max_length=100)
 
+    # NEW FIELD
+    business_id = models.CharField(
+        max_length=50,
+        blank=True,
+        default=""
+    )
+
     category = models.CharField(
         max_length=50,
         choices=CATEGORY_CHOICES
@@ -33,16 +39,10 @@ class ServiceAgent(models.Model):
         default="active"
     )
 
-    verified = models.BooleanField(
-        default=False
-    )
+    verified = models.BooleanField(default=False)
 
     def __str__(self):
         return self.name
-
-
-# Service Package Model
-
 
 class ServicePackage(models.Model):
 
