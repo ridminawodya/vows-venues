@@ -7,6 +7,8 @@ from django.core.mail import send_mail
 from django.utils import timezone
 from django.shortcuts import get_object_or_404
 from django.db import connection
+from django.views.decorators.cache import never_cache
+from django_ratelimit.decorators import ratelimit
 from rest_framework import status
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import AllowAny, IsAuthenticated
@@ -32,10 +34,27 @@ def issue_tokens(user):
     }
 
 
-# ── 1. REGISTER (email + password, no OTP) ──
+def rate_limited_response():
+    """Standard response when rate limit is exceeded."""
+    return Response(
+        {'error': 'Too many attempts. Please try again later.'},
+        status=429
+    )
+
+
+# ── 1. REGISTER ──
+# Max 3 registrations per hour per IP
 @api_view(['POST'])
 @permission_classes([AllowAny])
 def register(request):
+    from django_ratelimit.core import is_ratelimited
+    limited = is_ratelimited(
+        request, group='register', key='ip',
+        rate='3/h', method='POST', increment=True
+    )
+    if limited:
+        return rate_limited_response()
+
     serializer = RegisterSerializer(data=request.data)
     if serializer.is_valid():
         user = serializer.save()
@@ -44,9 +63,18 @@ def register(request):
 
 
 # ── 2. GOOGLE AUTH ──
+# Max 10 attempts per minute per IP
 @api_view(['POST'])
 @permission_classes([AllowAny])
 def google_auth(request):
+    from django_ratelimit.core import is_ratelimited
+    limited = is_ratelimited(
+        request, group='google_auth', key='ip',
+        rate='10/m', method='POST', increment=True
+    )
+    if limited:
+        return rate_limited_response()
+
     userinfo = request.data.get('userinfo')
     if not userinfo:
         return Response({'error': 'Missing user info'}, status=400)
@@ -83,7 +111,7 @@ def google_auth(request):
     return Response(issue_tokens(user))
 
 
-# ── 3. COMPLETE PROFILE (after Google sign-up) ──
+# ── 3. COMPLETE PROFILE ──
 @api_view(['PATCH'])
 @permission_classes([IsAuthenticated])
 def complete_profile(request):
@@ -103,9 +131,21 @@ def complete_profile(request):
 
 
 # ── 4. LOGIN ──
+# Max 5 attempts per 15 minutes per IP
 @api_view(['POST'])
 @permission_classes([AllowAny])
 def login(request):
+    from django_ratelimit.core import is_ratelimited
+    limited = is_ratelimited(
+        request, group='login', key='ip',
+        rate='5/15m', method='POST', increment=True
+    )
+    if limited:
+        return Response(
+            {'error': 'Too many login attempts. Please try again in 15 minutes.'},
+            status=429
+        )
+
     email = request.data.get('email')
     password = request.data.get('password')
 
@@ -121,9 +161,21 @@ def login(request):
 
 
 # ── 5. FORGOT PASSWORD ──
+# Max 3 requests per hour per IP
 @api_view(['POST'])
 @permission_classes([AllowAny])
 def forgot_password(request):
+    from django_ratelimit.core import is_ratelimited
+    limited = is_ratelimited(
+        request, group='forgot_password', key='ip',
+        rate='3/h', method='POST', increment=True
+    )
+    if limited:
+        return Response(
+            {'error': 'Too many reset attempts. Please try again in an hour.'},
+            status=429
+        )
+
     email = request.data.get('email')
     try:
         user = User.objects.get(email=email)
@@ -173,18 +225,29 @@ def reset_password(request):
 
 
 # ── 7. KYC UPLOAD ──
+# Max 5 uploads per hour per user
 @api_view(['POST'])
 @permission_classes([IsAuthenticated])
 def kyc_upload(request):
+    from django_ratelimit.core import is_ratelimited
+    limited = is_ratelimited(
+        request, group='kyc_upload', key='user',
+        rate='5/h', method='POST', increment=True
+    )
+    if limited:
+        return Response(
+            {'error': 'Too many upload attempts. Please try again later.'},
+            status=429
+        )
+
     doc_type      = request.data.get('doc_type')
     doc_url       = request.data.get('doc_url')
     side          = request.data.get('side', 'front')
-    date_of_birth = request.data.get('date_of_birth')  # NEW: YYYY-MM-DD
+    date_of_birth = request.data.get('date_of_birth')
 
     if not doc_type or not doc_url:
         return Response({'error': 'doc_type and doc_url are required'}, status=400)
 
-    # Save DOB to user profile if provided
     if date_of_birth:
         try:
             dob = datetime.date.fromisoformat(date_of_birth)
@@ -232,7 +295,7 @@ def kyc_review(request, pk):
         return Response({'error': 'Document not found'}, status=404)
 
     new_status = request.data.get('status')
-    reason     = request.data.get('reason', '')  # 'underage' triggers account deletion
+    reason     = request.data.get('reason', '')
 
     if new_status not in ('approved', 'rejected'):
         return Response({'error': 'status must be "approved" or "rejected"'}, status=400)
@@ -248,11 +311,10 @@ def kyc_review(request, pk):
             doc.user.is_verified = True
             doc.user.save()
 
-    # Auto-delete account if rejected for being underage
     if new_status == 'rejected' and reason == 'underage':
         user_email = doc.user.email
         user_id    = doc.user.id
-        doc.user.delete()  # cascades — deletes all related KYC docs, reports, etc.
+        doc.user.delete()
         AuditLog.objects.create(
             actor=request.user,
             action='AUTO_DELETE_UNDERAGE',
@@ -272,13 +334,13 @@ def kyc_review(request, pk):
 def me(request):
     user = request.user
     return Response({
-        'id':           user.id,
-        'first_name':   user.first_name,
-        'last_name':    user.last_name,
-        'email':        user.email,
-        'phone':        user.phone,
-        'role':         user.role,
-        'is_verified':  user.is_verified,
+        'id':               user.id,
+        'first_name':       user.first_name,
+        'last_name':        user.last_name,
+        'email':            user.email,
+        'phone':            user.phone,
+        'role':             user.role,
+        'is_verified':      user.is_verified,
         'profile_complete': user.profile_complete,
     })
 
@@ -408,19 +470,19 @@ def get_fraud_flags(request):
     flags = FraudFlag.objects.select_related('user').order_by('-created_at')
 
     data = [{
-        'id':           f.id,
-        'user':         f'{f.user.first_name} {f.user.last_name}',
-        'email':        f.user.email,
-        'user_id':      f.user.id,
-        'flag_type':    f.flag_type,
-        'flagType':     f.flag_type,
-        'detail':       f.detail,
-        'risk_level':   f.risk_level,
-        'riskLevel':    f.risk_level,
+        'id':            f.id,
+        'user':          f'{f.user.first_name} {f.user.last_name}',
+        'email':         f.user.email,
+        'user_id':       f.user.id,
+        'flag_type':     f.flag_type,
+        'flagType':      f.flag_type,
+        'detail':        f.detail,
+        'risk_level':    f.risk_level,
+        'riskLevel':     f.risk_level,
         'auto_actioned': f.auto_actioned,
-        'autoActioned': f.auto_actioned,
-        'created_at':   f.created_at.isoformat(),
-        'createdAt':    f.created_at.isoformat(),
+        'autoActioned':  f.auto_actioned,
+        'created_at':    f.created_at.isoformat(),
+        'createdAt':     f.created_at.isoformat(),
     } for f in flags]
 
     return Response(data)
@@ -563,7 +625,7 @@ def match_review_queue(request):
 
     with connection.cursor() as cursor:
         cursor.execute("""
-            SELECT 
+            SELECT
                 m.id,
                 u1.first_name || ' ' || u1.last_name as seeker_name,
                 u2.first_name || ' ' || u2.last_name as matched_partner_name,
@@ -595,8 +657,8 @@ def review_match_action(request, pk):
 
     with connection.cursor() as cursor:
         cursor.execute("""
-            UPDATE accounts_match 
-            SET status = %s 
+            UPDATE accounts_match
+            SET status = %s
             WHERE id = %s
         """, [new_status, pk])
 
