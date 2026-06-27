@@ -173,6 +173,7 @@ class AuditLog(models.Model):
     new_value  = models.TextField(blank=True)
     ip_address = models.GenericIPAddressField(null=True, blank=True)
     timestamp  = models.DateTimeField(auto_now_add=True)
+    date_of_birth = models.DateField(null=True, blank=True)
 
     def __str__(self):
         return f'{self.actor} — {self.action} at {self.timestamp}'

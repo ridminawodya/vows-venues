@@ -8,7 +8,7 @@ interface AuthLayoutProps {
   quote?: string
 }
 
-const steps = ['Create account', 'Verify email', 'KYC docs']
+const steps = ['Create account', 'Complete Profile', 'KYC docs']
 
 const LANGS: Record<string, Record<string, string>> = {
   EN: {
