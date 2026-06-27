@@ -1,4 +1,5 @@
 from rest_framework import serializers
+from .models import Review
 
 from .models import (
     ServiceAgent,
@@ -30,4 +31,10 @@ class AvailabilitySerializer(serializers.ModelSerializer):
 class PortfolioImageSerializer(serializers.ModelSerializer):
     class Meta:
         model = PortfolioImage
+        fields = "__all__"
+
+class ReviewSerializer(serializers.ModelSerializer):
+    
+    class Meta:
+        model = Review
         fields = "__all__"
