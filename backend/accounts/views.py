@@ -1,5 +1,6 @@
 import os
 import random
+import datetime
 from datetime import timedelta
 from django.contrib.auth import authenticate
 from django.core.mail import send_mail
@@ -62,11 +63,9 @@ def google_auth(request):
     if not user:
         user = User.objects.filter(email=email).first()
         if user:
-            # Link Google to existing email/password account
             user.google_sub = google_sub
             user.save()
         else:
-            # Brand new user via Google
             user = User.objects.create(
                 email=email,
                 first_name=first_name,
@@ -128,7 +127,6 @@ def forgot_password(request):
     email = request.data.get('email')
     try:
         user = User.objects.get(email=email)
-        # Generate OTP for password reset only
         token = str(random.randint(100000, 999999))
         OTPToken.objects.create(
             user=user,
@@ -143,7 +141,7 @@ def forgot_password(request):
             fail_silently=False,
         )
     except User.DoesNotExist:
-        pass  # Don't reveal whether the email exists
+        pass
 
     return Response({'message': 'If this email is registered, a reset code has been sent.'})
 
@@ -178,12 +176,22 @@ def reset_password(request):
 @api_view(['POST'])
 @permission_classes([IsAuthenticated])
 def kyc_upload(request):
-    doc_type = request.data.get('doc_type')
-    doc_url = request.data.get('doc_url')
-    side = request.data.get('side', 'front')
+    doc_type      = request.data.get('doc_type')
+    doc_url       = request.data.get('doc_url')
+    side          = request.data.get('side', 'front')
+    date_of_birth = request.data.get('date_of_birth')  # NEW: YYYY-MM-DD
 
     if not doc_type or not doc_url:
         return Response({'error': 'doc_type and doc_url are required'}, status=400)
+
+    # Save DOB to user profile if provided
+    if date_of_birth:
+        try:
+            dob = datetime.date.fromisoformat(date_of_birth)
+            request.user.date_of_birth = dob
+            request.user.save()
+        except ValueError:
+            return Response({'error': 'Invalid date format. Use YYYY-MM-DD.'}, status=400)
 
     doc = KYCDocument.objects.create(
         user=request.user,
@@ -224,10 +232,12 @@ def kyc_review(request, pk):
         return Response({'error': 'Document not found'}, status=404)
 
     new_status = request.data.get('status')
+    reason     = request.data.get('reason', '')  # 'underage' triggers account deletion
+
     if new_status not in ('approved', 'rejected'):
         return Response({'error': 'status must be "approved" or "rejected"'}, status=400)
 
-    doc.status = new_status
+    doc.status      = new_status
     doc.reviewed_by = request.user
     doc.reviewed_at = timezone.now()
     doc.save()
@@ -238,6 +248,21 @@ def kyc_review(request, pk):
             doc.user.is_verified = True
             doc.user.save()
 
+    # Auto-delete account if rejected for being underage
+    if new_status == 'rejected' and reason == 'underage':
+        user_email = doc.user.email
+        user_id    = doc.user.id
+        doc.user.delete()  # cascades — deletes all related KYC docs, reports, etc.
+        AuditLog.objects.create(
+            actor=request.user,
+            action='AUTO_DELETE_UNDERAGE',
+            target_id=user_id,
+            old_value=user_email,
+            new_value='deleted',
+            ip_address=request.META.get('REMOTE_ADDR'),
+        )
+        return Response({'message': f'Account for {user_email} permanently deleted — underage user.'})
+
     return Response(KYCQueueSerializer(doc).data)
 
 
@@ -247,13 +272,13 @@ def kyc_review(request, pk):
 def me(request):
     user = request.user
     return Response({
-        'id': user.id,
-        'first_name': user.first_name,
-        'last_name': user.last_name,
-        'email': user.email,
-        'phone': user.phone,
-        'role': user.role,
-        'is_verified': user.is_verified,
+        'id':           user.id,
+        'first_name':   user.first_name,
+        'last_name':    user.last_name,
+        'email':        user.email,
+        'phone':        user.phone,
+        'role':         user.role,
+        'is_verified':  user.is_verified,
         'profile_complete': user.profile_complete,
     })
 
@@ -263,7 +288,7 @@ def me(request):
 @permission_classes([IsAuthenticated])
 def submit_report(request):
     reported_id = request.data.get('reported_user_id')
-    reason = request.data.get('reason')
+    reason      = request.data.get('reason')
     description = request.data.get('description', '')
 
     if not reported_id or not reason:
@@ -326,16 +351,16 @@ def get_reports(request):
         reports = reports.filter(status=status_filter)
 
     data = [{
-        'id': r.id,
-        'reporter': f'{r.reporter.first_name} {r.reporter.last_name}',
+        'id':             r.id,
+        'reporter':       f'{r.reporter.first_name} {r.reporter.last_name}',
         'reporter_email': r.reporter.email,
-        'reported': f'{r.reported_user.first_name} {r.reported_user.last_name}',
+        'reported':       f'{r.reported_user.first_name} {r.reported_user.last_name}',
         'reported_email': r.reported_user.email,
-        'reported_id': r.reported_user.id,
-        'reason': r.reason,
-        'description': r.description,
-        'status': r.status,
-        'created_at': r.created_at.isoformat(),
+        'reported_id':    r.reported_user.id,
+        'reason':         r.reason,
+        'description':    r.description,
+        'status':         r.status,
+        'created_at':     r.created_at.isoformat(),
     } for r in reports]
 
     return Response(data)
@@ -357,7 +382,7 @@ def action_report(request, pk):
     if new_status not in ('actioned', 'dismissed'):
         return Response({'error': 'status must be actioned or dismissed'}, status=400)
 
-    report.status = new_status
+    report.status      = new_status
     report.reviewed_by = request.user
     report.save()
 
@@ -383,19 +408,19 @@ def get_fraud_flags(request):
     flags = FraudFlag.objects.select_related('user').order_by('-created_at')
 
     data = [{
-        'id': f.id,
-        'user': f'{f.user.first_name} {f.user.last_name}',
-        'email': f.user.email,
-        'user_id': f.user.id,
-        'flag_type': f.flag_type,
-        'flagType': f.flag_type,
-        'detail': f.detail,
-        'risk_level': f.risk_level,
-        'riskLevel': f.risk_level,
+        'id':           f.id,
+        'user':         f'{f.user.first_name} {f.user.last_name}',
+        'email':        f.user.email,
+        'user_id':      f.user.id,
+        'flag_type':    f.flag_type,
+        'flagType':     f.flag_type,
+        'detail':       f.detail,
+        'risk_level':   f.risk_level,
+        'riskLevel':    f.risk_level,
         'auto_actioned': f.auto_actioned,
         'autoActioned': f.auto_actioned,
-        'created_at': f.created_at.isoformat(),
-        'createdAt': f.created_at.isoformat(),
+        'created_at':   f.created_at.isoformat(),
+        'createdAt':    f.created_at.isoformat(),
     } for f in flags]
 
     return Response(data)
@@ -438,14 +463,14 @@ def get_audit_log(request):
     logs = AuditLog.objects.select_related('actor').order_by('-timestamp')[:200]
 
     data = [{
-        'id': l.id,
-        'actor': f'{l.actor.first_name} {l.actor.last_name}' if l.actor else 'System',
-        'action': l.action,
-        'target_id': l.target_id,
-        'old_value': l.old_value,
-        'new_value': l.new_value,
+        'id':         l.id,
+        'actor':      f'{l.actor.first_name} {l.actor.last_name}' if l.actor else 'System',
+        'action':     l.action,
+        'target_id':  l.target_id,
+        'old_value':  l.old_value,
+        'new_value':  l.new_value,
         'ip_address': l.ip_address,
-        'timestamp': l.timestamp.isoformat(),
+        'timestamp':  l.timestamp.isoformat(),
     } for l in logs]
 
     return Response(data)
@@ -465,13 +490,13 @@ def all_users(request):
         users = users.filter(role=role_filter)
 
     data = [{
-        'id': u.id,
-        'first_name': u.first_name,
-        'last_name': u.last_name,
-        'email': u.email,
-        'phone': u.phone,
-        'role': u.role,
-        'is_active': u.is_active,
+        'id':          u.id,
+        'first_name':  u.first_name,
+        'last_name':   u.last_name,
+        'email':       u.email,
+        'phone':       u.phone,
+        'role':        u.role,
+        'is_active':   u.is_active,
         'is_verified': u.is_verified,
         'date_joined': u.date_joined.isoformat(),
     } for u in users]
@@ -519,9 +544,9 @@ def subadmin_stats(request):
         return Response({'error': 'Permission denied'}, status=403)
 
     data = {
-        'total_users': User.objects.count(),
-        'pending_kyc': KYCDocument.objects.filter(status='pending').count(),
-        'open_reports': Report.objects.filter(status='open').count(),
+        'total_users':     User.objects.count(),
+        'pending_kyc':     KYCDocument.objects.filter(status='pending').count(),
+        'open_reports':    Report.objects.filter(status='open').count(),
         'high_risk_flags': FraudFlag.objects.filter(risk_level='high').count(),
         'suspended_users': User.objects.filter(is_active=False).count(),
     }

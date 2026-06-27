@@ -1,5 +1,6 @@
 from rest_framework import serializers
 from .models import User, KYCDocument
+import datetime
 
 class RegisterSerializer(serializers.ModelSerializer):
     password = serializers.CharField(write_only=True, min_length=8)
@@ -25,11 +26,23 @@ class KYCDocumentSerializer(serializers.ModelSerializer):
         model = KYCDocument
         fields = ['id', 'doc_type', 'doc_url','side','status', 'submitted_at','reviewed_at']
 
+import datetime
+
 class KYCQueueSerializer(serializers.ModelSerializer):
-    user_name = serializers.CharField(source='user.first_name')
+    user_name  = serializers.CharField(source='user.first_name')
     user_email = serializers.EmailField(source='user.email')
-    user_role = serializers.CharField(source='user.role')
+    user_role  = serializers.CharField(source='user.role')
+    user_dob   = serializers.DateField(source='user.date_of_birth', allow_null=True)
+    user_age   = serializers.SerializerMethodField()
 
     class Meta:
-        model = KYCDocument
-        fields = ['id', 'user_name','user_email','user_role', 'doc_type', 'doc_url','side','status', 'submitted_at','reviewed_at']
+        model  = KYCDocument
+        fields = ['id','user_name','user_email','user_role','user_dob','user_age',
+                  'doc_type','doc_url','side','status','submitted_at','reviewed_at']
+
+    def get_user_age(self, obj):
+        dob = obj.user.date_of_birth
+        if not dob:
+            return None
+        today = datetime.date.today()
+        return today.year - dob.year - ((today.month, today.day) < (dob.month, dob.day))
