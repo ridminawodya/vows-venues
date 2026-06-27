@@ -11,6 +11,11 @@ from .views import (
     PortfolioDetailView
 )
 
+from .views import (
+    ReviewListCreateView,
+    ReviewDetailView,
+)
+
 urlpatterns = [
 
     # Vendors
@@ -55,5 +60,14 @@ urlpatterns = [
     path(
        "portfolio/<int:pk>/",
        PortfolioDetailView.as_view()
+    ),
+    path(
+    "reviews/",
+    ReviewListCreateView.as_view()
+    ),
+
+    path(
+    "reviews/<int:pk>/",
+    ReviewDetailView.as_view()
     ),
 ]

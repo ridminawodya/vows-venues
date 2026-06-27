@@ -8,34 +8,33 @@ from .models import (
     ServiceAgent,
     ServicePackage,
     Availability,
-    PortfolioImage
+    PortfolioImage,
+    Review
 )
 
 from .serializers import (
     ServiceAgentSerializer,
     ServicePackageSerializer,
     AvailabilitySerializer,
-    PortfolioImageSerializer
+    PortfolioImageSerializer,
+    ReviewSerializer
 )
 
 
 # =========================
 # Vendor APIs
+# =========================
+
 class VendorListView(ListAPIView):
     serializer_class = ServiceAgentSerializer
 
     def get_queryset(self):
-
         queryset = ServiceAgent.objects.all()
 
-        category = self.request.query_params.get(
-            "category"
-        )
+        category = self.request.query_params.get("category")
 
         if category:
-            queryset = queryset.filter(
-                category=category
-            )
+            queryset = queryset.filter(category=category)
 
         return queryset
 
@@ -59,9 +58,9 @@ class PackageDetailView(RetrieveUpdateDestroyAPIView):
     serializer_class = ServicePackageSerializer
 
 
-
+# =========================
 # Availability APIs
-
+# =========================
 
 class AvailabilityListCreateView(ListCreateAPIView):
     queryset = Availability.objects.all()
@@ -73,16 +72,29 @@ class AvailabilityDetailView(RetrieveUpdateDestroyAPIView):
     serializer_class = AvailabilitySerializer
 
 
+# =========================
 # Portfolio APIs
-
+# =========================
 
 class PortfolioListCreateView(ListCreateAPIView):
     queryset = PortfolioImage.objects.all()
     serializer_class = PortfolioImageSerializer
 
 
-class PortfolioDetailView(
-    RetrieveUpdateDestroyAPIView
-):
+class PortfolioDetailView(RetrieveUpdateDestroyAPIView):
     queryset = PortfolioImage.objects.all()
     serializer_class = PortfolioImageSerializer
+
+
+# =========================
+# Review APIs
+# =========================
+
+class ReviewListCreateView(ListCreateAPIView):
+    queryset = Review.objects.all()
+    serializer_class = ReviewSerializer
+
+
+class ReviewDetailView(RetrieveUpdateDestroyAPIView):
+    queryset = Review.objects.all()
+    serializer_class = ReviewSerializer
