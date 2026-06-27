@@ -9,8 +9,13 @@ import VendorSidebar from "@/components/VendorSidebar";
 
 export default function Availability() {
   const [date, setDate] = useState(new Date());
+
   const [blockedDates, setBlockedDates] = useState([]);
   const [availabilityData, setAvailabilityData] = useState([]);
+
+  // New states
+  const [bookingReason, setBookingReason] = useState("");
+  const [cancelReasons, setCancelReasons] = useState({});
 
   // Format date as YYYY-MM-DD
   const formatDate = (date) => {
@@ -23,20 +28,22 @@ export default function Availability() {
 
   // Dashboard summary
   const totalBlockedDates = availabilityData.length;
+
   const selectedDate = formatDate(date);
+
   const isBlocked = blockedDates.includes(selectedDate);
 
   // Load availability data
   const fetchAvailability = async () => {
     try {
-      const response = await fetch(
-        "http://127.0.0.1:8000/api/availability/"
-      );
-
+      const response = await fetch("http://127.0.0.1:8000/api/availability/");
       const data = await response.json();
 
       setAvailabilityData(data);
-      setBlockedDates(data.map((item) => item.date));
+
+      setBlockedDates(
+        data.filter((item) => item.is_blocked).map((item) => item.date)
+      );
     } catch (error) {
       console.error("Failed to fetch availability:", error);
     }
@@ -55,24 +62,29 @@ export default function Availability() {
       return;
     }
 
+    if (bookingReason.trim() === "") {
+      alert("Please enter a booking reason.");
+      return;
+    }
+
     try {
-      const response = await fetch(
-        "http://127.0.0.1:8000/api/availability/",
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            agent: 1,
-            date: formattedDate,
-            is_blocked: true,
-          }),
-        }
-      );
+      const response = await fetch("http://127.0.0.1:8000/api/availability/", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          agent: 1,
+          date: formattedDate,
+          is_blocked: true,
+          booking_reason: bookingReason,
+          cancel_reason: "",
+        }),
+      });
 
       if (response.ok) {
         alert("Date blocked successfully.");
+        setBookingReason("");
         fetchAvailability();
       } else {
         alert("Failed to block date.");
@@ -83,255 +95,252 @@ export default function Availability() {
     }
   };
 
-  // Delete blocked date
-  const deleteBlockedDate = async (id) => {
-    try {
-      const response = await fetch(
-        `http://127.0.0.1:8000/api/availability/${id}/`,
-        {
-          method: "DELETE",
-        }
-      );
+  // Cancel blocked date
+  const deleteBlockedDate = async (item) => {
+    const reason = cancelReasons[item.id] || "";
 
-      if (response.ok) {
-        fetchAvailability();
-      }
+    if (reason.trim() === "") {
+      alert("Please enter a cancel reason.");
+      return;
+    }
+
+    try {
+      // Save cancel reason first
+      await fetch(`http://127.0.0.1:8000/api/availability/${item.id}/`, {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          ...item,
+          is_blocked: false,
+          cancel_reason: reason,
+        }),
+      });
+
+      alert("Booking cancelled successfully.");
+      setCancelReasons((prev) => {
+        const updated = { ...prev };
+        delete updated[item.id];
+        return updated;
+      });
+      fetchAvailability();
     } catch (error) {
       console.error(error);
+      alert("Failed to cancel booking.");
     }
   };
 
   return (
     <div className="flex">
-  <VendorSidebar />
-
-  <div className="ml-64 p-10 bg-[#e0c2c4] min-h-screen w-full">
-
-    {/* Page Title */}
-    <h1 className="text-4xl font-bold text-[#800020] mb-8">
-      Manage Availability
-    </h1>
-
-    {/* Dashboard Summary Cards */}
-    <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
-
-      {/* Total Blocked Dates */}
-      <div className="bg-white rounded-3xl shadow-lg p-6">
-        <p className="text-gray-500 text-sm">
-          Total Blocked Dates
-        </p>
-
-        <h2 className="text-5xl font-bold text-[#800020] mt-3">
-          {totalBlockedDates}
-        </h2>
+      <div className="w-[280px] shrink-0 fixed top-0 left-0 h-screen">
+        <VendorSidebar />
       </div>
 
-      {/* Selected Date */}
-      <div className="bg-white rounded-3xl shadow-lg p-6">
-        <p className="text-gray-500 text-sm">
-          Selected Date
-        </p>
-
-        <h2 className="text-2xl font-bold text-[#800020] mt-3">
-          {selectedDate}
-        </h2>
-      </div>
-
-      {/* Availability Status */}
-      <div className="bg-white rounded-3xl shadow-lg p-6">
-        <p className="text-gray-500 text-sm">
-          Status
-        </p>
-
-        <h2
-          className={`text-2xl font-bold mt-3 ${
-            isBlocked ? "text-red-600" : "text-green-600"
-          }`}
-        >
-          {isBlocked ? "Blocked" : "Available"}
-        </h2>
-      </div>
-
-    </div>
-
-    {/* Main Card */}
-    <div className="bg-white rounded-[30px] shadow-xl p-8">
-
-      <Calendar
-        onChange={setDate}
-        value={date}
-
-        // Disable past dates
-        tileDisabled={({ date }) => {
-          const today = new Date();
-          today.setHours(0, 0, 0, 0);
-
-          return date < today;
-        }}
-
-        // Apply custom classes
-        tileClassName={({ date }) => {
-
-          const formatted = formatDate(date);
-
-          // Blocked dates
-          if (blockedDates.includes(formatted)) {
-            return "blocked-date";
-          }
-
-          // Today
-          const today = new Date();
-          today.setHours(0, 0, 0, 0);
-
-          const current = new Date(date);
-          current.setHours(0, 0, 0, 0);
-
-          if (current.getTime() === today.getTime()) {
-            return "today-date";
-          }
-
-          return "available-date";
-        }}
-      />
-
-      {/* Action Button */}
-      <div className="flex justify-center mt-8">
-
-        <button
-          onClick={blockDate}
-          className="
-          bg-[#800020]
-          hover:bg-[#5E0017]
-          transition-all
-          duration-300
-          text-white
-          font-semibold
-          px-8
-          py-3
-          rounded-full
-          shadow-lg
-          hover:shadow-xl
-          "
-        >
-          📅 Block Date
-        </button>
-
-      </div>
-
-      {/* Calendar Legend */}
-      <div className="flex justify-center gap-10 mt-8 flex-wrap">
-
-        <div className="flex items-center gap-2">
-          <div className="w-5 h-5 rounded-full bg-[#800020]"></div>
-          <span>Blocked</span>
+      <div className="flex-1 ml-[280px] p-8 bg-[#FFF9F5] min-h-screen">
+        {/* Dashboard Summary */}
+        <div className="mb-6">
+          <h2 className="text-4xl font-bold text-[#800020]">
+            Availability Management
+          </h2>
+          <p className="text-gray-500 mt-2 text-xl">
+            Total Blocked Dates:{" "}
+            <span className="font-semibold text-[#800020]">
+              {totalBlockedDates}
+            </span>
+          </p>
         </div>
 
-        <div className="flex items-center gap-2">
-          <div
-            className="w-5 h-5 rounded-full"
-            style={{ background: "#C5A059" }}
-          ></div>
-          <span>Today</span>
-        </div>
+        {/* Main Card */}
+        <div className="bg-white rounded-[30px] shadow-xl p-8">
+          {/* Booking Reason */}
+          <div className="mb-6">
+            <label className="block text-lg font-semibold text-[#800020] mb-2">
+              Booking Reason
+            </label>
 
-        <div className="flex items-center gap-2">
-          <div className="w-5 h-5 rounded-full bg-[#FFF9F5] border"></div>
-          <span>Available</span>
-        </div>
+            <textarea
+              rows={3}
+              value={bookingReason}
+              onChange={(e) => setBookingReason(e.target.value)}
+              placeholder="Example: Wedding Booking, Private Event, Family Function..."
+              className="
+                w-full
+                border
+                border-gray-300
+                rounded-2xl
+                p-4
+                focus:outline-none
+                focus:ring-2
+                focus:ring-[#800020]
+                resize-none
+              "
+            />
+          </div>
 
-      </div>
+          <Calendar
+            onChange={setDate}
+            value={date}
+            // Disable past dates
+            tileDisabled={({ date }) => {
+              const today = new Date();
+              today.setHours(0, 0, 0, 0);
 
-      {/* Selected Date Card */}
-      <div className="mt-8 bg-[#F8ECE8] rounded-2xl p-5">
+              return date < today;
+            }}
+            tileClassName={({ date }) => {
+              const formatted = formatDate(date);
 
-        <h3 className="font-semibold text-[#800020]">
-          Selected Dates
-        </h3>
+              if (blockedDates.includes(formatted)) {
+                return "blocked-date";
+              }
 
-        <p className="mt-2 text-lg font-medium">
-          {date.toDateString()}
-        </p>
+              const today = new Date();
+              today.setHours(0, 0, 0, 0);
 
-      </div>
-            {/* Booking Dates */}
-      <div className="mt-10">
+              const current = new Date(date);
+              current.setHours(0, 0, 0, 0);
 
-        <h2 className="text-2xl font-bold text-[#800020] mb-4">
-          Booking Dates ({totalBlockedDates})
-        </h2>
+              if (today.getTime() === current.getTime()) {
+                return "today-date";
+              }
 
-        <div className="space-y-3">
+              return "available-date";
+            }}
+          />
 
-          {availabilityData.length === 0 ? (
+          {/* Action Button */}
+          <div className="flex justify-center mt-8">
+            <button
+              onClick={blockDate}
+              className="
+                bg-[#800020]
+                hover:bg-[#5E0017]
+                text-white
+                px-8
+                py-3
+                rounded-full
+                shadow-lg
+                transition-all
+              "
+            >
+              📅 Block Date
+            </button>
+          </div>
 
-            <div className="bg-[#F8ECE8] p-6 rounded-2xl text-center text-gray-500 shadow">
-              No blocked dates available.
+          {/* Legend */}
+          <div className="flex justify-center gap-10 mt-8 flex-wrap">
+            <div className="flex items-center gap-2">
+              <div className="w-5 h-5 rounded-full bg-[#800020]"></div>
+              <span>Blocked</span>
             </div>
 
-          ) : (
-
-            availabilityData.map((item) => (
-
+            <div className="flex items-center gap-2">
               <div
-                key={item.id}
-                className="
-                bg-[#F8ECE8]
-                hover:bg-[#F3DDDA]
-                transition-all
-                duration-300
-                p-5
-                rounded-2xl
-                flex
-                justify-between
-                items-center
-                shadow-md
-                "
+                className="w-5 h-5 rounded-full"
+                style={{ background: "#C5A059" }}
+              ></div>
+              <span>Today</span>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <div className="w-5 h-5 rounded-full bg-[#FFF9F5] border"></div>
+              <span>Available</span>
+            </div>
+          </div>
+
+          {/* Selected Date */}
+          <div className="mt-8 bg-[#F8ECE8] rounded-2xl p-5">
+            <h3 className="font-semibold text-[#800020]">Selected Date</h3>
+
+            <p className="mt-2 text-lg font-medium">{date.toDateString()}</p>
+
+            <p className="text-sm text-gray-500 mt-2">
+              Status :
+              <span
+                className={`font-bold ml-2 ${
+                  isBlocked ? "text-red-600" : "text-green-600"
+                }`}
               >
+                {isBlocked ? "Blocked" : "Available"}
+              </span>
+            </p>
+          </div>
 
-                <div>
+          {/* Blocked Dates List + Cancel */}
+          <div className="mt-8">
+            <h3 className="font-semibold text-[#800020] mb-3">
+              Blocked Dates
+            </h3>
 
-                  <p className="font-semibold text-[#800020]">
-                    {item.date}
-                  </p>
+            {availabilityData.filter((item) => item.is_blocked).length === 0 ? (
+              <p className="text-gray-400 text-sm">No blocked dates yet.</p>
+            ) : (
+              <div className="space-y-3">
+                {availabilityData
+                  .filter((item) => item.is_blocked)
+                  .map((item) => (
+                    <div
+                      key={item.id}
+                      className="flex flex-col md:flex-row md:items-center md:justify-between bg-[#FFF9F5] border border-gray-200 rounded-2xl p-4 gap-3"
+                    >
+                      <div>
+                        <p className="font-medium text-[#800020]">
+                          {item.date}
+                        </p>
+                        <p className="text-sm text-gray-500">
+                          Reason: {item.booking_reason || "—"}
+                        </p>
+                      </div>
 
-                  <p className="text-sm text-gray-500">
-                    Status: Blocked
-                  </p>
+                      <div className="flex flex-col md:flex-row gap-2 md:items-center">
+                        <input
+                          type="text"
+                          placeholder="Cancel reason"
+                          value={cancelReasons[item.id] || ""}
+                          onChange={(e) =>
+                            setCancelReasons((prev) => ({
+                              ...prev,
+                              [item.id]: e.target.value,
+                            }))
+                          }
+                          className="
+                            border
+                            border-gray-300
+                            rounded-xl
+                            px-3
+                            py-2
+                            text-sm
+                            focus:outline-none
+                            focus:ring-2
+                            focus:ring-[#800020]
+                          "
+                        />
 
-                </div>
-
-                <button
-                  onClick={() => deleteBlockedDate(item.id)}
-                  className="
-                  bg-red-500
-                  hover:bg-red-600
-                  transition-all
-                  duration-300
-                  text-white
-                  font-medium
-                  px-5
-                  py-2
-                  rounded-full
-                  shadow
-                  "
-                >
-                  Cancel
-                </button>
-
+                        <button
+                          onClick={() => deleteBlockedDate(item)}
+                          className="
+                            bg-red-600
+                            hover:bg-red-700
+                            text-white
+                            px-5
+                            py-2
+                            rounded-full
+                            text-sm
+                            shadow
+                            transition-all
+                          "
+                        >
+                          Cancel Booking
+                        </button>
+                      </div>
+                    </div>
+                  ))}
               </div>
-
-            ))
-
-          )}
-
+            )}
+          </div>
         </div>
-
       </div>
-
     </div>
-
-  </div>
-
-</div>
   );
 }
