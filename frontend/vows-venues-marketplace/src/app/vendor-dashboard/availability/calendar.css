@@ -1,7 +1,7 @@
 .react-calendar {
   width: 100%;
   border: none;
-  background: white;
+  background: rgb(119, 11, 124);
   border-radius: 30px;
   padding: 20px;
   font-family: inherit;
@@ -12,7 +12,7 @@
 }
 
 .react-calendar__navigation button {
-  color: #800020;
+  color: #efe363;
   font-size: 18px;
   font-weight: bold;
   min-width: 44px;

@@ -84,21 +84,26 @@ class ServicePackage(models.Model):
     def __str__(self):
         return self.name 
 class Availability(models.Model):
-    
     agent = models.ForeignKey(
         ServiceAgent,
-        on_delete=models.CASCADE,
-        related_name="availability"
+        on_delete=models.CASCADE
     )
 
     date = models.DateField()
 
     is_blocked = models.BooleanField(default=True)
 
-    
+    booking_reason = models.TextField(
+        blank=True,
+        default=""
+    )
 
-    def __str__(self):
-        return f"{self.agent.name} - {self.date}"
+    cancel_reason = models.TextField(
+        blank=True,
+        default=""
+    )
+
+
     
 class PortfolioImage(models.Model):
     
