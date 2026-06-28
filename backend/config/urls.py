@@ -1,86 +1,214 @@
-"""
-URL configuration for config project.
+# project_name/urls.py
 
-The `urlpatterns` list routes URLs to views. For more information please see:
-    https://docs.djangoproject.com/en/6.0/topics/http/urls/
-Examples:
-Function views
-    1. Add an import:  from my_app import views
-    2. Add a URL to urlpatterns:  path('', views.home, name='home')
-Class-based views
-    1. Add an import:  from other_app.views import Home
-    2. Add a URL to urlpatterns:  path('', Home.as_view(), name='home')
-Including another URLconf
-    1. Import the include() function: from django.urls import include, path
-    2. Add a URL to urlpatterns:  path('blog/', include('blog.urls'))
-"""
 from django.contrib import admin
 from django.urls import path, include
+from django.http import JsonResponse
+
 from rest_framework.routers import DefaultRouter
 
+
+# ==============================
+# ViewSets
+# ==============================
+
+from users.views import UserViewSet
 from venues.views import VenueViewSet
 from bookings.views import BookingViewSet
-
-from payments.views import (
-    CreatePaymentView,
-    VerifyPaymentView,
-    PaymentHistoryView
-)
-
-from reports.views import (
-    PDFReportView,
-    CSVReportView
-)
+from payments.views import PaymentViewSet
+from reports.views import ReportViewSet
 
 from analytics.views import DashboardView
 
+
+
+# ==============================
+# Home API
+# ==============================
+
+def home(request):
+
+    return JsonResponse({
+
+        "status": "success",
+
+        "message":
+        "Vows & Venues Backend Running Successfully",
+
+        "version": "1.0.0",
+
+        "endpoints": {
+
+            "api_v1":
+            "/api/v1/",
+
+            "wedding_request":
+            "/api/wedding-request/",
+
+            "admin":
+            "/admin/"
+
+        }
+
+    })
+
+
+
+
+
+# ==============================
+# DRF Router
+# ==============================
+
+
 router = DefaultRouter()
 
-router.register(r'venues', VenueViewSet)
-router.register(r'bookings', BookingViewSet)
+
+
+router.register(
+    r'users',
+    UserViewSet,
+    basename='users'
+)
+
+
+
+router.register(
+    r'venues',
+    VenueViewSet,
+    basename='venues'
+)
+
+
+
+router.register(
+    r'bookings',
+    BookingViewSet,
+    basename='bookings'
+)
+
+
+
+router.register(
+    r'payments',
+    PaymentViewSet,
+    basename='payments'
+)
+
+
+
+router.register(
+    r'reports',
+    ReportViewSet,
+    basename='reports'
+)
+
+
+
+
+
+# ==============================
+# URL PATTERNS
+# ==============================
+
 
 urlpatterns = [
-    path('admin/', admin.site.urls),
 
-    # Router APIs
-    path('api/', include(router.urls)),
 
-    # Payment APIs
-    path(
-        'api/payments/create/',
-        CreatePaymentView.as_view(),
-        name='create-payment'
-    ),
+    # --------------------------
+    # Home
+    # --------------------------
 
     path(
-        'api/payments/verify/',
-        VerifyPaymentView.as_view(),
-        name='verify-payment'
+        '',
+        home,
+        name="home"
     ),
+
+
+
+
+    # --------------------------
+    # Django Admin
+    # --------------------------
 
     path(
-        'api/payments/history/',
-        PaymentHistoryView.as_view(),
-        name='payment-history'
+        'admin/',
+        admin.site.urls
     ),
 
-    # Report APIs
+
+
+
+
+    # --------------------------
+    # Main REST API
+    # --------------------------
+
     path(
-        'api/reports/pdf/',
-        PDFReportView.as_view(),
-        name='pdf-report'
+
+        'api/',
+
+        include(
+            router.urls
+        )
+
     ),
 
-    path(
-        'api/reports/csv/',
-        CSVReportView.as_view(),
-        name='csv-report'
-    ),
 
+
+
+
+    # --------------------------
     # Dashboard API
+    # --------------------------
+
     path(
-        'api/dashboard/',
+
+        'api/v1/dashboard/',
+
         DashboardView.as_view(),
-        name='dashboard'
+
+        name="dashboard"
+
     ),
+
+
+
+
+
+    # --------------------------
+    # Wedding Package System
+    # THIS FIXES YOUR ERROR
+    # --------------------------
+
+    path(
+
+        'api/',
+
+        include(
+            'wedding.urls'
+        )
+
+    ),
+
+
+
+
+
+    # --------------------------
+    # DRF Login
+    # --------------------------
+
+    path(
+
+        'api-auth/',
+
+        include(
+            'rest_framework.urls'
+        )
+
+    ),
+
+
+
 ]

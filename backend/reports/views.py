@@ -1,17 +1,14 @@
-from rest_framework.views import APIView
+from rest_framework import viewsets
 from rest_framework.response import Response
 
-class PDFReportView(APIView):
 
-    def get(self, request):
-        return Response({
-            "message": "PDF Report Generated"
-        })
+class ReportViewSet(viewsets.ViewSet):
 
+    def list(self, request):
 
-class CSVReportView(APIView):
+        data = {
+            "message": "Reports API working",
+            "status": "success"
+        }
 
-    def get(self, request):
-        return Response({
-            "message": "CSV Report Generated"
-        })
+        return Response(data)

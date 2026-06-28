@@ -1,189 +1,166 @@
 'use client';
 
 
-import { useState } from 'react';
+import { useState } from "react";
+
 
 import AdminDashboard from "@/components/AdminDashboard";
 import BookingFlow from "@/components/BookingFlow";
 import NavigationMenu, { ViewType } from "@/components/NavigationMenu";
 import ReportsPanel from "@/components/ReportsPanel";
 import PaymentConfirmation from "@/components/PaymentConfirmation";
+import WeddingServicesForm from "@/components/WeddingServicesForm";
 
 
 
+export default function Home(){
 
-export default function Home() {
 
+const [currentView,setCurrentView] = useState<ViewType>('admin');
 
-  const [currentView, setCurrentView] =
-    useState<ViewType>('admin');
 
+const [bookingData,setBookingData] = useState<any>(null);
 
 
-  const [bookingData, setBookingData] =
-    useState<any>(null);
 
+const handleNavigate = (view:ViewType)=>{
 
+setCurrentView(view);
 
+};
 
 
-  const handleNavigate = (view: ViewType) => {
 
-    setCurrentView(view);
+const renderView = ()=>{
 
-  };
 
+switch(currentView){
 
 
 
+case "admin":
 
+return (
 
+<AdminDashboard
 
-  const renderView = () => {
+onNavigate={handleNavigate}
 
+/>
 
-    switch (currentView) {
+);
 
 
 
-      case 'admin':
+case "booking":
 
-        return (
+return (
 
-          <AdminDashboard
+<BookingFlow
 
-          onNavigate={handleNavigate}
+onComplete={()=>setCurrentView("payment")}
 
-          />
+setBookingData={setBookingData}
 
-        );
+/>
 
+);
 
 
 
+case "payment":
 
-      case 'booking':
+return (
 
-        return (
+<PaymentConfirmation
 
-          <BookingFlow
+onNavigate={handleNavigate}
 
+bookingData={bookingData}
 
-          onComplete={() =>
+/>
 
-          setCurrentView('payment')
+);
 
-          }
 
 
-          setBookingData={setBookingData}
+case "reports":
 
+return (
 
-          />
+<ReportsPanel
 
-        );
+onNavigate={handleNavigate}
 
+/>
 
+);
 
 
 
+case "wedding-form":
 
+return (
 
-      case 'payment':
+<div className="min-h-screen bg-gray-50 py-10">
 
-        return (
+<div className="max-w-5xl mx-auto px-5">
 
-          <PaymentConfirmation
+<WeddingServicesForm
+onComplete={()=>setCurrentView("admin")}
+/>
 
+</div>
 
-          onNavigate={handleNavigate}
+</div>
 
+);
 
-          bookingData={bookingData}
 
+default:
 
-          />
+return (
 
-        );
+<AdminDashboard
 
+onNavigate={handleNavigate}
 
+/>
 
+);
 
 
+}
 
 
-      case 'reports':
 
-        return (
+};
 
-          <ReportsPanel
 
-          onNavigate={handleNavigate}
 
-          />
+return (
 
-        );
+<>
 
 
+<NavigationMenu
 
+currentView={currentView}
 
+onNavigate={handleNavigate}
 
+/>
 
 
-      default:
 
-        return (
+{renderView()}
 
-          <AdminDashboard
 
-          onNavigate={handleNavigate}
 
-          />
+</>
 
-        );
 
-
-    }
-
-
-  };
-
-
-
-
-
-
-
-  return (
-
-
-    <div className="min-h-screen bg-gray-50">
-
-
-      <NavigationMenu
-
-      currentView={currentView}
-
-      onNavigate={handleNavigate}
-
-      />
-
-
-
-      <main className="w-full">
-
-
-        {renderView()}
-
-
-      </main>
-
-
-
-    </div>
-
-
-  );
+);
 
 
 }

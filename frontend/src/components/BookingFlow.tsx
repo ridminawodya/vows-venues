@@ -1,106 +1,73 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Clock, CheckCircle } from 'lucide-react';
+import { CheckCircle } from 'lucide-react';
 import api from '@/services/api';
 
 
 interface Venue {
-
-  id:number;
-  venue_name:string;
-  location:string;
-  capacity:number;
-  price:number;
-  description:string;
-  status:string;
-
+  id: number;
+  venue_name: string;
+  location: string;
+  capacity: number;
+  price: number;
+  description: string;
+  status: string;
 }
 
 
-
 type BookingFlowProps = {
-
-  onComplete:()=>void;
-
-  setBookingData:(data:any)=>void;
-
+  onComplete: () => void;
+  setBookingData: (data:any)=>void;
 };
-
-
-
 
 
 const VENUE_IMAGES:Record<string,string>={
 
-
 "Waters Edge":
 "/assets/watersedge2.jpeg",
-
 
 "Shangri-La Colombo":
 "/assets/shrangila.jpeg",
 
-
 "Shangri-La":
 "/assets/shrangila.jpeg",
-
 
 "Taj Samudra":
 "/assets/taj.jpg",
 
-
 "Galadari":
 "/assets/galadari.jpeg",
-
 
 "Monarch Imperial":
 "/assets/monarch.jpeg",
 
-
 "Cinnamon Grand":
 "/assets/cinnamon.jpeg",
-
 
 };
 
 
 
-
-
 export default function BookingFlow({
-
 onComplete,
-
 setBookingData
 
 }:BookingFlowProps){
 
 
-
 const [venues,setVenues]=useState<Venue[]>([]);
-
 
 const [loading,setLoading]=useState(true);
 
-
 const [error,setError]=useState("");
 
-
-
 const [step,setStep]=useState(1);
-
-
 
 const [success,setSuccess]=useState(false);
 
 
-
-const [timeLeft,setTimeLeft]=useState(
-72*60*60
-);
-
-
+const [timeLeft,setTimeLeft]=useState(72*60*60);
 
 
 
@@ -117,47 +84,27 @@ email:""
 
 
 
-
-
 useEffect(()=>{
 
-
 loadVenues();
-
 
 },[]);
 
 
 
-
-
-
-
 useEffect(()=>{
-
 
 const timer=setInterval(()=>{
 
-
-setTimeLeft(prev=>
-
-prev>0 ? prev-1:0
-
-);
-
+setTimeLeft(prev=>prev>0?prev-1:0);
 
 },1000);
-
 
 
 return()=>clearInterval(timer);
 
 
-
 },[]);
-
-
-
 
 
 
@@ -165,14 +112,41 @@ return()=>clearInterval(timer);
 
 const loadVenues=async()=>{
 
-
 try{
 
 
 const res=await api.get("/venues/");
 
+console.log("VENUE RESPONSE:",res.data);
+
+
+// FIX HERE
+
+if(Array.isArray(res.data)){
 
 setVenues(res.data);
+
+}
+
+else if(Array.isArray(res.data.results)){
+
+setVenues(res.data.results);
+
+}
+
+else if(Array.isArray(res.data.venues)){
+
+setVenues(res.data.venues);
+
+}
+
+else{
+
+setVenues([]);
+
+console.log("Invalid venue format");
+
+}
 
 
 
@@ -180,31 +154,19 @@ setVenues(res.data);
 
 catch(err){
 
-
 console.log(err);
 
-setError(
-"Failed to load venues"
-);
-
+setError("Failed to load venues");
 
 }
 
 finally{
 
-
 setLoading(false);
-
 
 }
 
-
 };
-
-
-
-
-
 
 
 
@@ -215,39 +177,21 @@ const formatTime=(seconds:number)=>{
 
 const h=Math.floor(seconds/3600);
 
-
-const m=Math.floor(
-(seconds%3600)/60
-);
-
+const m=Math.floor((seconds%3600)/60);
 
 const s=seconds%60;
 
 
-
 return (
 
-String(h).padStart(2,"0")
-
-+":"
-
-+
-
-String(m).padStart(2,"0")
-
-+":"
-
-+
-
-String(s).padStart(2,"0")
+`${String(h).padStart(2,"0")}:${String(m)
+.padStart(2,"0")}:${String(s)
+.padStart(2,"0")}`
 
 );
 
 
 };
-
-
-
 
 
 
@@ -259,41 +203,23 @@ const nextStep=()=>{
 
 if(step===1 && !formData.selection){
 
-
-setError(
-"Please select a venue"
-);
-
+setError("Please select a venue");
 
 return;
-
 
 }
 
 
 
-
-if(
-step===2 &&
-(
-!formData.customerName ||
-!formData.email
-)
-
-){
+if(step===2 && (!formData.customerName || !formData.email)){
 
 
-setError(
-"Please fill all details"
-);
-
+setError("Please fill all details");
 
 return;
 
 
 }
-
-
 
 
 setError("");
@@ -309,77 +235,63 @@ setStep(step+1);
 
 
 
-
-
 const confirmBooking=async()=>{
 
 
 try{
 
 
-const selectedVenue =
-venues.find(
-(v)=>
-v.id===formData.selection
+const selectedVenue=venues.find(
+(v)=>v.id===formData.selection
 );
-
 
 
 
 if(!selectedVenue){
 
-
-setError(
-"Venue not selected"
-);
-
+setError("Venue not selected");
 
 return;
 
-
 }
 
 
 
 
-
-const response =
-await api.post(
+const response=await api.post(
 "/bookings/",
 {
 
-  venue: selectedVenue.id,
+
+venue:selectedVenue.id,
+
+booking_type:"pencil",
+
+status:"pending",
+
+customer_name:
+formData.customerName,
 
 
-  booking_type: "pencil",
+email:
+formData.email,
 
 
-  status: "pending",
+booking_date:
+new Date()
+.toISOString()
+.split("T")[0],
 
 
-  customer_name:
-  formData.customerName,
+expires_at:
+new Date(
+Date.now()+72*60*60*1000
+).toISOString()
 
-
-  email:
-  formData.email,
-
-
-  booking_date:
-  new Date()
-  .toISOString()
-  .split("T")[0],
-
-
-  expires_at:
-  new Date(
-    Date.now() + 72 * 60 * 60 * 1000
-  )
-  .toISOString()
 
 }
-);
 
+);
 
 
 
@@ -387,57 +299,36 @@ await api.post(
 
 setBookingData({
 
+bookingId:response.data.id,
 
-bookingId:
-response.data.id,
+venueId:selectedVenue.id,
 
+venueName:selectedVenue.venue_name,
 
-venueId:
-selectedVenue.id,
+price:selectedVenue.price,
 
+customerName:formData.customerName,
 
-venueName:
-selectedVenue.venue_name,
-
-
-price:
-selectedVenue.price,
-
-
-customerName:
-formData.customerName,
-
-
-email:
-formData.email
-
+email:formData.email
 
 
 });
 
 
 
-
-
 setSuccess(true);
-
 
 
 }
 
-
-
 catch(err:any){
 
-console.log("BOOKING ERROR:", err.response?.data);
+
+console.log(err.response?.data);
 
 
 setError(
-
-JSON.stringify(
-err.response?.data || err.message
-)
-
+JSON.stringify(err.response?.data || err.message)
 );
 
 
@@ -454,63 +345,31 @@ err.response?.data || err.message
 
 
 
-
-
 return (
-
 
 <div className="max-w-5xl mx-auto p-6">
 
 
-
-
-
-<h1 className="text-4xl font-bold text-center mb-3">
-
+<h1 className="text-3xl font-bold mb-4">
 Pencil Booking
-
 </h1>
 
 
-
-<p className="text-center text-gray-500 mb-8">
-
+<p>
 Modify free within 72 hours
-
 </p>
 
 
 
+<div className="mt-4 p-4 bg-gray-100 rounded-xl">
 
+Hold Time Remaining:
 
-<div className="bg-rose-950 text-white rounded-xl p-6 flex justify-center gap-4 mb-8">
+<br/>
 
-
-<Clock className="text-yellow-500"/>
-
-
-
-<div>
-
-
-<p className="text-xs">
-
-Hold Time Remaining
-
-</p>
-
-
-
-<p className="text-3xl font-bold text-yellow-500">
-
+<b>
 {formatTime(timeLeft)}
-
-</p>
-
-
-
-</div>
-
+</b>
 
 </div>
 
@@ -518,30 +377,23 @@ Hold Time Remaining
 
 
 
+{
+success ?
 
 
-
-{success ?
-
-
-
-<div className="text-center py-10">
+<div className="text-center mt-10">
 
 
 <CheckCircle
-
 className="mx-auto text-green-500 w-24 h-24"
-
 />
 
 
-
-<h2 className="text-3xl font-bold mt-5">
+<h2 className="text-2xl font-bold">
 
 Booking Successful
 
 </h2>
-
 
 
 
@@ -553,55 +405,45 @@ className="mt-6 bg-rose-900 text-white px-8 py-3 rounded-xl"
 
 >
 
-
 Proceed Payment
 
-
 </button>
-
 
 
 </div>
 
 
 
-
-
 :
+
 
 <>
 
 
 
+{
+step===1 &&
 
-{step===1 && (
-
-
-<div className="grid md:grid-cols-2 gap-6">
-
+<div className="grid md:grid-cols-3 gap-5 mt-6">
 
 
-{loading ?
+{
 
+loading ?
 
 <p>
-Loading...
+Loading venues...
 </p>
-
 
 
 :
 
-
 venues.map((venue)=>(
-
 
 
 <div
 
-
 key={venue.id}
-
 
 onClick={()=>
 
@@ -630,11 +472,11 @@ formData.selection===venue.id
 
 ?
 
-"border-rose-900 ring-2 ring-rose-300"
+"border-rose-900 ring-2"
 
 :
 
-"border-gray-200"
+""
 
 }
 
@@ -647,48 +489,17 @@ formData.selection===venue.id
 >
 
 
-<img
 
+<img
 
 src={
 
-Object.keys(VENUE_IMAGES)
+VENUE_IMAGES[venue.venue_name]
 
-.find(key=>
-
-venue.venue_name
-.toLowerCase()
-.includes(
-key.toLowerCase()
-)
-
-)
-
-?
-
-VENUE_IMAGES[
-
-Object.keys(VENUE_IMAGES)
-
-.find(key=>
-
-venue.venue_name
-.toLowerCase()
-.includes(
-key.toLowerCase()
-)
-
-)!
-
-]
-
-:
-
+||
 "/assets/watersedge.jpeg"
 
 }
-
-
 
 className="h-52 w-full object-cover"
 
@@ -696,13 +507,10 @@ className="h-52 w-full object-cover"
 
 
 
+<div className="p-4">
 
 
-
-<div className="p-5">
-
-
-<h3 className="font-bold text-xl">
+<h3 className="font-bold">
 
 {venue.venue_name}
 
@@ -711,17 +519,6 @@ className="h-52 w-full object-cover"
 
 
 <p>
-{venue.location}
-</p>
-
-
-<p>
-Capacity: {venue.capacity}
-</p>
-
-
-
-<p className="font-bold text-rose-900">
 
 LKR {Number(
 venue.price
@@ -730,12 +527,11 @@ venue.price
 </p>
 
 
-
 </div>
 
 
-</div>
 
+</div>
 
 
 ))
@@ -747,22 +543,16 @@ venue.price
 
 </div>
 
-
-
-)}
-
+}
 
 
 
 
 
+{
+step===2 &&
 
-
-
-{step===2 && (
-
-
-<div className="space-y-4">
+<div className="space-y-4 mt-6">
 
 
 <input
@@ -770,7 +560,6 @@ venue.price
 className="w-full border p-4 rounded-xl"
 
 placeholder="Full Name"
-
 
 onChange={(e)=>
 
@@ -782,23 +571,17 @@ customerName:e.target.value
 
 })
 
-
 }
 
 />
 
 
 
-
 <input
-
 
 className="w-full border p-4 rounded-xl"
 
-
 placeholder="Email"
-
-
 
 onChange={(e)=>
 
@@ -810,62 +593,49 @@ email:e.target.value
 
 })
 
-
 }
 
-
 />
+
 
 
 </div>
 
 
-)}
+}
 
 
 
 
-
-
-
-
-
-{step===3 && (
+{
+step===3 &&
 
 
 <button
 
-
 onClick={confirmBooking}
 
-
-className="w-full bg-rose-900 text-white py-4 rounded-xl"
-
+className="mt-6 w-full bg-rose-900 text-white py-4 rounded-xl"
 
 >
 
-
 Confirm Pencil Booking
-
 
 </button>
 
 
-
-)}
-
+}
 
 
 
 
 
+<div className="flex gap-3 mt-6">
 
 
-<div className="flex gap-4 mt-8">
+{
 
-
-
-{step>1 &&
+step>1 &&
 
 <button
 
@@ -879,19 +649,20 @@ Back
 
 </button>
 
+
 }
 
 
 
+{
 
-
-{step<3 &&
+step<3 &&
 
 <button
 
 onClick={nextStep}
 
-className="flex-1 bg-rose-900 text-white py-3 rounded-xl"
+className="bg-rose-900 text-white px-6 py-3 rounded-xl"
 
 >
 
@@ -899,8 +670,8 @@ Continue
 
 </button>
 
-}
 
+}
 
 
 </div>
@@ -908,20 +679,16 @@ Continue
 
 
 
+{
+error &&
 
-
-{error &&
-
-<p className="text-red-600 mt-5 text-center">
+<p className="text-red-600 mt-4">
 
 {error}
 
 </p>
 
-
 }
-
-
 
 
 
@@ -931,9 +698,7 @@ Continue
 }
 
 
-
 </div>
-
 
 );
 
