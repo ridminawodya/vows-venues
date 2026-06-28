@@ -9,6 +9,7 @@ import {
   CalendarDays,
   Images,
   LogOut,
+  Bell,
 } from "lucide-react";
 
 export default function VendorSidebar() {
@@ -47,24 +48,7 @@ export default function VendorSidebar() {
 
         <div className="mt-8 px-4 space-y-3">
 
-          <Link href="/vendor-dashboard/profile">
-            <div
-              className="
-              flex
-              items-center
-              gap-3
-              p-4
-              rounded-2xl
-              hover:bg-[#C5A059]
-              hover:text-black
-              transition-all
-              duration-300
-            "
-            >
-              👤
-              <span>Profile</span>
-            </div>
-          </Link>
+          {/* Overview */}
 
           <Link href="/vendor-dashboard">
             <div
@@ -85,6 +69,29 @@ export default function VendorSidebar() {
             </div>
           </Link>
 
+          {/* Profile */}
+
+          <Link href="/vendor-dashboard/profile">
+            <div
+              className="
+              flex
+              items-center
+              gap-3
+              p-4
+              rounded-2xl
+              hover:bg-[#C5A059]
+              hover:text-black
+              transition-all
+              duration-300
+            "
+            >
+              👤
+              <span>Profile</span>
+            </div>
+          </Link>
+
+          {/* Packages */}
+
           <Link href="/vendor-dashboard/packages">
             <div
               className="
@@ -103,6 +110,8 @@ export default function VendorSidebar() {
               <span>Packages</span>
             </div>
           </Link>
+
+          {/* Availability */}
 
           <Link href="/vendor-dashboard/availability">
             <div
@@ -123,6 +132,8 @@ export default function VendorSidebar() {
             </div>
           </Link>
 
+          {/* Portfolio */}
+
           <Link href="/vendor-dashboard/portfolio">
             <div
               className="
@@ -141,6 +152,48 @@ export default function VendorSidebar() {
               <span>Portfolio</span>
             </div>
           </Link>
+
+          {/* Notifications */}
+
+          <Link href="/vendor-dashboard/notifications">
+            <div
+              className="
+              flex
+              items-center
+              gap-3
+              p-4
+              rounded-2xl
+              hover:bg-[#C5A059]
+              hover:text-black
+              transition-all
+              duration-300
+            "
+            >
+              <Bell size={22} />
+
+              <span>Notifications</span>
+
+              <span
+                className="
+                ml-auto
+                w-6
+                h-6
+                rounded-full
+                bg-red-500
+                text-white
+                text-xs
+                font-bold
+                flex
+                items-center
+                justify-center
+                "
+              >
+                3
+              </span>
+            </div>
+          </Link>
+
+          {/* Reviews */}
 
           <Link href="/vendor-dashboard/reviews">
             <div
