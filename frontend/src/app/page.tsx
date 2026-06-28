@@ -10,6 +10,7 @@ function Orb({ className, style }: { className?: string; style?: React.CSSProper
   return <div className={`absolute rounded-full blur-3xl pointer-events-none ${className}`} style={style} />;
 }
 
+
 // ─── Animated counter ─────────────────────────────────────────────────────────
 function AnimatedCounter({ target, suffix = '' }: { target: number; suffix?: string }) {
   const [count, setCount] = useState(0);
@@ -133,6 +134,11 @@ function StepCard({
 
 // ─── Main landing page ────────────────────────────────────────────────────────
 export default function LandingPage() {
+  const [year, setYear] = useState<number | null>(null);
+
+useEffect(() => {
+  setYear(new Date().getFullYear());
+}, []);
   const router = useRouter();
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
 
@@ -439,11 +445,14 @@ export default function LandingPage() {
             ))}
           </div>
           <blockquote
-            className="text-xl sm:text-2xl font-medium mb-6 leading-relaxed"
-            style={{ fontFamily: 'var(--font-playfair, serif)', color: 'var(--color-text)' }}
-          >
-            &ldquo;We found each other within two weeks. The compatibility scores were spot-on, and our families couldn&apos;t be happier.&rdquo;
-          </blockquote>
+  className="text-xl sm:text-2xl font-medium mb-6 leading-relaxed"
+  style={{
+    fontFamily: 'var(--font-playfair, serif)',
+    color: 'var(--color-text)'
+  }}
+>
+  &ldquo;We found each other within two weeks. The compatibility scores were spot-on, and our families couldn&apos;t be happier.&rdquo;
+</blockquote>
           <p className="text-sm font-semibold" style={{ color: 'var(--brand-gold-deep)' }}>
             Malini &amp; Roshan · Colombo
           </p>
@@ -505,7 +514,7 @@ export default function LandingPage() {
             </span>
           </div>
           <p className="text-xs" style={{ color: 'rgba(255,255,255,0.45)' }}>
-            © {new Date().getFullYear()} Vows &amp; Venues. All rights reserved.
+            © {year ?? ''} Vows & Venues. All rights reserved.
           </p>
           <div className="flex gap-5">
             {['Privacy Policy', 'Terms', 'Contact'].map((item) => (
