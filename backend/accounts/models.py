@@ -1,7 +1,6 @@
 from django.contrib.auth.models import AbstractUser, BaseUserManager
 from django.db import models
 
-# Create your models here.
 class UserManager(BaseUserManager):
     def create_user(self, email, password=None, **extra_fields):
         if not email:
@@ -35,22 +34,25 @@ class User(AbstractUser):
     ]
 
     email         = models.EmailField(unique=True)
-    role          = models.CharField(max_length=20, choices=ROLES, blank=True)       # blank=True for Google users
+    role          = models.CharField(max_length=20, choices=ROLES, blank=True)
     first_name    = models.CharField(max_length=50, blank=True)
     last_name     = models.CharField(max_length=50, blank=True)
     phone         = models.CharField(max_length=20, blank=True)
-    is_verified   = models.BooleanField(default=True)                                # True by default now
+    is_verified   = models.BooleanField(default=True)
     is_active     = models.BooleanField(default=True)
     is_staff      = models.BooleanField(default=False)
     is_superuser  = models.BooleanField(default=False)
     created_at    = models.DateTimeField(auto_now_add=True)
+    
+    # 1. FIXED: date_of_birth is now assigned correctly to the custom User model[cite: 1]
+    date_of_birth = models.DateField(null=True, blank=True)
 
     # Google auth fields
     google_sub    = models.CharField(max_length=255, blank=True, null=True, unique=True, db_index=True)
-    auth_provider = models.CharField(max_length=20, default='email')  # 'email' | 'google'
+    auth_provider = models.CharField(max_length=20, default='email')
 
     USERNAME_FIELD  = 'email'
-    REQUIRED_FIELDS = []   # removed first_name
+    REQUIRED_FIELDS = []
 
     objects = UserManager()
 
@@ -66,7 +68,6 @@ class User(AbstractUser):
 
     def has_module_perms(self, app_label):
         return self.is_superuser
-
 
 class OTPToken(models.Model):
     user       = models.ForeignKey(User, on_delete=models.CASCADE, related_name='otp_tokens')
@@ -90,13 +91,13 @@ class KYCDocument(models.Model):
         ('driver_license', 'Driver License'),
     ]
 
-    user        = models.ForeignKey(User, on_delete=models.CASCADE, related_name='kyc_documents')
-    doc_type    = models.CharField(max_length=50)
-    doc_url     = models.URLField()
-    side        = models.CharField(max_length=10, default='front')
-    status      = models.CharField(max_length=20, choices=STATUS_CHOICES, default='pending')
-    reviewed_by = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, related_name='reviewed_kyc_documents')
-    reviewed_at = models.DateTimeField(null=True, blank=True)
+    user         = models.ForeignKey(User, on_delete=models.CASCADE, related_name='kyc_documents')
+    doc_type     = models.CharField(max_length=50)
+    doc_url      = models.URLField()
+    side         = models.CharField(max_length=10, default='front')
+    status       = models.CharField(max_length=20, choices=STATUS_CHOICES, default='pending')
+    reviewed_by  = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, related_name='reviewed_kyc_documents')
+    reviewed_at  = models.DateTimeField(null=True, blank=True)
     submitted_at = models.DateTimeField(auto_now_add=True)
 
     def __str__(self):
@@ -111,7 +112,6 @@ class RolePermission(models.Model):
 
     def __str__(self):
         return f"{self.role} - {self.permission}"
-
 
 class Report(models.Model):
     REASONS = [
@@ -138,7 +138,6 @@ class Report(models.Model):
     def __str__(self):
         return f'{self.reporter.email} → {self.reported_user.email} ({self.reason})'
 
-
 class FraudFlag(models.Model):
     TYPES = [
         ('duplicate_account', 'Duplicate Account'),
@@ -164,6 +163,20 @@ class FraudFlag(models.Model):
     def __str__(self):
         return f'{self.flag_type} — {self.user.email} ({self.risk_level})'
 
+# 2. FIXED: Added the explicit Match relation model to support the review-queue query schema
+class Match(models.Model):
+    STATUS_CHOICES = [
+        ('pending', 'Pending Review'),
+        ('approved', 'Approved'),
+        ('rejected', 'Rejected'),
+    ]
+    user_one   = models.ForeignKey(User, on_delete=models.CASCADE, related_name='matches_as_user_one')
+    user_two   = models.ForeignKey(User, on_delete=models.CASCADE, related_name='matches_as_user_two')
+    status     = models.CharField(max_length=20, choices=STATUS_CHOICES, default='pending')
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f'{self.user_one.email} x {self.user_two.email} ({self.status})'
 
 class AuditLog(models.Model):
     actor      = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, related_name='audit_actions')
@@ -173,7 +186,7 @@ class AuditLog(models.Model):
     new_value  = models.TextField(blank=True)
     ip_address = models.GenericIPAddressField(null=True, blank=True)
     timestamp  = models.DateTimeField(auto_now_add=True)
-    date_of_birth = models.DateField(null=True, blank=True)
+    # date_of_birth has been correctly removed from here[cite: 1]
 
     def __str__(self):
         return f'{self.actor} — {self.action} at {self.timestamp}'
