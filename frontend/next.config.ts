@@ -10,7 +10,15 @@ const nextConfig: NextConfig = {
         destination: "http://127.0.0.1:8000/api/:path*/",
       },
     ];
+  /* config options here */
+  images: {
+    remotePatterns: [
+      {
+        protocol: 'https',
+        hostname: 'images.unsplash.com',
+      },
+    ],
   },
-};
+},
 
 export default nextConfig;
