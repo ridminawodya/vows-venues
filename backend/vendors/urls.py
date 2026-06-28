@@ -16,6 +16,11 @@ from .views import (
     ReviewDetailView,
 )
 
+from .views import (
+    NotificationListCreateView,
+    NotificationDetailView,
+)
+
 urlpatterns = [
 
     # Vendors
@@ -69,5 +74,16 @@ urlpatterns = [
     path(
     "reviews/<int:pk>/",
     ReviewDetailView.as_view()
+    ),
+    path(
+    "notifications/",
+    NotificationListCreateView.as_view(),
+    name="notifications"
+    ),
+
+    path(
+    "notifications/<int:pk>/",
+    NotificationDetailView.as_view(),
+    name="notification-detail"
     ),
 ]

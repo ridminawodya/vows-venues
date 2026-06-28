@@ -19,6 +19,9 @@ from .serializers import (
     PortfolioImageSerializer,
     ReviewSerializer
 )
+from .models import Notification
+from .serializers import NotificationSerializer
+from rest_framework import generics
 
 
 # =========================
@@ -98,3 +101,14 @@ class ReviewListCreateView(ListCreateAPIView):
 class ReviewDetailView(RetrieveUpdateDestroyAPIView):
     queryset = Review.objects.all()
     serializer_class = ReviewSerializer
+
+
+class NotificationListCreateView(generics.ListCreateAPIView):
+
+    queryset = Notification.objects.all().order_by("-created_at")
+    serializer_class = NotificationSerializer
+
+class NotificationDetailView(generics.RetrieveUpdateDestroyAPIView):
+    
+    queryset = Notification.objects.all()
+    serializer_class = NotificationSerializer
