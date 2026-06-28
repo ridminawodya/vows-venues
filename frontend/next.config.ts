@@ -22,3 +22,8 @@ const nextConfig: NextConfig = {
 },
 
 export default nextConfig;
+  /* config options here */
+  reactCompiler: true,
+};
+
+export default nextConfig;
