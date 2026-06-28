@@ -1,0 +1,590 @@
+import os
+import random
+from datetime import timedelta
+from django.contrib.auth import authenticate
+from django.core.mail import send_mail
+from django.utils import timezone
+from django.shortcuts import get_object_or_404
+from django.db import connection
+from rest_framework import status
+from rest_framework.decorators import api_view, permission_classes
+from rest_framework.permissions import AllowAny, IsAuthenticated
+from rest_framework.response import Response
+from rest_framework_simplejwt.tokens import RefreshToken
+from google.oauth2 import id_token
+from google.auth.transport import requests as google_requests
+from .models import User, OTPToken, KYCDocument, Report, FraudFlag, AuditLog
+from .serializers import RegisterSerializer, KYCDocumentSerializer, KYCQueueSerializer
+
+GOOGLE_CLIENT_ID = os.getenv('GOOGLE_CLIENT_ID')
+
+
+def issue_tokens(user):
+    refresh = RefreshToken.for_user(user)
+    return {
+        'access': str(refresh.access_token),
+        'refresh': str(refresh),
+        'role': user.role,
+        'name': user.first_name,
+        'email': user.email,
+        'profile_complete': user.profile_complete,
+    }
+
+
+# ── 1. REGISTER (email + password, no OTP) ──
+@api_view(['POST'])
+@permission_classes([AllowAny])
+def register(request):
+    serializer = RegisterSerializer(data=request.data)
+    if serializer.is_valid():
+        user = serializer.save()
+        return Response(issue_tokens(user), status=status.HTTP_201_CREATED)
+    return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+
+# ── 2. GOOGLE AUTH ──
+@api_view(['POST'])
+@permission_classes([AllowAny])
+def google_auth(request):
+    userinfo = request.data.get('userinfo')
+    if not userinfo:
+        return Response({'error': 'Missing user info'}, status=400)
+
+    email = userinfo.get('email')
+    if not email or not userinfo.get('email_verified'):
+        return Response({'error': 'Google account email not verified'}, status=400)
+
+    google_sub = userinfo.get('sub')
+    first_name = userinfo.get('given_name', '')
+    last_name = userinfo.get('family_name', '')
+
+    user = User.objects.filter(google_sub=google_sub).first()
+    if not user:
+        user = User.objects.filter(email=email).first()
+        if user:
+            # Link Google to existing email/password account
+            user.google_sub = google_sub
+            user.save()
+        else:
+            # Brand new user via Google
+            user = User.objects.create(
+                email=email,
+                first_name=first_name,
+                last_name=last_name,
+                google_sub=google_sub,
+                auth_provider='google',
+                is_verified=True,
+            )
+            user.set_unusable_password()
+            user.save()
+
+    if not user.is_active:
+        return Response({'error': 'This account has been suspended'}, status=403)
+
+    return Response(issue_tokens(user))
+
+
+# ── 3. COMPLETE PROFILE (after Google sign-up) ──
+@api_view(['PATCH'])
+@permission_classes([IsAuthenticated])
+def complete_profile(request):
+    user = request.user
+    role = request.data.get('role')
+    phone = request.data.get('phone')
+    if role:
+        user.role = role
+    if phone:
+        user.phone = phone
+    user.save()
+    return Response({
+        'message': 'Profile updated',
+        'role': user.role,
+        'profile_complete': user.profile_complete,
+    })
+
+
+# ── 4. LOGIN ──
+@api_view(['POST'])
+@permission_classes([AllowAny])
+def login(request):
+    email = request.data.get('email')
+    password = request.data.get('password')
+
+    user = authenticate(request, username=email, password=password)
+
+    if user is None:
+        return Response({'error': 'Invalid email or password'}, status=401)
+
+    if not user.is_active:
+        return Response({'error': 'This account has been suspended'}, status=403)
+
+    return Response(issue_tokens(user))
+
+
+# ── 5. FORGOT PASSWORD ──
+@api_view(['POST'])
+@permission_classes([AllowAny])
+def forgot_password(request):
+    email = request.data.get('email')
+    try:
+        user = User.objects.get(email=email)
+        # Generate OTP for password reset only
+        token = str(random.randint(100000, 999999))
+        OTPToken.objects.create(
+            user=user,
+            token=token,
+            expires_at=timezone.now() + timedelta(minutes=5),
+        )
+        send_mail(
+            subject='Your Vows & Venues password reset code',
+            message=f'Your reset code is: {token}\n\nThis code expires in 5 minutes.',
+            from_email=None,
+            recipient_list=[user.email],
+            fail_silently=False,
+        )
+    except User.DoesNotExist:
+        pass  # Don't reveal whether the email exists
+
+    return Response({'message': 'If this email is registered, a reset code has been sent.'})
+
+
+# ── 6. RESET PASSWORD ──
+@api_view(['POST'])
+@permission_classes([AllowAny])
+def reset_password(request):
+    email = request.data.get('email')
+    code = request.data.get('otp')
+    new_password = request.data.get('password')
+
+    try:
+        user = User.objects.get(email=email)
+    except User.DoesNotExist:
+        return Response({'error': 'User not found'}, status=404)
+
+    otp = OTPToken.objects.filter(user=user, token=code, used=False).order_by('-created_at').first()
+    if not otp or otp.expires_at < timezone.now():
+        return Response({'error': 'Invalid or expired code'}, status=400)
+
+    otp.used = True
+    otp.save()
+
+    user.set_password(new_password)
+    user.save()
+
+    return Response({'message': 'Password reset successful. You can now log in.'})
+
+
+# ── 7. KYC UPLOAD ──
+@api_view(['POST'])
+@permission_classes([IsAuthenticated])
+def kyc_upload(request):
+    doc_type = request.data.get('doc_type')
+    doc_url = request.data.get('doc_url')
+    side = request.data.get('side', 'front')
+
+    if not doc_type or not doc_url:
+        return Response({'error': 'doc_type and doc_url are required'}, status=400)
+
+    doc = KYCDocument.objects.create(
+        user=request.user,
+        doc_type=doc_type,
+        doc_url=doc_url,
+        side=side,
+        status='pending',
+    )
+    return Response(KYCDocumentSerializer(doc).data, status=201)
+
+
+# ── 8. KYC QUEUE (Sub Admin view) ──
+@api_view(['GET'])
+@permission_classes([IsAuthenticated])
+def kyc_queue(request):
+    if request.user.role not in ('subadmin', 'admin'):
+        return Response({'error': 'Permission denied'}, status=403)
+
+    status_filter = request.query_params.get('status')
+    docs = KYCDocument.objects.select_related('user').order_by('-submitted_at')
+
+    if status_filter and status_filter != 'all':
+        docs = docs.filter(status=status_filter)
+
+    return Response(KYCQueueSerializer(docs, many=True).data)
+
+
+# ── 9. KYC REVIEW (approve/reject) ──
+@api_view(['PATCH'])
+@permission_classes([IsAuthenticated])
+def kyc_review(request, pk):
+    if request.user.role not in ('subadmin', 'admin'):
+        return Response({'error': 'Permission denied'}, status=403)
+
+    try:
+        doc = KYCDocument.objects.get(pk=pk)
+    except KYCDocument.DoesNotExist:
+        return Response({'error': 'Document not found'}, status=404)
+
+    new_status = request.data.get('status')
+    if new_status not in ('approved', 'rejected'):
+        return Response({'error': 'status must be "approved" or "rejected"'}, status=400)
+
+    doc.status = new_status
+    doc.reviewed_by = request.user
+    doc.reviewed_at = timezone.now()
+    doc.save()
+
+    if new_status == 'approved':
+        pending = KYCDocument.objects.filter(user=doc.user, status='pending').exists()
+        if not pending:
+            doc.user.is_verified = True
+            doc.user.save()
+
+    return Response(KYCQueueSerializer(doc).data)
+
+
+# ── CURRENT USER PROFILE ──
+@api_view(['GET'])
+@permission_classes([IsAuthenticated])
+def me(request):
+    user = request.user
+    return Response({
+        'id': user.id,
+        'first_name': user.first_name,
+        'last_name': user.last_name,
+        'email': user.email,
+        'phone': user.phone,
+        'role': user.role,
+        'is_verified': user.is_verified,
+        'profile_complete': user.profile_complete,
+    })
+
+
+# ── SUBMIT REPORT ──
+@api_view(['POST'])
+@permission_classes([IsAuthenticated])
+def submit_report(request):
+    reported_id = request.data.get('reported_user_id')
+    reason = request.data.get('reason')
+    description = request.data.get('description', '')
+
+    if not reported_id or not reason:
+        return Response({'error': 'reported_user_id and reason are required'}, status=400)
+
+    try:
+        reported_user = User.objects.get(pk=reported_id)
+    except User.DoesNotExist:
+        return Response({'error': 'User not found'}, status=404)
+
+    if reported_user == request.user:
+        return Response({'error': 'You cannot report yourself'}, status=400)
+
+    report = Report.objects.create(
+        reporter=request.user,
+        reported_user=reported_user,
+        reason=reason,
+        description=description,
+    )
+
+    open_reports = Report.objects.filter(reported_user=reported_user, status='open').count()
+
+    if open_reports >= 3:
+        FraudFlag.objects.get_or_create(
+            user=reported_user,
+            flag_type='suspicious_login',
+            defaults={
+                'detail': f'Auto-flagged: {open_reports} open reports received',
+                'risk_level': 'high',
+                'auto_actioned': True,
+            }
+        )
+
+    if open_reports >= 5:
+        reported_user.is_active = False
+        reported_user.save()
+        AuditLog.objects.create(
+            actor=None,
+            action='AUTO_SUSPEND',
+            target_id=reported_user.id,
+            old_value='active',
+            new_value='suspended',
+            ip_address=request.META.get('REMOTE_ADDR'),
+        )
+
+    return Response({'message': 'Report submitted successfully', 'id': report.id}, status=201)
+
+
+# ── GET ALL REPORTS (Sub Admin) ──
+@api_view(['GET'])
+@permission_classes([IsAuthenticated])
+def get_reports(request):
+    if request.user.role not in ('subadmin', 'admin'):
+        return Response({'error': 'Permission denied'}, status=403)
+
+    status_filter = request.query_params.get('status', 'open')
+    reports = Report.objects.select_related('reporter', 'reported_user', 'reviewed_by').order_by('-created_at')
+
+    if status_filter != 'all':
+        reports = reports.filter(status=status_filter)
+
+    data = [{
+        'id': r.id,
+        'reporter': f'{r.reporter.first_name} {r.reporter.last_name}',
+        'reporter_email': r.reporter.email,
+        'reported': f'{r.reported_user.first_name} {r.reported_user.last_name}',
+        'reported_email': r.reported_user.email,
+        'reported_id': r.reported_user.id,
+        'reason': r.reason,
+        'description': r.description,
+        'status': r.status,
+        'created_at': r.created_at.isoformat(),
+    } for r in reports]
+
+    return Response(data)
+
+
+# ── ACTION A REPORT (Sub Admin) ──
+@api_view(['PATCH'])
+@permission_classes([IsAuthenticated])
+def action_report(request, pk):
+    if request.user.role not in ('subadmin', 'admin'):
+        return Response({'error': 'Permission denied'}, status=403)
+
+    try:
+        report = Report.objects.get(pk=pk)
+    except Report.DoesNotExist:
+        return Response({'error': 'Report not found'}, status=404)
+
+    new_status = request.data.get('status')
+    if new_status not in ('actioned', 'dismissed'):
+        return Response({'error': 'status must be actioned or dismissed'}, status=400)
+
+    report.status = new_status
+    report.reviewed_by = request.user
+    report.save()
+
+    AuditLog.objects.create(
+        actor=request.user,
+        action=f'REPORT_{new_status.upper()}',
+        target_id=report.reported_user.id,
+        old_value='open',
+        new_value=new_status,
+        ip_address=request.META.get('REMOTE_ADDR'),
+    )
+
+    return Response({'message': f'Report {new_status} successfully'})
+
+
+# ── GET FRAUD FLAGS (Sub Admin) ──
+@api_view(['GET'])
+@permission_classes([IsAuthenticated])
+def get_fraud_flags(request):
+    if request.user.role not in ('subadmin', 'admin'):
+        return Response({'error': 'Permission denied'}, status=403)
+
+    flags = FraudFlag.objects.select_related('user').order_by('-created_at')
+
+    data = [{
+        'id': f.id,
+        'user': f'{f.user.first_name} {f.user.last_name}',
+        'email': f.user.email,
+        'user_id': f.user.id,
+        'flag_type': f.flag_type,
+        'flagType': f.flag_type,
+        'detail': f.detail,
+        'risk_level': f.risk_level,
+        'riskLevel': f.risk_level,
+        'auto_actioned': f.auto_actioned,
+        'autoActioned': f.auto_actioned,
+        'created_at': f.created_at.isoformat(),
+        'createdAt': f.created_at.isoformat(),
+    } for f in flags]
+
+    return Response(data)
+
+
+# ── BAN USER (Sub Admin) ──
+@api_view(['PATCH'])
+@permission_classes([IsAuthenticated])
+def ban_user(request, pk):
+    if request.user.role not in ('subadmin', 'admin'):
+        return Response({'error': 'Permission denied'}, status=403)
+
+    try:
+        user = User.objects.get(pk=pk)
+    except User.DoesNotExist:
+        return Response({'error': 'User not found'}, status=404)
+
+    user.is_active = False
+    user.save()
+
+    AuditLog.objects.create(
+        actor=request.user,
+        action='BAN_USER',
+        target_id=user.id,
+        old_value='active',
+        new_value='banned',
+        ip_address=request.META.get('REMOTE_ADDR'),
+    )
+
+    return Response({'message': f'{user.email} has been banned'})
+
+
+# ── GET AUDIT LOG (Admin only) ──
+@api_view(['GET'])
+@permission_classes([IsAuthenticated])
+def get_audit_log(request):
+    if request.user.role != 'admin':
+        return Response({'error': 'Admin only'}, status=403)
+
+    logs = AuditLog.objects.select_related('actor').order_by('-timestamp')[:200]
+
+    data = [{
+        'id': l.id,
+        'actor': f'{l.actor.first_name} {l.actor.last_name}' if l.actor else 'System',
+        'action': l.action,
+        'target_id': l.target_id,
+        'old_value': l.old_value,
+        'new_value': l.new_value,
+        'ip_address': l.ip_address,
+        'timestamp': l.timestamp.isoformat(),
+    } for l in logs]
+
+    return Response(data)
+
+
+# ── GET ALL USERS (Sub Admin / Admin) ──
+@api_view(['GET'])
+@permission_classes([IsAuthenticated])
+def all_users(request):
+    if request.user.role not in ('subadmin', 'admin'):
+        return Response({'error': 'Permission denied'}, status=403)
+
+    role_filter = request.query_params.get('role')
+    users = User.objects.all().order_by('-date_joined')
+
+    if role_filter and role_filter != 'all':
+        users = users.filter(role=role_filter)
+
+    data = [{
+        'id': u.id,
+        'first_name': u.first_name,
+        'last_name': u.last_name,
+        'email': u.email,
+        'phone': u.phone,
+        'role': u.role,
+        'is_active': u.is_active,
+        'is_verified': u.is_verified,
+        'date_joined': u.date_joined.isoformat(),
+    } for u in users]
+
+    return Response(data)
+
+
+# ── USER ACTION (suspend/reactivate) ──
+@api_view(['PATCH'])
+@permission_classes([IsAuthenticated])
+def user_action(request, pk):
+    if request.user.role not in ('subadmin', 'admin'):
+        return Response({'error': 'Permission denied'}, status=403)
+
+    try:
+        user = User.objects.get(pk=pk)
+    except User.DoesNotExist:
+        return Response({'error': 'User not found'}, status=404)
+
+    action = request.data.get('action')
+    if action not in ('suspend', 'reactivate'):
+        return Response({'error': 'action must be "suspend" or "reactivate"'}, status=400)
+
+    old_status = 'active' if user.is_active else 'suspended'
+    user.is_active = (action == 'reactivate')
+    user.save()
+
+    AuditLog.objects.create(
+        actor=request.user,
+        action=f'USER_{action.upper()}',
+        target_id=user.id,
+        old_value=old_status,
+        new_value='active' if user.is_active else 'suspended',
+        ip_address=request.META.get('REMOTE_ADDR'),
+    )
+
+    return Response({'message': f'{user.email} has been {action}d'})
+
+
+# ── SUB ADMIN DASHBOARD STATS ──
+@api_view(['GET'])
+@permission_classes([IsAuthenticated])
+def subadmin_stats(request):
+    if request.user.role not in ('subadmin', 'admin'):
+        return Response({'error': 'Permission denied'}, status=403)
+
+    data = {
+        'total_users': User.objects.count(),
+        'pending_kyc': KYCDocument.objects.filter(status='pending').count(),
+        'open_reports': Report.objects.filter(status='open').count(),
+        'high_risk_flags': FraudFlag.objects.filter(risk_level='high').count(),
+        'suspended_users': User.objects.filter(is_active=False).count(),
+    }
+
+    return Response(data)
+
+
+# ── MATCH REVIEW QUEUE ──
+@api_view(['GET'])
+@permission_classes([IsAuthenticated])
+def match_review_queue(request):
+    if request.user.role not in ('subadmin', 'admin'):
+        return Response({'error': 'Permission denied'}, status=403)
+
+    with connection.cursor() as cursor:
+        cursor.execute("""
+            SELECT 
+                m.id,
+                u1.first_name || ' ' || u1.last_name as seeker_name,
+                u2.first_name || ' ' || u2.last_name as matched_partner_name,
+                m.status,
+                m.created_at,
+                'TXN-' || m.id || 'LKR' as transaction_reference,
+                2500.00 as amount
+            FROM accounts_match m
+            JOIN accounts_user u1 ON m.seeker_id = u1.id
+            JOIN accounts_user u2 ON m.partner_id = u2.id
+            WHERE m.status = 'pending_review'
+            ORDER BY m.created_at DESC
+        """)
+        columns = [col[0] for col in cursor.description]
+        data = [dict(zip(columns, row)) for row in cursor.fetchall()]
+
+    return Response(data)
+
+
+# ── REVIEW MATCH ACTION ──
+@api_view(['PATCH'])
+@permission_classes([IsAuthenticated])
+def review_match_action(request, pk):
+    if request.user.role not in ('subadmin', 'admin'):
+        return Response({'error': 'Permission denied'}, status=403)
+
+    action = request.data.get('action')
+    new_status = 'approved' if action == 'approve' else 'rejected'
+
+    with connection.cursor() as cursor:
+        cursor.execute("""
+            UPDATE accounts_match 
+            SET status = %s 
+            WHERE id = %s
+        """, [new_status, pk])
+
+    try:
+        AuditLog.objects.create(
+            actor=request.user,
+            action=f'MATCH_{action.upper()}',
+            target_id=pk,
+            old_value='pending_review',
+            new_value=new_status,
+            ip_address=request.META.get('REMOTE_ADDR'),
+        )
+    except Exception as e:
+        print(f"Audit log bypassed: {e}")
+
+    return Response({'message': f'Match request has been {new_status}.'})
