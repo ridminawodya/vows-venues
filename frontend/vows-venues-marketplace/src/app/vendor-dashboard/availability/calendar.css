@@ -1,0 +1,101 @@
+.react-calendar {
+  width: 100%;
+  border: none;
+  background: rgb(124, 87, 6);
+  border-radius: 30px;
+  padding: 20px;
+  font-family: inherit;
+}
+
+.react-calendar__navigation {
+  margin-bottom: 20px;
+}
+
+.react-calendar__navigation button {
+  color: #efe363;
+  font-size: 18px;
+  font-weight: bold;
+  min-width: 44px;
+  background: none;
+}
+
+.react-calendar__navigation button:hover {
+  background: #F8ECE8;
+  border-radius: 12px;
+}
+
+.react-calendar__month-view__weekdays {
+  text-transform: uppercase;
+  font-weight: 700;
+  color: #C5A059;
+  margin-bottom: 10px;
+}
+
+.react-calendar__month-view__weekdays__weekday {
+  padding: 10px;
+}
+
+.react-calendar__tile {
+  height: 65px;
+  width: 65px;
+  max-width: 65px !important;
+  border-radius: 50%;
+  margin: 5px auto;
+  font-weight: 600;
+  transition: all 0.3s ease;
+}
+
+.react-calendar__tile:hover {
+  transform: scale(1.1);
+  box-shadow: 0 6px 15px rgba(128, 0, 32, 0.2);
+}
+
+/* Future available dates */
+.available-date {
+  background: #FFF9F5;
+  color: #d2af2f;
+}
+
+/* Today's date */
+.today-date {
+  background: #C5A059 !important;
+  color: white !important;
+  border-radius: 50% !important;
+}
+
+/* Blocked dates */
+.blocked-date {
+  background: #800020 !important;
+  color: white !important;
+  border-radius: 50% !important;
+}
+
+/* Selected date */
+/* Selected date */
+.react-calendar__tile--active {
+  background: #5E0017 !important;
+  color: white !important;
+  border-radius: 50% !important;
+}
+
+/* Keep today's color even when selected */
+.today-date.react-calendar__tile--active {
+  background: #C5A059 !important;
+  color: white !important;
+}
+/* Disabled (past) dates */
+.react-calendar__tile:disabled {
+  background: #f3f3f3 !important;
+  color: #b5b5b5 !important;
+  cursor: not-allowed;
+  border-radius: 50%;
+}
+
+.react-calendar__tile:disabled:hover {
+  transform: none !important;
+  box-shadow: none !important;
+}
+
+.react-calendar__month-view__days__day--neighboringMonth {
+  color: #bbb;
+}
