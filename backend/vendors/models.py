@@ -1,7 +1,8 @@
 from django.db import models
 
+
 class ServiceAgent(models.Model):
-    
+
     CATEGORY_CHOICES = [
         ("Photography", "Photography"),
         ("Catering", "Catering"),
@@ -18,7 +19,7 @@ class ServiceAgent(models.Model):
 
     name = models.CharField(max_length=100)
 
-    # NEW FIELD
+    # Business ID
     business_id = models.CharField(
         max_length=50,
         blank=True,
@@ -41,8 +42,41 @@ class ServiceAgent(models.Model):
 
     verified = models.BooleanField(default=False)
 
+    # ----------------------------
+    # Bank Details
+    # ----------------------------
+
+    bank_name = models.CharField(
+        max_length=100,
+        blank=True,
+        default=""
+    )
+
+    account_name = models.CharField(
+        max_length=150,
+        blank=True,
+        default=""
+    )
+
+    account_number = models.CharField(
+        max_length=30,
+        blank=True,
+        default=""
+    )
+
+    branch_name = models.CharField(
+        max_length=100,
+        blank=True,
+        default=""
+    )
+
     def __str__(self):
         return self.name
+
+
+# ----------------------------
+# Service Package
+# ----------------------------
 
 class ServicePackage(models.Model):
 
@@ -52,9 +86,7 @@ class ServicePackage(models.Model):
         related_name="packages"
     )
 
-    name = models.CharField(
-        max_length=200
-    )
+    name = models.CharField(max_length=200)
 
     price = models.DecimalField(
         max_digits=10,
@@ -82,8 +114,15 @@ class ServicePackage(models.Model):
     )
 
     def __str__(self):
-        return self.name 
+        return self.name
+
+
+# ----------------------------
+# Availability
+# ----------------------------
+
 class Availability(models.Model):
+
     agent = models.ForeignKey(
         ServiceAgent,
         on_delete=models.CASCADE
@@ -103,10 +142,16 @@ class Availability(models.Model):
         default=""
     )
 
+    def __str__(self):
+        return str(self.date)
 
-    
+
+# ----------------------------
+# Portfolio Images
+# ----------------------------
+
 class PortfolioImage(models.Model):
-    
+
     agent = models.ForeignKey(
         ServiceAgent,
         on_delete=models.CASCADE,
@@ -121,7 +166,12 @@ class PortfolioImage(models.Model):
 
     def __str__(self):
         return self.image_url
-    
+
+
+# ----------------------------
+# Reviews
+# ----------------------------
+
 class Review(models.Model):
 
     RATING_CHOICES = [
@@ -154,9 +204,14 @@ class Review(models.Model):
 
     def __str__(self):
         return f"{self.customer_name} - {self.rating}"
-    
+
+
+# ----------------------------
+# Notifications
+# ----------------------------
+
 class Notification(models.Model):
-    
+
     vendor = models.ForeignKey(
         ServiceAgent,
         on_delete=models.CASCADE,
