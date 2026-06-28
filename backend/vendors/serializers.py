@@ -1,5 +1,6 @@
 from rest_framework import serializers
 from .models import Review
+from .models import Notification
 
 from .models import (
     ServiceAgent,
@@ -37,4 +38,10 @@ class ReviewSerializer(serializers.ModelSerializer):
     
     class Meta:
         model = Review
+        fields = "__all__"
+
+class NotificationSerializer(serializers.ModelSerializer):
+    
+    class Meta:
+        model = Notification
         fields = "__all__"
