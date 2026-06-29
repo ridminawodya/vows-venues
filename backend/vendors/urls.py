@@ -3,27 +3,31 @@ from django.urls import path
 from .views import (
     VendorListView,
     VendorDetailView,
+
+    dashboard_summary,
+
     PackageListCreateView,
     PackageDetailView,
+
     AvailabilityListCreateView,
     AvailabilityDetailView,
-    PortfolioListCreateView,
-    PortfolioDetailView
-)
 
-from .views import (
+    PortfolioListCreateView,
+    PortfolioDetailView,
+
     ReviewListCreateView,
     ReviewDetailView,
-)
 
-from .views import (
     NotificationListCreateView,
     NotificationDetailView,
 )
 
 urlpatterns = [
 
+    # =========================
     # Vendors
+    # =========================
+
     path(
         "vendors/",
         VendorListView.as_view()
@@ -34,7 +38,17 @@ urlpatterns = [
         VendorDetailView.as_view()
     ),
 
+    # Dashboard Summary API
+    path(
+        "vendors/dashboard/<int:vendor_id>/",
+        dashboard_summary,
+        name="vendor-dashboard-summary"
+    ),
+
+    # =========================
     # Packages
+    # =========================
+
     path(
         "packages/",
         PackageListCreateView.as_view()
@@ -45,7 +59,10 @@ urlpatterns = [
         PackageDetailView.as_view()
     ),
 
+    # =========================
     # Availability
+    # =========================
+
     path(
         "availability/",
         AvailabilityListCreateView.as_view()
@@ -55,35 +72,49 @@ urlpatterns = [
         "availability/<int:pk>/",
         AvailabilityDetailView.as_view()
     ),
-    
+
+    # =========================
+    # Portfolio
+    # =========================
 
     path(
-       "portfolio/",
-       PortfolioListCreateView.as_view()
-    ),
-
-    path(
-       "portfolio/<int:pk>/",
-       PortfolioDetailView.as_view()
-    ),
-    path(
-    "reviews/",
-    ReviewListCreateView.as_view()
+        "portfolio/",
+        PortfolioListCreateView.as_view()
     ),
 
     path(
-    "reviews/<int:pk>/",
-    ReviewDetailView.as_view()
+        "portfolio/<int:pk>/",
+        PortfolioDetailView.as_view()
     ),
+
+    # =========================
+    # Reviews
+    # =========================
+
     path(
-    "notifications/",
-    NotificationListCreateView.as_view(),
-    name="notifications"
+        "reviews/",
+        ReviewListCreateView.as_view()
     ),
 
     path(
-    "notifications/<int:pk>/",
-    NotificationDetailView.as_view(),
-    name="notification-detail"
+        "reviews/<int:pk>/",
+        ReviewDetailView.as_view()
     ),
+
+    # =========================
+    # Notifications
+    # =========================
+
+    path(
+        "notifications/",
+        NotificationListCreateView.as_view(),
+        name="notifications"
+    ),
+
+    path(
+        "notifications/<int:pk>/",
+        NotificationDetailView.as_view(),
+        name="notification-detail"
+    ),
+
 ]
