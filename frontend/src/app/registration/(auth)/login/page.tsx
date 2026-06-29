@@ -68,7 +68,7 @@ export default function LoginPage() {
         localStorage.setItem('user_role', res.data.role)
         
         if (!res.data.profile_complete) {
-          router.push('/complete-profile')
+          router.push('/registration/complete-profile')
           return
         }
         

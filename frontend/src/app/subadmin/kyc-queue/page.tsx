@@ -73,7 +73,7 @@ export default function SubAdminPage() {
   const [expanded, setExpanded]   = useState<number|null>(null)
   const [userSearch, setUserSearch] = useState('')
   const [showProfile, setShowProfile] = useState(false)
-
+  
   /* ── USERS STATE ── */
   const [users, setUsers] = useState<ApiUser[]>([])
   const [loadingUsers, setLoadingUsers] = useState(true)
@@ -83,7 +83,7 @@ export default function SubAdminPage() {
   const fetchUsers = async () => {
     setLoadingUsers(true)
     try {
-      const res = await api.get('/api/auth/users/')
+      const res = await api.get('/auth/all-users/')
       setUsers(res.data)
     } catch (err) {
       console.error('Failed to fetch users', err)
@@ -96,7 +96,7 @@ export default function SubAdminPage() {
     const action = user.is_active ? 'suspend' : 'reactivate'
     setUserActionLoading(user.id)
     try {
-      await api.patch(`/api/auth/users/${user.id}/action/`, { action })
+      await api.patch(`/auth/users/${user.id}/action/`, { action })
       setUsers(prev => prev.map(u => u.id === user.id ? { ...u, is_active: !u.is_active } : u))
       if (viewUser?.id === user.id) setViewUser(prev => prev ? { ...prev, is_active: !prev.is_active } : prev)
     } catch (err) {
@@ -111,7 +111,7 @@ export default function SubAdminPage() {
     if (!confirm(`Ban ${user.email}? This will deactivate their account.`)) return
     setUserActionLoading(user.id)
     try {
-      await api.patch(`/api/auth/users/${user.id}/ban/`)
+      await api.patch(`/auth/users/${user.id}/ban/`)
       setUsers(prev => prev.map(u => u.id === user.id ? { ...u, is_active: false } : u))
       if (viewUser?.id === user.id) setViewUser(prev => prev ? { ...prev, is_active: false } : prev)
     } catch (err) {
@@ -124,7 +124,7 @@ export default function SubAdminPage() {
 
   const fetchReports = async () => {
     try {
-      const res = await api.get('/api/auth/reports/?status=all')
+      const res = await api.get('/auth/reports/?status=all')
       setReports(res.data)
     } catch (err) {
       console.error('Failed to fetch reports', err)
@@ -133,7 +133,7 @@ export default function SubAdminPage() {
 
   const fetchFraud = async () => {
     try {
-      const res = await api.get('/api/auth/fraud/')
+      const res = await api.get('/auth/fraud-flags/')
       setFraud(res.data)
     } catch (err) {
       console.error('Failed to fetch fraud flags', err)
@@ -143,57 +143,33 @@ export default function SubAdminPage() {
   const fetchMatches = async () => {
     setLoadingMatches(true)
     try {
-      const res = await api.get('/api/auth/matches/review-queue/')
+      const res = await api.get('/auth/matches/review-queue/')
       setMatches(res.data)
-    }catch (err) {
+    } catch (err) {
       console.error('Failed to fetch matches', err)
-    }finally {
+    } finally {
       setLoadingMatches(false)
     }
   }
 
-const handleMatchAction = async (matchId: number, action: 'approve' | 'reject') => {
-  setMatchActionLoading(matchId);
-  try {
-    // 1. Fixed the URL to match Django's route 
-    // 2. Sent 'action' in the body payload exactly as Django expects it
-    await api.patch(`/api/auth/matches/review-queue/${matchId}/`, { action });
-    
-    // Smoothly remove the processed item from the UI queue
-    setMatches(prev => prev.filter(m => m.id !== matchId));
-  } catch (err) {
-    console.error(err);
-    alert(`Failed to execute action on profile release verification request.`); // Fixed string backticks
-  } finally {
-    setMatchActionLoading(null);
-  }
-};
-
   const handleReviewMatch = async (matchId: number, action: 'approved' | 'rejected') => {
-  setMatchActionLoading(matchId);
-  
-  // Convert 'approved'/'rejected' cleanly to standard verbs for the backend ('approve'/'reject')
-  const backendVerb = action === 'approved' ? 'approve' : 'reject';
-  
-  try {
-    // Hits our registered clean URL route with the correct payload key structure
-    await api.patch(`/api/auth/matches/review-queue/${matchId}/`, { action: backendVerb });
-    
-    // Smoothly update the UI list state and fade the card out from view
-    setMatches(prev => prev.filter(m => m.id !== matchId));
-  } catch (err) {
-    console.error(err);
-    alert(`Failed to execute verification update on this match interaction.`);
-  } finally {
-    setMatchActionLoading(null);
+    setMatchActionLoading(matchId)
+    const backendVerb = action === 'approved' ? 'approve' : 'reject'
+    try {
+      await api.patch(`/auth/matches/review-queue/${matchId}/`, { action: backendVerb })
+      setMatches(prev => prev.filter(m => m.id !== matchId))
+    } catch (err) {
+      console.error(err)
+      alert(`Failed to execute verification update on this match interaction.`)
+    } finally {
+      setMatchActionLoading(null)
+    }
   }
-};
 
   useEffect(() => {
     const fetchQueue = async () => {
       try {
-        const res = await api.get('/api/auth/kyc/queue/')
-
+        const res = await api.get('/auth/kyc/queue/')
         const mapped = res.data.map((doc: any) => ({
           id: doc.id,
           name: doc.user_name,
@@ -215,7 +191,6 @@ const handleMatchAction = async (matchId: number, action: 'approve' | 'reject') 
           status: doc.status,
           color: '#C5A059',
         }))
-
         setKyc(mapped)
       } catch (err) {
         console.error('Failed to fetch KYC queue', err)
@@ -223,7 +198,6 @@ const handleMatchAction = async (matchId: number, action: 'approve' | 'reject') 
         setLoadingKyc(false)
       }
     }
-
     fetchQueue()
     fetchReports()
     fetchFraud()
@@ -232,17 +206,16 @@ const handleMatchAction = async (matchId: number, action: 'approve' | 'reject') 
   }, [])
 
   const suspendedCount = users.filter(u => !u.is_active).length
-
   const counts = {
     kyc:      kyc.filter(e=>e.status==='pending').length,
     reported: reports.filter(e=>e.status==='under_review' || e.status==='open').length,
     users:    suspendedCount,
     fraud:    fraud.filter(e=>e.risk_level==='high' || e.risk==='critical').length,
-    matches: matches.filter(e=>e.status==='pending').length,  
+    matches:  matches.filter(e=>e.status==='pending').length,  
   }
 
   const nav = [
-    { id:'kyc'      as Section, icon:'🪪', label:'KYC Queue',     badge:counts.kyc },
+    { id:'kyc'      as Section, icon:'🪪', label:'KYC Queue',    badge:counts.kyc },
     { id:'reported' as Section, icon:'🚩', label:'Reported Users', badge:counts.reported },
     { id:'users'    as Section, icon:'👥', label:'All Users',      badge:counts.users },
     { id:'fraud'    as Section, icon:'⚠️', label:'Fraud Monitor',  badge:counts.fraud },
@@ -250,34 +223,34 @@ const handleMatchAction = async (matchId: number, action: 'approve' | 'reject') 
   ]
 
   const visibleKyc = kyc.filter(e=>kycFilter==='all'||e.status===kycFilter)
-
   const visibleUsers = users.filter(u => {
     const fullName = `${u.first_name} ${u.last_name}`.toLowerCase()
     const q = userSearch.toLowerCase()
     return fullName.includes(q) || u.email.toLowerCase().includes(q)
   })
 
-  const kycCounts = { all:kyc.length, pending:kyc.filter(e=>e.status==='pending').length,
-    approved:kyc.filter(e=>e.status==='approved').length, rejected:kyc.filter(e=>e.status==='rejected').length }
+  const kycCounts = { 
+      all:kyc.length, 
+      pending:kyc.filter(e=>e.status==='pending').length,
+      approved:kyc.filter(e=>e.status==='approved').length, 
+      rejected:kyc.filter(e=>e.status==='rejected').length 
+  }
 
   return (
     <div style={{minHeight:'100vh',background:'linear-gradient(135deg,#0d0000 0%,#1a0000 50%,#0d0000 100%)',display:'flex',fontFamily:"'Jost',sans-serif"}}>
       <div className="pattern-overlay"/>
-
+      
       {/* ── SIDEBAR ── */}
       <aside style={{width:'220px',background:'rgba(0,0,0,0.6)',backdropFilter:'blur(20px)',
         borderRight:'1px solid rgba(197,160,89,0.12)',display:'flex',flexDirection:'column',
         padding:'24px 12px',gap:'4px',flexShrink:0,position:'relative',zIndex:10}}>
-
-        {/* Logo */}
         <div style={{padding:'0 8px 20px',marginBottom:'4px',borderBottom:'1px solid rgba(197,160,89,0.1)'}}>
           <div style={{fontFamily:"'Cormorant Garamond',serif",fontSize:'22px',fontWeight:300,
             background:'linear-gradient(135deg,#C5A059,#D9BC85)',WebkitBackgroundClip:'text',
             WebkitTextFillColor:'transparent',backgroundClip:'text'}}>V&amp;V</div>
           <div style={{fontSize:'9px',letterSpacing:'0.2em',color:'rgba(197,160,89,0.4)',textTransform:'uppercase',marginTop:'2px'}}>Sub Admin</div>
         </div>
-
-        {/* Nav */}
+        
         {nav.map(item=>(
           <button key={item.id} onClick={()=>setSection(item.id)}
             className="sidebar-item" style={{border:'none',background:'none',width:'100%',textAlign:'left',
@@ -294,14 +267,11 @@ const handleMatchAction = async (matchId: number, action: 'approve' | 'reject') 
           </button>
         ))}
 
-        {/* Profile at bottom */}
         <div style={{marginTop:'auto',paddingTop:'16px',borderTop:'1px solid rgba(197,160,89,0.1)'}}>
           <button onClick={()=>setShowProfile(!showProfile)}
             style={{width:'100%',background:'none',border:'none',cursor:'pointer',
               display:'flex',alignItems:'center',gap:'10px',padding:'8px',
-              borderRadius:'10px',transition:'background 0.2s'}}
-            onMouseEnter={e=>(e.currentTarget.style.background='rgba(197,160,89,0.06)')}
-            onMouseLeave={e=>(e.currentTarget.style.background='none')}>
+              borderRadius:'10px',transition:'background 0.2s'}}>
             <div style={{width:'36px',height:'36px',borderRadius:'50%',flexShrink:0,
               background:'linear-gradient(135deg,#660019,#A0002A)',
               display:'flex',alignItems:'center',justifyContent:'center',
@@ -318,8 +288,7 @@ const handleMatchAction = async (matchId: number, action: 'approve' | 'reject') 
               </div>
             </div>
           </button>
-
-          {/* Profile dropdown */}
+          
           {showProfile&&(
             <div style={{position:'absolute',bottom:'90px',left:'12px',right:'12px',
               background:'rgba(13,0,4,0.95)',backdropFilter:'blur(20px)',
@@ -369,8 +338,6 @@ const handleMatchAction = async (matchId: number, action: 'approve' | 'reject') 
 
       {/* ── MAIN ── */}
       <main style={{flex:1,display:'flex',flexDirection:'column',overflow:'hidden',position:'relative',zIndex:5}}>
-
-        {/* Header */}
         <header style={{padding:'18px 28px',borderBottom:'1px solid rgba(197,160,89,0.1)',
           background:'rgba(0,0,0,0.3)',backdropFilter:'blur(10px)',
           display:'flex',alignItems:'center',justifyContent:'space-between',flexShrink:0}}>
@@ -382,15 +349,17 @@ const handleMatchAction = async (matchId: number, action: 'approve' | 'reject') 
               {section==='reported'&&'Reported Users'}
               {section==='users'&&'All Users'}
               {section==='fraud'&&'Fraud Monitor'}
+              {section==='matches'&&'Match Review'}
             </h1>
             <p style={{fontSize:'12px',color:'rgba(197,160,89,0.35)',marginTop:'2px',fontWeight:300}}>
               {section==='kyc'&&'Review and verify identity documents'}
               {section==='reported'&&'Investigate flagged profiles and incidents'}
               {section==='users'&&'Manage all registered users and their roles'}
               {section==='fraud'&&'Monitor and action suspicious system activity'}
+              {section==='matches'&&'Manage profile payment verifications'}
             </p>
           </div>
-          {/* Right controls */}
+          
           {section==='users'&&(
             <div style={{position:'relative'}}>
               <input value={userSearch} onChange={e=>setUserSearch(e.target.value)}
@@ -406,10 +375,8 @@ const handleMatchAction = async (matchId: number, action: 'approve' | 'reject') 
         </header>
 
         <div style={{flex:1,overflow:'auto',padding:'20px 28px'}}>
-
           {/* ════ KYC SECTION ════ */}
           {section==='kyc'&&(<>
-            {/* Summary cards */}
             <div style={{display:'grid',gridTemplateColumns:'repeat(4,1fr)',gap:'12px',marginBottom:'20px'}}>
               {[['All',kycCounts.all,'rgba(197,160,89,0.7)'],['Pending',kycCounts.pending,'rgba(234,88,12,0.8)'],
                 ['Approved',kycCounts.approved,'rgba(34,197,94,0.7)'],['Rejected',kycCounts.rejected,'rgba(220,38,38,0.7)']].map(([l,v,c])=>(
@@ -420,8 +387,7 @@ const handleMatchAction = async (matchId: number, action: 'approve' | 'reject') 
                 </div>
               ))}
             </div>
-
-            {/* Filter tabs */}
+            
             <div style={{display:'flex',gap:'8px',marginBottom:'16px'}}>
               {(['all','pending','approved','rejected'] as const).map(f=>(
                 <button key={f} onClick={()=>setKycFilter(f)}
@@ -466,7 +432,7 @@ const handleMatchAction = async (matchId: number, action: 'approve' | 'reject') 
                     <span style={{color:'rgba(197,160,89,0.3)',fontSize:'12px',transition:'transform 0.2s',
                       display:'inline-block',transform:expanded===entry.id?'rotate(180deg)':'rotate(0)'}}>▼</span>
                   </div>
-
+                  
                   {expanded===entry.id&&(
                     <div style={{padding:'0 18px 16px',borderTop:'1px solid rgba(197,160,89,0.08)'}}>
                       <p style={{fontSize:'11px',color:'rgba(197,160,89,0.4)',marginBottom:'10px',marginTop:'12px',letterSpacing:'0.1em',textTransform:'uppercase'}}>Documents submitted</p>
@@ -484,7 +450,7 @@ const handleMatchAction = async (matchId: number, action: 'approve' | 'reject') 
                           <button onClick={async e=>{
                             e.stopPropagation()
                             try {
-                              await api.patch(`/api/auth/kyc/${entry.id}/review/`, { status: 'approved' })
+                              await api.patch(`/auth/kyc/${entry.id}/review/`, { status: 'approved' })
                               setKyc(prev=>prev.map(k=>k.id===entry.id?{...k,status:'approved' as Status}:k))
                               setExpanded(null)
                             } catch {
@@ -497,7 +463,7 @@ const handleMatchAction = async (matchId: number, action: 'approve' | 'reject') 
                           <button onClick={async e=>{
                             e.stopPropagation()
                             try {
-                              await api.patch(`/api/auth/kyc/${entry.id}/review/`, { status: 'rejected' })
+                              await api.patch(`/auth/kyc/${entry.id}/review/`, { status: 'rejected' })
                               setKyc(prev=>prev.map(k=>k.id===entry.id?{...k,status:'rejected' as Status}:k))
                               setExpanded(null)
                             } catch {
@@ -507,18 +473,6 @@ const handleMatchAction = async (matchId: number, action: 'approve' | 'reject') 
                             style={{flex:1,height:'38px',borderRadius:'9px',border:'1px solid rgba(220,38,38,0.4)',cursor:'pointer',
                               background:'rgba(220,38,38,0.08)',color:'#fca5a5',
                               fontSize:'13px',fontFamily:"'Jost',sans-serif"}}>✕ Reject</button>
-                          <button onClick={e=>e.stopPropagation()}
-                            style={{padding:'0 16px',height:'38px',borderRadius:'9px',border:'1px solid rgba(197,160,89,0.15)',
-                              background:'transparent',color:'rgba(197,160,89,0.5)',cursor:'pointer',
-                              fontSize:'12px',fontFamily:"'Jost',sans-serif"}}>👁 View</button>
-                        </div>
-                      )}
-                      {entry.status!=='pending'&&(
-                        <div style={{padding:'10px',textAlign:'center',borderRadius:'8px',fontSize:'12px',
-                          background:entry.status==='approved'?'rgba(34,197,94,0.06)':'rgba(220,38,38,0.06)',
-                          color:entry.status==='approved'?'rgba(34,197,94,0.7)':'rgba(220,38,38,0.7)',
-                          border:`1px solid ${entry.status==='approved'?'rgba(34,197,94,0.15)':'rgba(220,38,38,0.15)'}`}}>
-                          This application has been {entry.status}
                         </div>
                       )}
                     </div>
@@ -554,71 +508,6 @@ const handleMatchAction = async (matchId: number, action: 'approve' | 'reject') 
                       <p style={{fontSize:'13px',color:'rgba(197,160,89,0.55)',marginBottom:'6px',lineHeight:1.5}}>{r.reason}</p>
                       <p style={{fontSize:'11px',color:'rgba(197,160,89,0.3)'}}>Reported by <strong style={{color:'rgba(197,160,89,0.5)'}}>{r.reporter}</strong> · {r.time ?? r.created_at}</p>
                     </div>
-                    <div style={{display:'flex',gap:'6px',flexShrink:0}}>
-                      <button
-                        onClick={async () => {
-                          try {
-                            await api.patch(
-                              `/api/auth/reports/${r.id}/action/`,
-                              { status: 'actioned' }
-                            )
-
-                            setReports(prev =>
-                              prev.map(x =>
-                                x.id === r.id
-                                  ? { ...x, status: 'actioned' }
-                                  : x
-                              )
-                            )
-                          } catch {
-                            alert('Failed to action report')
-                          }
-                        }}
-                        style={{
-                          padding:'6px 12px',
-                          borderRadius:'8px',
-                          fontSize:'11px',
-                          cursor:'pointer',
-                          background:'rgba(220,38,38,0.1)',
-                          border:'1px solid rgba(220,38,38,0.3)',
-                          color:'#fca5a5'
-                        }}
-                      >
-                        Action
-                      </button>
-
-                      <button
-                        onClick={async () => {
-                          try {
-                            await api.patch(
-                              `/api/auth/reports/${r.id}/action/`,
-                              { status: 'dismissed' }
-                            )
-
-                            setReports(prev =>
-                              prev.map(x =>
-                                x.id === r.id
-                                  ? { ...x, status: 'dismissed' }
-                                  : x
-                              )
-                            )
-                          } catch {
-                            alert('Failed to dismiss report')
-                          }
-                        }}
-                        style={{
-                          padding:'6px 12px',
-                          borderRadius:'8px',
-                          fontSize:'11px',
-                          cursor:'pointer',
-                          background:'rgba(197,160,89,0.06)',
-                          border:'1px solid rgba(197,160,89,0.15)',
-                          color:'rgba(197,160,89,0.6)'
-                        }}
-                      >
-                        Dismiss
-                      </button>
-                    </div>
                   </div>
                 </div>
               ))}
@@ -627,38 +516,33 @@ const handleMatchAction = async (matchId: number, action: 'approve' | 'reject') 
           )}
 
           {/* ════ FRAUD MONITOR SECTION ════ */}
-{section === 'fraud' && (
-  fraud.length === 0 ? (
-    <div style={{ padding: '40px', textAlign: 'center', color: 'rgba(197,160,89,0.3)', fontSize: '13px' }}>
-      No fraud flags reported.
-    </div>
-  ) : (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-      {fraud.map(f => (
-        <div key={f.id} style={{ background: 'rgba(197,160,89,0.03)', border: '1px solid rgba(197,160,89,0.1)', borderRadius: '14px', padding: '18px 20px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '4px' }}>
-              <span style={{ fontSize: '14px', fontWeight: 500, color: '#fdf8f0' }}>{f.user}</span>
-              <span style={{ fontSize: '11px', color: 'rgba(197,160,89,0.5)' }}>({f.email})</span>
-              <span style={{ fontSize: '10px', fontWeight: 600, padding: '2px 8px', borderRadius: '99px', background: f.risk_level === 'critical' ? 'rgba(220,38,38,0.1)' : 'rgba(234,88,12,0.1)', color: f.risk_level === 'critical' ? '#fca5a5' : '#fed7aa' }}>
-                {f.risk_level?.toUpperCase()}
-              </span>
-            </div>
-            <p style={{ fontSize: '13px', color: 'rgba(197,160,89,0.6)', margin: '4px 0' }}>
-              <strong>{f.flag_type.replace('_', ' ')}:</strong> {f.detail}
-            </p>
-            <span style={{ fontSize: '11px', color: 'rgba(197,160,89,0.3)' }}>Logged: {new Date(f.created_at).toLocaleString()}</span>
-          </div>
-          {f.auto_actioned && (
-            <span style={{ fontSize: '11px', color: '#86efac', background: 'rgba(34,197,94,0.1)', padding: '4px 10px', borderRadius: '6px' }}>
-              Auto Actioned
-            </span>
+          {section === 'fraud' && (
+            fraud.length === 0 ? (
+              <div style={{ padding: '40px', textAlign: 'center', color: 'rgba(197,160,89,0.3)', fontSize: '13px' }}>
+                No fraud flags reported.
+              </div>
+            ) : (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                {fraud.map(f => (
+                  <div key={f.id} style={{ background: 'rgba(197,160,89,0.03)', border: '1px solid rgba(197,160,89,0.1)', borderRadius: '14px', padding: '18px 20px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <div>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '4px' }}>
+                        <span style={{ fontSize: '14px', fontWeight: 500, color: '#fdf8f0' }}>{f.user}</span>
+                        <span style={{ fontSize: '11px', color: 'rgba(197,160,89,0.5)' }}>({f.email})</span>
+                        <span style={{ fontSize: '10px', fontWeight: 600, padding: '2px 8px', borderRadius: '99px', background: f.risk_level === 'critical' ? 'rgba(220,38,38,0.1)' : 'rgba(234,88,12,0.1)', color: f.risk_level === 'critical' ? '#fca5a5' : '#fed7aa' }}>
+                          {f.risk_level?.toUpperCase()}
+                        </span>
+                      </div>
+                      <p style={{ fontSize: '13px', color: 'rgba(197,160,89,0.6)', margin: '4px 0' }}>
+                        <strong>{f.flag_type.replace('_', ' ')}:</strong> {f.detail}
+                      </p>
+                      <span style={{ fontSize: '11px', color: 'rgba(197,160,89,0.3)' }}>Logged: {new Date(f.created_at).toLocaleString()}</span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )
           )}
-        </div>
-      ))}
-    </div>
-  )
-)}
 
           {/* ════ USERS SECTION ════ */}
           {section==='users'&&(
@@ -717,17 +601,11 @@ const handleMatchAction = async (matchId: number, action: 'approve' | 'reject') 
                             background:'rgba(197,160,89,0.06)',border:'1px solid rgba(197,160,89,0.15)',color:'rgba(197,160,89,0.6)'}}>View</button>
                           <button disabled={busy} onClick={()=>handleSuspendReinstate(u)}
                             style={{padding:'4px 10px',borderRadius:'6px',fontSize:'10px',cursor:busy?'wait':'pointer',fontFamily:"'Jost',sans-serif",
-                              opacity:busy?0.5:1,
-                              background:u.is_active?'rgba(220,38,38,0.08)':'rgba(34,197,94,0.08)',
-                              border:`1px solid ${u.is_active?'rgba(220,38,38,0.25)':'rgba(34,197,94,0.25)'}`,
-                              color:u.is_active?'#fca5a5':'#86efac'}}>
+                            opacity:busy?0.5:1,
+                            background:u.is_active?'rgba(220,38,38,0.08)':'rgba(34,197,94,0.08)',
+                            border:`1px solid ${u.is_active?'rgba(220,38,38,0.25)':'rgba(34,197,94,0.25)'}`,
+                            color:u.is_active?'#fca5a5':'#86efac'}}>
                             {u.is_active ? 'Suspend' : 'Reinstate'}
-                          </button>
-                          <button disabled={busy || !u.is_active} onClick={()=>handleBan(u)}
-                            style={{padding:'4px 10px',borderRadius:'6px',fontSize:'10px',cursor:(busy||!u.is_active)?'not-allowed':'pointer',fontFamily:"'Jost',sans-serif",
-                              opacity:(busy||!u.is_active)?0.35:1,
-                              background:'rgba(220,38,38,0.15)',border:'1px solid rgba(220,38,38,0.4)',color:'#fca5a5'}}>
-                            Ban
                           </button>
                         </div>
                       </td>
@@ -738,16 +616,16 @@ const handleMatchAction = async (matchId: number, action: 'approve' | 'reject') 
             </div>
             )
           )}
-
+          
           {/* ════ MATCHES APPROVAL SECTION ════ */}
           {section === 'matches' && (
             loadingMatches ? (
               <div style={{ padding: '40px', textAlign: 'center', color: 'rgba(197,160,89,0.4)', fontSize: '13px' }}>
-                Loading profile payment verification entries...
+                Loading payment verification entries...
               </div>
             ) : matches.length === 0 ? (
               <div style={{ padding: '40px', textAlign: 'center', color: 'rgba(197,160,89,0.3)', fontSize: '13px' }}>
-                No match profiles pending subadmin verification.
+                No match profiles pending verification.
               </div>
             ) : (
               <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
@@ -756,64 +634,29 @@ const handleMatchAction = async (matchId: number, action: 'approve' | 'reject') 
                   return (
                     <div key={m.id} style={{ background: 'rgba(197,160,89,0.03)', border: '1px solid rgba(197,160,89,0.1)', borderRadius: '14px', padding: '18px 20px' }}>
                       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '12px' }}>
-                        
-                        {/* Profiles / Transaction Description */}
                         <div style={{ flex: 1, minWidth: '220px' }}>
                           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '4px', flexWrap: 'wrap' }}>
                             <span style={{ fontSize: '14px', fontWeight: 500, color: 'rgba(253,248,240,0.85)' }}>
-                              {m.seeker_name || 'User'} ➔ <span style={{ color: '#D9BC85' }}>{m.matched_partner_name || 'Matched Profile'}</span>
+                              {m.seeker_name || 'User'} ➔ {m.matched_partner_name || 'Matched Profile'}
                             </span>
                             <Pill label="Paid" color="rgba(34,197,94,0.8)" bg="rgba(34,197,94,0.08)" />
-                            <Pill label={m.status || 'pending'} color="rgba(197,160,89,0.7)" bg="rgba(197,160,89,0.06)" />
                           </div>
-                          <p style={{ fontSize: '12px', color: 'rgba(197,160,89,0.55)', margin: '4px 0 6px 0' }}>
-                            Transaction Reference: <strong style={{ color: 'rgba(197,160,89,0.7)' }}>{m.transaction_reference || 'N/A'}</strong>
-                          </p>
                           <div style={{ fontSize: '11px', color: 'rgba(197,160,89,0.3)' }}>
-                            Amount Paid: LKR {m.amount || '0.00'} · Requested {m.time ?? m.created_at ?? 'Recently'}
+                            Amount: LKR {m.amount || '0.00'} · Ref: {m.transaction_reference || 'N/A'}
                           </div>
                         </div>
-
-                        {/* Action Operations */}
                         <div style={{ display: 'flex', gap: '6px', flexShrink: 0 }}>
-                          <button
-                            disabled={isBusy}
-                            onClick={() => handleReviewMatch(m.id, 'approved')}
-                            style={{
-                              padding: '6px 14px',
-                              borderRadius: '8px',
-                              fontSize: '11px',
-                              cursor: isBusy ? 'wait' : 'pointer',
-                              background: 'rgba(34,197,94,0.12)',
-                              border: '1px solid rgba(34,197,94,0.3)',
-                              color: '#86efac',
-                              fontWeight: 500,
-                              fontFamily: "'Jost',sans-serif",
-                              opacity: isBusy ? 0.5 : 1
-                            }}
-                          >
-                            {isBusy ? '...' : '✓ Approve & Unlock'}
+                          <button disabled={isBusy} onClick={() => handleReviewMatch(m.id, 'approved')}
+                            style={{ padding: '6px 14px', borderRadius: '8px', fontSize: '11px', cursor: isBusy ? 'wait' : 'pointer',
+                              background: 'rgba(34,197,94,0.12)', border: '1px solid rgba(34,197,94,0.3)', color: '#86efac' }}>
+                            ✓ Approve
                           </button>
-
-                          <button
-                            disabled={isBusy}
-                            onClick={() => handleReviewMatch(m.id, 'rejected')}
-                            style={{
-                              padding: '6px 14px',
-                              borderRadius: '8px',
-                              fontSize: '11px',
-                              cursor: isBusy ? 'wait' : 'pointer',
-                              background: 'rgba(220,38,38,0.1)',
-                              border: '1px solid rgba(220,38,38,0.3)',
-                              color: '#fca5a5',
-                              fontFamily: "'Jost',sans-serif",
-                              opacity: isBusy ? 0.5 : 1
-                            }}
-                          >
+                          <button disabled={isBusy} onClick={() => handleReviewMatch(m.id, 'rejected')}
+                            style={{ padding: '6px 14px', borderRadius: '8px', fontSize: '11px', cursor: isBusy ? 'wait' : 'pointer',
+                              background: 'rgba(220,38,38,0.1)', border: '1px solid rgba(220,38,38,0.3)', color: '#fca5a5' }}>
                             ✕ Reject
                           </button>
                         </div>
-
                       </div>
                     </div>
                   );
@@ -821,7 +664,6 @@ const handleMatchAction = async (matchId: number, action: 'approve' | 'reject') 
               </div>
             )
           )}
-
         </div>
       </main> 
 
@@ -832,7 +674,6 @@ const handleMatchAction = async (matchId: number, action: 'approve' | 'reject') 
           <div onClick={e=>e.stopPropagation()} style={{width:'420px',maxWidth:'90vw',
             background:'rgba(13,0,4,0.97)',border:'1px solid rgba(197,160,89,0.2)',
             borderRadius:'16px',padding:'24px',boxShadow:'0 24px 70px rgba(0,0,0,0.85)'}}>
-
             <div style={{display:'flex',alignItems:'center',gap:'14px',marginBottom:'18px'}}>
               <div style={{width:'52px',height:'52px',borderRadius:'50%',flexShrink:0,
                 background:'linear-gradient(135deg,rgba(128,0,32,0.6),rgba(102,0,25,0.8))',
@@ -847,15 +688,12 @@ const handleMatchAction = async (matchId: number, action: 'approve' | 'reject') 
                 <div style={{fontSize:'12px',color:'rgba(197,160,89,0.45)'}}>{viewUser.email}</div>
               </div>
             </div>
-
             <div className="gold-rule" style={{marginBottom:'16px'}}/>
-
             <div style={{display:'flex',flexDirection:'column',gap:'10px',marginBottom:'18px'}}>
               {[
                 ['Role', viewUser.role],
                 ['Phone', viewUser.phone || '—'],
                 ['Joined', formatDate(viewUser.date_joined)],
-                ['Email verified', viewUser.is_verified ? 'Yes' : 'No'],
                 ['Account status', viewUser.is_active ? 'Active' : 'Suspended'],
               ].map(([label, val])=>(
                 <div key={label} style={{display:'flex',justifyContent:'space-between',fontSize:'13px'}}>
@@ -863,32 +701,6 @@ const handleMatchAction = async (matchId: number, action: 'approve' | 'reject') 
                   <span style={{color:'rgba(253,248,240,0.85)',fontWeight:500}}>{val}</span>
                 </div>
               ))}
-            </div>
-
-            <div style={{display:'flex',gap:'10px'}}>
-              <button
-                disabled={userActionLoading===viewUser.id}
-                onClick={()=>handleSuspendReinstate(viewUser)}
-                style={{flex:1,height:'38px',borderRadius:'9px',cursor:'pointer',fontSize:'13px',fontFamily:"'Jost',sans-serif",
-                  opacity:userActionLoading===viewUser.id?0.5:1,
-                  background:viewUser.is_active?'rgba(220,38,38,0.1)':'rgba(34,197,94,0.12)',
-                  border:`1px solid ${viewUser.is_active?'rgba(220,38,38,0.3)':'rgba(34,197,94,0.3)'}`,
-                  color:viewUser.is_active?'#fca5a5':'#86efac'}}>
-                {viewUser.is_active ? 'Suspend' : 'Reinstate'}
-              </button>
-              <button
-                disabled={userActionLoading===viewUser.id || !viewUser.is_active}
-                onClick={()=>handleBan(viewUser)}
-                style={{flex:1,height:'38px',borderRadius:'9px',cursor:'pointer',fontSize:'13px',fontFamily:"'Jost',sans-serif",
-                  opacity:(userActionLoading===viewUser.id || !viewUser.is_active)?0.35:1,
-                  background:'rgba(220,38,38,0.18)',border:'1px solid rgba(220,38,38,0.45)',color:'#fca5a5'}}>
-                Ban
-              </button>
-              <button onClick={()=>setViewUser(null)}
-                style={{flex:1,height:'38px',borderRadius:'9px',cursor:'pointer',fontSize:'13px',fontFamily:"'Jost',sans-serif",
-                  background:'rgba(197,160,89,0.06)',border:'1px solid rgba(197,160,89,0.15)',color:'rgba(197,160,89,0.6)'}}>
-                Close
-              </button>
             </div>
           </div>
         </div>

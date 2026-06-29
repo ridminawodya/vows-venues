@@ -1,7 +1,7 @@
 'use client'
 import { useState, useRef } from 'react'
 import { useRouter } from 'next/navigation'
-import AuthLayout from '@/components/ui/AuthLayout'
+import AuthLayout from '@/components/layout/AuthLayout'
 import api from '@/lib/api'
 
 interface DocFile { name:string; size:string; status:'uploading'|'done' }
@@ -65,7 +65,7 @@ export default function KYCUploadPage() {
     setLoading(true)
     try {
       // First upload — sends DOB
-      await api.post('/api/auth/kyc/upload/', {
+      await api.post('/auth/kyc/upload/', {
         doc_type:      docType,
         doc_url:       'https://placeholder-s3-url.com/' + frontFile.name,
         side:          'front',
@@ -73,13 +73,13 @@ export default function KYCUploadPage() {
       })
       // Back side if needed
       if (sel.sides === 2 && backFile) {
-        await api.post('/api/auth/kyc/upload/', {
+        await api.post('/auth/kyc/upload/', {
           doc_type: docType,
           doc_url:  'https://placeholder-s3-url.com/' + backFile.name,
           side:     'back',
         })
       }
-      router.push('/kyc/upload?submitted=true')
+      router.push('/registration/kyc/upload?submitted=true')
     } catch {
       alert('Upload failed. Please try again.')
     } finally {

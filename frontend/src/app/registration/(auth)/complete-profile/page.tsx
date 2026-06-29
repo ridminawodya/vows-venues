@@ -1,7 +1,7 @@
 'use client'
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
-import AuthLayout from '@/components/ui/AuthLayout'
+import AuthLayout from '@/components/layout/AuthLayout'
 import api from '@/lib/api'
 
 export default function CompleteProfilePage() {
@@ -24,12 +24,12 @@ export default function CompleteProfilePage() {
     setLoading(true)
     setError('')
     try {
-      await api.patch('/api/auth/complete-profile/', {
+      await api.patch('/auth/complete-profile/', {
         role:  form.role,
         phone: form.phone,
       })
       localStorage.setItem('user_role', form.role)
-      router.push('/kyc/upload')
+      router.push('/registration/kyc/upload')
     } catch {
       setError('Failed to save profile. Please try again.')
     } finally {
