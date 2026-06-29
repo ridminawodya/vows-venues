@@ -1,0 +1,102 @@
+@import 'tailwindcss/base';
+@import 'tailwindcss/components';
+@import 'tailwindcss/utilities';
+@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Inter:wght@400;500&display=swap');
+
+:root {
+  /* Palette */
+  --ivory:        #F7F4EF;
+  --ivory-2:      #EDE9E1;
+  --ivory-3:      #E0DBCF;
+  --burgundy:     #8B1A2F;
+  --burgundy-dk:  #6B1224;
+  --burgundy-lt:  #FAECEE;
+  --burgundy-mid: #C4607A;
+  --gold:         #B8860B;
+  --gold-lt:      #FBF4E0;
+  --gold-mid:     #E2B94A;
+  --ink:          #1C1612;
+  --ink-2:        #4A3F36;
+  --ink-3:        #7A6E66;
+  --ink-4:        #A89F98;
+  --success:      #2D6A4F;
+  --success-lt:   #D8F0E7;
+  --warning:      #92400E;
+  --warning-lt:   #FEF3C7;
+  --danger:       #991B1B;
+  --danger-lt:    #FEE2E2;
+  --white:        #FFFFFF;
+
+  /* Typography */
+  --font-display: 'Cormorant Garamond', Georgia, serif;
+  --font-body:    'Inter', system-ui, sans-serif;
+
+  /* Spacing */
+  --r-sm: 6px;
+  --r-md: 10px;
+  --r-lg: 16px;
+  --r-xl: 20px;
+
+  /* Transitions */
+  --t-fast: 120ms ease;
+  --t-base: 200ms ease;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html { font-size: 16px; }
+
+body {
+  background: var(--ivory);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 14px;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+  min-height: 100vh;
+}
+
+h1, h2, h3, h4 {
+  font-family: var(--font-display);
+  font-weight: 500;
+  line-height: 1.25;
+  color: var(--ink);
+}
+
+h1 { font-size: 2rem; }
+h2 { font-size: 1.5rem; }
+h3 { font-size: 1.2rem; }
+
+p { color: var(--ink-2); line-height: 1.65; }
+
+a { color: var(--burgundy); text-decoration: none; }
+a:hover { text-decoration: underline; }
+
+button {
+  font-family: var(--font-body);
+  cursor: pointer;
+  border: none;
+  outline: none;
+  transition: all var(--t-fast);
+}
+
+input, select, textarea {
+  font-family: var(--font-body);
+  font-size: 14px;
+  color: var(--ink);
+  outline: none;
+  transition: border-color var(--t-fast);
+}
+
+input:focus, select:focus, textarea:focus {
+  border-color: var(--burgundy) !important;
+  box-shadow: 0 0 0 2px rgba(139,26,47,0.12);
+}
+
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: var(--ivory-2); }
+::-webkit-scrollbar-thumb { background: var(--ivory-3); border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: var(--ink-4); }
+
+/* ── Utility classes ── */
+.sr-only { position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);border:0 }
