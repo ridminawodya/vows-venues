@@ -139,7 +139,7 @@ function VerifyOTPContent() {
 
         <p className="text-center text-xs mt-4" style={{color:'rgba(197,160,89,0.3)'}}>
           Wrong email?{' '}
-          <a href="/register" className="hover:underline" style={{color:'rgba(197,160,89,0.6)'}}>Go back</a>
+          <a href="/registration/register" className="hover:underline" style={{color:'rgba(197,160,89,0.6)'}}>Go back</a>
         </p>
       </form>
     </AuthLayout>

@@ -178,7 +178,7 @@ export default function Hero() {
           </p>
           <div className="flex flex-wrap gap-4 justify-center lg:justify-start">
             <Link
-              href="/register"
+              href="/registration/register"
               className="px-8 py-4 bg-[#C5A059] text-[#1a0008] text-xs font-semibold tracking-widest uppercase rounded-sm hover:bg-[#dfc07a] hover:scale-[1.02] active:scale-[0.98] transition-all duration-300 shadow-[0_4px_30px_rgba(197,160,89,0.25)]"
             >
               Begin Your Heritage
