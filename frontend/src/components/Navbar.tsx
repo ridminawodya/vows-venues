@@ -80,7 +80,7 @@ export default function Navbar() {
             </a>
           ))}
           <Link
-            href="/login"
+            href="/registration/login"
             onClick={() => setMenuOpen(false)}
             className="px-8 py-2.5 border border-[#C5A059] text-[#C5A059] text-xs tracking-[0.2em] uppercase rounded-sm"
           >

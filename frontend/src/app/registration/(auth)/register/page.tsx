@@ -3,7 +3,7 @@ import { useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useGoogleLogin } from '@react-oauth/google'
-import AuthLayout from '@/components/ui/AuthLayout'
+import AuthLayout from '@/components/layout/AuthLayout'
 import api from '@/lib/api'
 
 export default function RegisterPage() {
@@ -30,14 +30,14 @@ export default function RegisterPage() {
           headers: { Authorization: `Bearer ${tokenResponse.access_token}` },
         }).then(r => r.json())
 
-        const res = await api.post('/api/auth/google/', { userinfo: userInfo })
+        const res = await api.post('/auth/google/', { userinfo: userInfo })
         localStorage.setItem('access_token', res.data.access)
         localStorage.setItem('refresh_token', res.data.refresh)
 
         if (!res.data.profile_complete) {
-          router.push('/complete-profile')
+          router.push('/registration/complete-profile')
         } else {
-          router.push('/kyc/upload')
+          router.push('/registration/kyc/upload')
         }
       } catch {
         setError('Google sign-up failed. Please try again.')
@@ -56,7 +56,7 @@ export default function RegisterPage() {
     setLoading(true)
     setError('')
     try {
-      const res = await api.post('/api/auth/register/', {
+      const res = await api.post('/auth/register/', {
         first_name: form.firstName,
         last_name:  form.lastName,
         email:      form.email,
@@ -67,7 +67,7 @@ export default function RegisterPage() {
       })
       localStorage.setItem('access_token', res.data.access)
       localStorage.setItem('refresh_token', res.data.refresh)
-      router.push('/kyc/upload')
+      router.push('/registration/kyc/upload')
     } catch (err: any) {
       const data = err?.response?.data
       if (data) {
@@ -137,7 +137,7 @@ export default function RegisterPage() {
 
           <p className="text-center text-xs" style={{color:'rgba(197,160,89,0.35)'}}>
             Already have an account?{' '}
-            <Link href="/login" className="hover:underline transition-all" style={{color:'rgba(197,160,89,0.7)'}}>Sign in</Link>
+            <Link href="/registration/login" className="hover:underline transition-all" style={{color:'rgba(197,160,89,0.7)'}}>Sign in</Link>
           </p>
         </div>
       )}
@@ -236,7 +236,7 @@ export default function RegisterPage() {
             </button>
             <p className="text-center text-xs" style={{color:'rgba(197,160,89,0.35)'}}>
               Already have an account?{' '}
-              <Link href="/login" className="hover:underline transition-all" style={{color:'rgba(197,160,89,0.7)'}}>Sign in</Link>
+              <Link href="/registration/login" className="hover:underline transition-all" style={{color:'rgba(197,160,89,0.7)'}}>Sign in</Link>
             </p>
           </div>
         </form>

@@ -17,7 +17,7 @@ urlpatterns = [
     path('kyc/<int:pk>/review/',   views.kyc_review),
 
     # Users
-    path('users/',                 views.all_users),
+    path('all-users/',                 views.all_users),
     path('users/<int:pk>/action/', views.user_action),
     path('users/<int:pk>/ban/',    views.ban_user),
     path('subadmin/stats/',        views.subadmin_stats),
@@ -28,7 +28,7 @@ urlpatterns = [
     path('reports/<int:pk>/action/', views.action_report),
 
     # Fraud
-    path('fraud/',                 views.get_fraud_flags),
+    path('fraud-flags/',                 views.get_fraud_flags),
 
     # Audit
     path('audit/',                 views.get_audit_log),

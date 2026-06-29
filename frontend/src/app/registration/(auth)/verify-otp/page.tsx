@@ -1,7 +1,7 @@
 'use client'
 import { useState, useRef, useEffect } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
-import AuthLayout from '@/components/ui/AuthLayout'
+import AuthLayout from '@/components/layout/AuthLayout'
 import api from '@/lib/api'
 import { Suspense } from 'react'
 
@@ -44,11 +44,11 @@ function VerifyOTPContent() {
     if(code.length<6){setError('Please enter the complete 6-digit code');return}
     setLoading(true);setError('')
     try {
-      const res = await api.post('/api/auth/verify-otp/', { email, otp: code })
+      const res = await api.post('/auth/verify-otp/', { email, otp: code })
       localStorage.setItem('access_token', res.data.access)
       localStorage.setItem('refresh_token', res.data.refresh)
       setSuccess(true)
-      setTimeout(()=>router.push('/kyc/upload'),1000)
+      setTimeout(()=>router.push('/registration/kyc/upload'),1000)
     } catch (err: any) {
       setError(err?.response?.data?.error || 'Invalid or expired code.')
     } finally{setLoading(false)}
@@ -123,7 +123,7 @@ function VerifyOTPContent() {
           <button type="button" disabled={seconds>0}
             onClick={async()=>{
               try {
-                await api.post('/api/auth/resend-otp/', { email })
+                await api.post('/auth/resend-otp/', { email })
                 setSeconds(300)
                 setOtp(['','','','','',''])
                 refs.current[0]?.focus()

@@ -18,6 +18,11 @@ from google.oauth2 import id_token
 from google.auth.transport import requests as google_requests
 from .models import User, OTPToken, KYCDocument, Report, FraudFlag, AuditLog
 from .serializers import RegisterSerializer, KYCDocumentSerializer, KYCQueueSerializer
+# backend/accounts/views.py
+
+from rest_framework.decorators import api_view, permission_classes, authentication_classes
+from rest_framework.permissions import AllowAny
+# ... your other imports
 
 GOOGLE_CLIENT_ID = os.getenv('GOOGLE_CLIENT_ID')
 
@@ -134,6 +139,7 @@ def complete_profile(request):
 # Max 5 attempts per 15 minutes per IP
 @api_view(['POST'])
 @permission_classes([AllowAny])
+@authentication_classes([])
 def login(request):
     from django_ratelimit.core import is_ratelimited
     limited = is_ratelimited(

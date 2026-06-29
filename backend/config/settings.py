@@ -32,13 +32,13 @@ INSTALLED_APPS = [
     'django_filters',
 
     # Unified Project Functional Apps
-    'users',
+    'accounts',
     'vendors',
-    #'venues',
-    #'bookings',
-   # 'payments',
-   # 'analytics',
-    #'reports',
+    'venues',
+    'bookings',
+   'payments',
+   'analytics',
+    'reports',
     'wedding',
 ]
 
@@ -142,4 +142,4 @@ CORS_ALLOWED_ORIGINS = [
 ]
 
 # Tell Django to use the custom user model rather than the built-in default
-AUTH_USER_MODEL = 'users.User'
+AUTH_USER_MODEL = 'accounts.User'

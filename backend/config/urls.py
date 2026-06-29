@@ -29,7 +29,7 @@ urlpatterns = [
     path('admin/', admin.site.urls),
 
     # App-Specific Routers (Active apps with built-in urls.py)
-    path('api/', include('users.urls')), 
+    path('api/auth/', include('accounts.urls')),
     path('api/', include('vendors.urls')),
     path('api/', include('wedding.urls')),
 
