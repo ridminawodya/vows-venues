@@ -192,7 +192,7 @@ export default function LoginPage() {
 
         <p className="anim-fade-up-4" style={{ textAlign: 'center', fontSize: '12px', color: 'rgba(197,160,89,0.3)', marginTop: '20px' }}>
           No account?{' '}
-          <Link href="/register" style={{ color: 'rgba(197,160,89,0.65)', textDecoration: 'none' }}>
+          <Link href="/registration/register" style={{ color: 'rgba(197,160,89,0.65)', textDecoration: 'none' }}>
             Register now
           </Link>
         </p>
