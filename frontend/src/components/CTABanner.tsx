@@ -33,13 +33,13 @@ export default function CTABanner() {
 
         <div className="flex flex-wrap gap-4 justify-center items-center">
           <Link
-            href="/register"
+            href="registration/register"
             className="px-10 py-4 bg-[#C5A059] text-[#1a0008] text-xs font-semibold tracking-widest uppercase rounded-sm hover:bg-[#dfc07a] hover:scale-[1.03] transition-all duration-300 shadow-[0_6px_30px_rgba(197,160,89,0.35)]"
           >
             Create Free Account
           </Link>
           <Link
-            href="/login"
+            href="registration/login"
             className="px-10 py-4 border text-[#fdf8f0] text-xs font-medium tracking-widest uppercase rounded-sm transition-all duration-300 border-[#fdf8f0]/30 hover:border-white hover:bg-white/5"
           >
             Sign In
