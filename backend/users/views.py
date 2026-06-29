@@ -15,6 +15,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework_simplejwt.tokens import RefreshToken
 from rest_framework_simplejwt.exceptions import TokenError
+from users.models import User # Or import inside the methods/classes directly if needed
 
 from .models import User, UserProfile, FamilyDetails, ReligiousDetails, LifestyleDetails, PartnerPreferences, UserPhoto, Interaction
 from .serializers import (
