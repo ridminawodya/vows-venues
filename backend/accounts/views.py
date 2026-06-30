@@ -10,7 +10,7 @@ from django.db import connection
 from django.views.decorators.cache import never_cache
 from django_ratelimit.decorators import ratelimit
 from rest_framework import status
-from rest_framework.decorators import api_view, permission_classes
+from rest_framework.decorators import api_view, permission_classes, authentication_classes
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework_simplejwt.tokens import RefreshToken
@@ -18,11 +18,6 @@ from google.oauth2 import id_token
 from google.auth.transport import requests as google_requests
 from .models import User, OTPToken, KYCDocument, Report, FraudFlag, AuditLog
 from .serializers import RegisterSerializer, KYCDocumentSerializer, KYCQueueSerializer
-# backend/accounts/views.py
-
-from rest_framework.decorators import api_view, permission_classes, authentication_classes
-from rest_framework.permissions import AllowAny
-# ... your other imports
 
 GOOGLE_CLIENT_ID = os.getenv('GOOGLE_CLIENT_ID')
 
@@ -39,6 +34,11 @@ def issue_tokens(user):
     }
 
 
+def rate_limited_response():
+    return Response(
+        {'error': 'Too many requests. Please try again later.'},
+        status=429
+    )
 
 
 # ── 1. REGISTER ──
@@ -135,9 +135,19 @@ def complete_profile(request):
 @permission_classes([AllowAny])
 @authentication_classes([])
 def login(request):
-
     email = request.data.get('email')
     password = request.data.get('password')
+
+    # Check if user registered via Google and has no usable password
+    try:
+        existing_user = User.objects.get(email=email)
+        if existing_user.auth_provider == 'google' and not existing_user.has_usable_password():
+            return Response(
+                {'error': 'This account uses Google sign-in. Please use the "Continue with Google" button.'},
+                status=401
+            )
+    except User.DoesNotExist:
+        pass
 
     user = authenticate(request, username=email, password=password)
 
@@ -167,14 +177,17 @@ def forgot_password(request):
         )
 
     email = request.data.get('email')
+    print(f"DEBUG: forgot_password called for email={email!r}")
     try:
         user = User.objects.get(email=email)
+        print(f"DEBUG: user found: {user.email}")
         token = str(random.randint(100000, 999999))
         OTPToken.objects.create(
             user=user,
             token=token,
             expires_at=timezone.now() + timedelta(minutes=5),
         )
+        print(f"DEBUG: OTP created: {token}, attempting send_mail...")
         send_mail(
             subject='Your Vows & Venues password reset code',
             message=f'Your reset code is: {token}\n\nThis code expires in 5 minutes.',
@@ -182,11 +195,13 @@ def forgot_password(request):
             recipient_list=[user.email],
             fail_silently=False,
         )
+        print("DEBUG: send_mail returned successfully")
     except User.DoesNotExist:
-        pass
+        print(f"DEBUG: User.DoesNotExist for email={email!r}")
+    except Exception as e:
+        print(f"DEBUG: send_mail FAILED with exception: {e!r}")
 
     return Response({'message': 'If this email is registered, a reset code has been sent.'})
-
 
 # ── 6. RESET PASSWORD ──
 @api_view(['POST'])

@@ -1,6 +1,9 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import SendProposalForm from "../SendProposalForm";
+import ProposalCard from "../ProposalCard";
+import apiInstance from "@/lib/api";
 import {
   Users,
   Heart,
@@ -22,9 +25,7 @@ import {
   Eye,
   BarChart3,
 } from "lucide-react";
-import SendProposalForm from "./SendProposalForm";
-import ProposalCard from "./ProposalCard";
-import apiInstance from "@/services/api";
+
 
 // ─── Types ──────────────────────────────────────────────────────────────────
 

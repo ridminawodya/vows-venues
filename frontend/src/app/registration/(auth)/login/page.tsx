@@ -11,10 +11,10 @@ import { useAuthStore } from '@/lib/auth'
 const dashboardMap: Record<string, string> = {
   admin: '/bookings_admin/dashboard',
   subadmin: '/subadmin/kyc-queue',
-  seeker: '/seeker/dashboard',
-  couple: '/couple/dashboard',
+  seeker: '/proposal_consent/marriage_seeker',
+  couple: '/proposal_consent/wedding_seeker',
   agent: '/marketplace',
-  family: '/family/dashboard',
+  family: '/proposal_consent/family_member',
 }
 
 export default function LoginPage() {
@@ -115,7 +115,7 @@ export default function LoginPage() {
         <div className="anim-fade-up-2" style={{ marginBottom: '8px' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
             <label className="field-label" style={{ marginBottom: 0 }}>Password</label>
-            <Link href="/forgot-password" style={{ fontSize: '11px', color: 'rgba(197,160,89,0.5)', textDecoration: 'none' }}>
+            <Link href="/registration/forgot-password" style={{ fontSize: '11px', color: 'rgba(197,160,89,0.5)', textDecoration: 'none' }}>
               Forgot?
             </Link>
           </div>
