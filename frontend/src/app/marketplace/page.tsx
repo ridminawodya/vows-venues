@@ -1,6 +1,8 @@
-import Navbar from "./Navbar2";
-import Hero from "./Hero2";
-import CategoryCard from "./CategoryCard";
+"use client";
+
+import Link from "next/link";
+import Navbar from "@/components/Navbar";
+import Hero from "@/components/Hero";
 import { categories } from "./categories";
 
 export default function Home() {
@@ -66,25 +68,115 @@ export default function Home() {
 
           </div>
 
-          {/* Categories Grid */}
+          {/* Categories Card */}
 
-          <div
-            className="
-            mt-16
-            grid
-            grid-cols-1
-            sm:grid-cols-2
-            md:grid-cols-3
-            lg:grid-cols-4
-            gap-8
-            "
-          >
-            {categories.map((category) => (
-              <CategoryCard
-                key={category.id}
-                category={category}
-              />
-            ))}
+          <div className="mt-16 flex justify-center">
+            <div
+              className="
+              w-full
+              max-w-3xl
+              bg-white
+              rounded-[30px]
+              shadow-2xl
+              border
+              border-[#F3E7D3]
+              p-10
+              hover:shadow-3xl
+              transition-all
+              duration-300
+              "
+            >
+              {/* Header */}
+
+              <div className="text-center">
+
+                <div
+                  className="
+                  w-24
+                  h-24
+                  mx-auto
+                  rounded-full
+                  bg-gradient-to-br
+                  from-[#C5A059]
+                  to-[#E6C98A]
+                  flex
+                  items-center
+                  justify-center
+                  text-5xl
+                  "
+                >
+                  💒
+                </div>
+
+                <h3 className="text-3xl font-bold text-[#800020] mt-6">
+                  Wedding Service Categories
+                </h3>
+
+                <p className="text-gray-600 mt-3">
+                  Explore all available wedding services in one place.
+                </p>
+
+              </div>
+
+              {/* Categories */}
+
+              <div className="grid grid-cols-2 md:grid-cols-3 gap-5 mt-10">
+
+                {categories.map((category) => (
+
+                  <div
+                    key={category.id}
+                    className="
+                    flex
+                    items-center
+                    gap-3
+                    bg-[#FFF9F5]
+                    rounded-2xl
+                    px-5
+                    py-4
+                    hover:bg-[#F8ECE8]
+                    transition
+                    "
+                  >
+                    <span className="text-3xl">
+                      {category.icon}
+                    </span>
+
+                    <span className="font-semibold text-[#800020]">
+                      {category.name}
+                    </span>
+
+                  </div>
+
+                ))}
+
+              </div>
+
+              {/* Button */}
+
+              <div className="flex justify-center mt-10">
+
+                <Link
+                  href="/vendor-dashboard"
+                  className="
+                  bg-[#800020]
+                  hover:bg-[#5E0017]
+                  text-white
+                  px-10
+                  py-3
+                  rounded-full
+                  font-semibold
+                  transition
+                  inline-block
+                  text-center
+                  "
+                >
+                  Explore All Services →
+                </Link>
+
+              </div>
+
+            </div>
           </div>
 
         </div>

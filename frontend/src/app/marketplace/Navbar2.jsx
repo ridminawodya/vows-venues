@@ -8,10 +8,6 @@ return(
 Vows&Venues
 </h1>
 
-<button className="bg-[#800020] text-white px-5 py-2 rounded-full">
-Login
-</button>
-
 </div>
 
 </nav>
