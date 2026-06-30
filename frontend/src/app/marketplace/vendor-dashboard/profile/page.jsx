@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import VendorSidebar from "@/components/VendorSidebar";
+import VendorSidebar from "../../VendorSidebar";
 
 export default function VendorProfile() {
   const vendorId = 1;

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import VendorSidebar from "@/components/VendorSidebar";
+import VendorSidebar from "../../VendorSidebar";
 
 export default function NotificationsPage() {
   const [notifications, setNotifications] = useState([]);
@@ -26,7 +26,7 @@ export default function NotificationsPage() {
 
       console.log("Notifications:", data);
 
-      setNotifications(data);
+      setNotifications(data.results??data);
     } catch (error) {
       console.error(error);
     } finally {

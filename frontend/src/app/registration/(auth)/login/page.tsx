@@ -9,11 +9,11 @@ import { useAuthStore } from '@/lib/auth'
 
 // Ensure these keys match your exact backend role strings (case-sensitive)
 const dashboardMap: Record<string, string> = {
-  admin: '/admin/dashboard',
+  admin: '/bookings_admin/dashboard',
   subadmin: '/subadmin/kyc-queue',
   seeker: '/seeker/dashboard',
   couple: '/couple/dashboard',
-  agent: '/agent/dashboard',
+  agent: '/marketplace',
   family: '/family/dashboard',
 }
 

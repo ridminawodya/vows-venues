@@ -2,7 +2,7 @@ import Link from "next/link";
 
 export default function CategoryCard({ category }) {
   return (
-    <Link href="/vendor-dashboard">
+    <Link href="/marketplace/vendor-dashboard">
       <div
         className="
         bg-white/90

@@ -192,7 +192,8 @@ function Sidebar({
   user: ReturnType<typeof useAuthStore>['user'];
   onLogout: () => void;
   onClose?: () => void;
-}) {
+}) 
+{
   const displayName =
     user?.profile?.first_name
       ? `${user.profile.first_name} ${user.profile.last_name || ''}`.trim()

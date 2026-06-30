@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import VendorSidebar from "@/components/VendorSidebar";
+import VendorSidebar from "../../VendorSidebar";
 
 export default function PackagesPage() {
 
@@ -27,7 +27,7 @@ export default function PackagesPage() {
 
       const data = await response.json();
 
-      setPackages(data);
+      setPackages(data.results??data);
 
     } catch (error) {
       console.error(error);
