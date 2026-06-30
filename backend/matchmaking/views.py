@@ -1,5 +1,6 @@
 from rest_framework import viewsets, status
 from rest_framework.decorators import action
+from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from .models import SeekerProfile, MatchResult, HardConstraints, SoftConstraints, HoroscopeDetails
 from .serializers import SeekerProfileSerializer, MatchSuggestionSerializer
@@ -12,6 +13,38 @@ from .matching import (
 class SeekerProfileViewSet(viewsets.ModelViewSet):
     queryset = SeekerProfile.objects.all().order_by('-created_at')
     serializer_class = SeekerProfileSerializer
+    permission_classes = [IsAuthenticated]
+
+    @action(detail=False, methods=['get', 'patch'], url_path='me')
+    def me(self, request):
+        """
+        GET: returns the logged-in user's own SeekerProfile.
+             404s if none exists yet (frontend should show the create form).
+        PATCH: updates the logged-in user's own SeekerProfile.
+               If none exists yet, creates one instead (first-time setup).
+        """
+        seeker = SeekerProfile.objects.filter(user=request.user).first()
+
+        if request.method == 'GET':
+            if not seeker:
+                return Response({'error': 'No seeker profile found for this user'}, status=status.HTTP_404_NOT_FOUND)
+            serializer = self.get_serializer(seeker)
+            return Response(serializer.data)
+
+        # PATCH: update existing profile, or create a new one on first save
+        if seeker:
+            serializer = self.get_serializer(seeker, data=request.data, partial=True)
+        else:
+            serializer = self.get_serializer(data=request.data)
+
+        serializer.is_valid(raise_exception=True)
+
+        if seeker:
+            serializer.save()
+        else:
+            serializer.save(user=request.user)
+
+        return Response(serializer.data, status=status.HTTP_200_OK if seeker else status.HTTP_201_CREATED)
 
     @action(detail=True, methods=['get'])
     def suggestions(self, request, pk=None):
@@ -84,10 +117,9 @@ class SeekerProfileViewSet(viewsets.ModelViewSet):
 
         try:
             match_obj = MatchResult.objects.get(id=match_id)
-            # Verify seeker is indeed part of this match
             if match_obj.seeker_a != seeker and match_obj.seeker_b != seeker:
                 return Response({'error': 'Unauthorized to update this match'}, status=status.HTTP_403_FORBIDDEN)
-                
+
             match_obj.status = new_status
             match_obj.save()
             return Response({'success': True, 'status': match_obj.status})

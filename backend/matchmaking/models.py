@@ -2,14 +2,12 @@ import uuid
 import random
 import string
 from django.db import models
+from django.conf import settings
 
 def generate_seeker_code():
-    # Helper to generate a unique random seeker code e.g. SEEKER-A9F8D3
     length = 6
     while True:
         code = 'SEEKER-' + ''.join(random.choices(string.ascii_uppercase + string.digits, k=length))
-        # We can't query SeekerProfile directly if the model isn't finished loading in all contexts,
-        # but inside save() or as a callable default, this is safe.
         if not SeekerProfile.objects.filter(seeker_code=code).exists():
             return code
 
@@ -21,6 +19,7 @@ class SeekerProfile(models.Model):
     ]
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='seeker_profile', null=True, blank=True)
     seeker_code = models.CharField(max_length=20, unique=True, blank=True)
     gender = models.CharField(max_length=10, choices=GENDER_CHOICES)
     date_of_birth = models.DateField()
@@ -68,22 +67,22 @@ class HardConstraints(models.Model):
 class SoftConstraints(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     seeker = models.OneToOneField(SeekerProfile, on_delete=models.CASCADE, related_name='soft_constraints')
-    
+
     preferred_religions = models.JSONField(default=list, blank=True)
     religion_weight = models.PositiveIntegerField(default=3, help_text="Weight from 1 (low) to 5 (high)")
-    
+
     preferred_castes = models.JSONField(default=list, blank=True)
     caste_weight = models.PositiveIntegerField(default=3, help_text="Weight from 1 to 5")
-    
+
     preferred_locations = models.JSONField(default=list, blank=True)
     location_weight = models.PositiveIntegerField(default=3, help_text="Weight from 1 to 5")
-    
+
     preferred_educations = models.JSONField(default=list, blank=True)
     education_weight = models.PositiveIntegerField(default=3, help_text="Weight from 1 to 5")
-    
+
     preferred_professions = models.JSONField(default=list, blank=True)
     profession_weight = models.PositiveIntegerField(default=3, help_text="Weight from 1 to 5")
-    
+
     preferred_min_height = models.PositiveIntegerField(null=True, blank=True)
     preferred_max_height = models.PositiveIntegerField(null=True, blank=True)
     height_weight = models.PositiveIntegerField(default=3, help_text="Weight from 1 to 5")
@@ -99,7 +98,7 @@ class HoroscopeDetails(models.Model):
     nakshatra = models.CharField(max_length=50, blank=True)
     lagnam = models.CharField(max_length=50, blank=True)
     kuja_dosha = models.CharField(
-        max_length=10, 
+        max_length=10,
         choices=[('Yes', 'Yes'), ('No', 'No'), ('Maybe', 'Maybe')],
         default='No'
     )

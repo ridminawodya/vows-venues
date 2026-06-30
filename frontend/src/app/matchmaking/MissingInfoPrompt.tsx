@@ -55,7 +55,7 @@ export default function MissingInfoPrompt({ warnings, onComplete, onSkip }: Miss
                 Improve Your Matches
               </h3>
               <p className="font-sans text-sm mt-1" style={{ color: "rgba(255,255,255,0.72)" }}>
-                Complete missing information to boost your AI match accuracy.
+                Complete missing information to boost your match accuracy.
               </p>
             </div>
             <button
