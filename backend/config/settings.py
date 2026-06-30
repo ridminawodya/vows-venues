@@ -1,12 +1,15 @@
 # backend/config/settings.py
 
+import os
 from pathlib import Path
 from datetime import timedelta
+from dotenv import load_dotenv
 
 BASE_DIR = Path(__file__).resolve().parent.parent
+load_dotenv(BASE_DIR / '.env', override=True)
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = 'django-insecure-4!1($ldza+tmr!e0nqk96=sigqci70cq)7mntiy*p4ybl(v0_*'
+SECRET_KEY = os.getenv('SECRET_KEY', 'django-insecure-4!1($ldza+tmr!e0nqk96=sigqci70cq)7mntiy*p4ybl(v0_*')
 
 DEBUG = True
 
@@ -80,7 +83,7 @@ DATABASES = {
         'PORT': '5432',
         'USER': 'postgres.kgqqdbxkgjerkthbrrmy',
         'NAME': 'postgres',
-        'PASSWORD': 'LaViola5VVWedding',
+        'PASSWORD': os.getenv('DB_PASSWORD', ''),
         'OPTIONS': {
             'sslmode': 'require',
         }
@@ -143,3 +146,26 @@ CORS_ALLOWED_ORIGINS = [
 
 # Tell Django to use the custom user model rather than the built-in default
 AUTH_USER_MODEL = 'accounts.User'
+
+# ── EMAIL (Gmail SMTP) ──
+EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
+EMAIL_HOST = 'smtp.gmail.com'
+EMAIL_PORT = 587
+EMAIL_USE_TLS = True
+EMAIL_HOST_USER = os.getenv('EMAIL_HOST_USER')
+EMAIL_HOST_PASSWORD = os.getenv('EMAIL_HOST_PASSWORD')
+DEFAULT_FROM_EMAIL = os.getenv('EMAIL_HOST_USER')
+
+# ── GOOGLE OAUTH ──
+GOOGLE_CLIENT_ID = os.getenv('GOOGLE_CLIENT_ID')
+
+# ── RATE LIMITING CACHE ──
+# Uses local memory cache — no Redis needed for development
+CACHES = {
+    'default': {
+        'BACKEND': 'django.core.cache.backends.locmem.LocMemCache',
+    }
+}
+
+RATELIMIT_USE_CACHE = 'default'
+RATELIMIT_ENABLE = True
