@@ -54,7 +54,7 @@ export default function QuickMatchTeaser() {
             {/* Right Interactive Button Column */}
             <div className="lg:col-span-5 flex flex-col items-center justify-center lg:items-end">
               <Link
-                href="/quick-match" /* Swap this with your target route like #quickmatch or /register */
+                href="/matchmaking/profile" /* Swap this with your target route like #quickmatch or /register */
                 className="group relative w-full sm:w-auto min-w-[240px] px-8 py-5 bg-gradient-to-r from-[#9a7b3e] via-[#C5A059] to-[#dfc07a] text-[#1a0008] text-xs font-bold tracking-widest uppercase rounded-sm transition-all duration-300 hover:brightness-110 active:scale-[0.99] shadow-[0_4px_30px_rgba(197,160,89,0.25)] text-center"
               >
                 Proceed to Matchmaking

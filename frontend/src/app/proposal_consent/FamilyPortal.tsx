@@ -1,8 +1,8 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import SendProposalForm from "../SendProposalForm";
-import ProposalCard from "../ProposalCard";
+import SendProposalForm from "./SendProposalForm";
+import ProposalCard from "./ProposalCard";
 import apiInstance from "@/lib/api";
 import {
   Users,
