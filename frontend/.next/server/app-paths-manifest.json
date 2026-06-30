@@ -1,5 +1,0 @@
-{
-  "/(auth)/login/page": "app/(auth)/login/page.js",
-  "/subadmin/kyc-queue/page": "app/subadmin/kyc-queue/page.js",
-  "/page": "app/page.js"
-}

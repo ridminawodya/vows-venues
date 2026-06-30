@@ -39,12 +39,6 @@ def issue_tokens(user):
     }
 
 
-def rate_limited_response():
-    """Standard response when rate limit is exceeded."""
-    return Response(
-        {'error': 'Too many attempts. Please try again later.'},
-        status=429
-    )
 
 
 # ── 1. REGISTER ──
@@ -141,16 +135,6 @@ def complete_profile(request):
 @permission_classes([AllowAny])
 @authentication_classes([])
 def login(request):
-    from django_ratelimit.core import is_ratelimited
-    limited = is_ratelimited(
-        request, group='login', key='ip',
-        rate='5/15m', method='POST', increment=True
-    )
-    if limited:
-        return Response(
-            {'error': 'Too many login attempts. Please try again in 15 minutes.'},
-            status=429
-        )
 
     email = request.data.get('email')
     password = request.data.get('password')

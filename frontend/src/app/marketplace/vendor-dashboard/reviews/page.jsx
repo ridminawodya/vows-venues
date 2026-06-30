@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import VendorSidebar from "@/components/VendorSidebar";
+import VendorSidebar from "../../VendorSidebar";
 
 export default function Reviews() {
   const [customerName, setCustomerName] = useState("");
@@ -14,7 +14,7 @@ export default function Reviews() {
     try {
       const response = await fetch("http://127.0.0.1:8000/api/reviews/");
       const data = await response.json();
-      setReviews(data);
+      setReviews(data.results??data);
     } catch (error) {
       console.error(error);
     }

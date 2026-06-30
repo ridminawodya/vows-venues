@@ -112,42 +112,42 @@ export default function VendorSidebar() {
         {/* Navigation */}
 
         <div className="mt-8 px-4 space-y-3">
-          <Link href="/vendor-dashboard">
+          <Link href="/marketplace/vendor-dashboard">
             <div className="flex items-center gap-3 p-4 rounded-2xl hover:bg-[#C5A059] hover:text-black transition-all duration-300">
               <LayoutDashboard size={22} />
               <span>Overview</span>
             </div>
           </Link>
 
-          <Link href="/vendor-dashboard/profile">
+          <Link href="/marketplace/vendor-dashboard/profile">
             <div className="flex items-center gap-3 p-4 rounded-2xl hover:bg-[#C5A059] hover:text-black transition-all duration-300">
               👤
               <span>Profile</span>
             </div>
           </Link>
 
-          <Link href="/vendor-dashboard/packages">
+          <Link href="/marketplace/vendor-dashboard/packages">
             <div className="flex items-center gap-3 p-4 rounded-2xl hover:bg-[#C5A059] hover:text-black transition-all duration-300">
               <Package size={22} />
               <span>Packages</span>
             </div>
           </Link>
 
-          <Link href="/vendor-dashboard/availability">
+          <Link href="/marketplace/vendor-dashboard/availability">
             <div className="flex items-center gap-3 p-4 rounded-2xl hover:bg-[#C5A059] hover:text-black transition-all duration-300">
               <CalendarDays size={22} />
               <span>Availability</span>
             </div>
           </Link>
 
-          <Link href="/vendor-dashboard/portfolio">
+          <Link href="/marketplace/vendor-dashboard/portfolio">
             <div className="flex items-center gap-3 p-4 rounded-2xl hover:bg-[#C5A059] hover:text-black transition-all duration-300">
               <Images size={22} />
               <span>Portfolio</span>
             </div>
           </Link>
 
-          <Link href="/vendor-dashboard/notifications">
+          <Link href="/marketplace/vendor-dashboard/notifications">
             <div className="flex items-center gap-3 p-4 rounded-2xl hover:bg-[#C5A059] hover:text-black transition-all duration-300">
               <Bell size={22} />
 
@@ -175,7 +175,7 @@ export default function VendorSidebar() {
             </div>
           </Link>
 
-          <Link href="/vendor-dashboard/reviews">
+          <Link href="/marketplace/vendor-dashboard/reviews">
             <div className="flex items-center gap-3 p-4 rounded-2xl hover:bg-[#C5A059] hover:text-black transition-all duration-300">
               ⭐
               <span>Reviews</span>

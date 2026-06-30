@@ -5,7 +5,7 @@ import Calendar from "react-calendar";
 import "react-calendar/dist/Calendar.css";
 import "./calendar.css";
 
-import VendorSidebar from "@/components/VendorSidebar";
+import VendorSidebar from "../../VendorSidebar";
 
 export default function Availability() {
   const [date, setDate] = useState(new Date());
@@ -39,10 +39,10 @@ export default function Availability() {
       const response = await fetch("http://127.0.0.1:8000/api/availability/");
       const data = await response.json();
 
-      setAvailabilityData(data);
+      setAvailabilityData(data.results ?? data);
 
       setBlockedDates(
-        data.filter((item) => item.is_blocked).map((item) => item.date)
+        (data.results ?? data).filter((item) => item.is_blocked).map((item) => item.date)
       );
     } catch (error) {
       console.error("Failed to fetch availability:", error);

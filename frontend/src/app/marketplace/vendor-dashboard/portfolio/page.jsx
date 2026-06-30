@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import VendorSidebar from "@/components/VendorSidebar";
+import VendorSidebar from "../../VendorSidebar";
 
 export default function Portfolio() {
 
@@ -18,7 +18,7 @@ export default function Portfolio() {
 
       const data = await response.json();
 
-      setGallery(data);
+      setGallery(data.results ?? data);
 
     } catch (error) {
       console.error(error);
