@@ -31,6 +31,49 @@ def get_tokens_for_user(user):
 # AUTH VIEWS
 # ──────────────────────────────────────────────────────────────
 
+class PersonasView(APIView):
+    permission_classes = [permissions.AllowAny]
+
+    def get(self, request):
+        emails = [
+            'priya@vowsandvenues.lk',
+            'arjun@vowsandvenues.lk',
+            'sanduni@vowsandvenues.lk',
+            'roshan@vowsandvenues.lk',
+            'dilini@vowsandvenues.lk',
+            'jeremy@vowsandvenues.lk',
+            'admin@vowsandvenues.lk',
+        ]
+        # Order user query to match our emails list ordering
+        users = User.objects.filter(email__in=emails).select_related(
+            'profile', 'family_details', 'religious_details', 'lifestyle_details', 'partner_preferences'
+        )
+        users_map = {u.email: u for u in users}
+        ordered_users = [users_map[email] for email in emails if email in users_map]
+        
+        data = []
+        for user in ordered_users:
+            tokens = get_tokens_for_user(user)
+            user_data = FullUserSerializer(user).data
+            
+            # Simple details for the switcher UI
+            role = 'Admin' if user.is_staff else f"Seeker ({user.profile.religion if hasattr(user, 'profile') else 'Other'})"
+            gender = user.profile.gender if hasattr(user, 'profile') else 'Other'
+            display_name = f"{user.profile.first_name} {user.profile.last_name}" if hasattr(user, 'profile') else user.username
+            
+            data.append({
+                'id': str(user.id),
+                'email': user.email,
+                'username': user.username,
+                'role': role,
+                'gender': gender,
+                'display_name': display_name,
+                'user': user_data,
+                **tokens
+            })
+        return Response(data)
+
+
 class RegisterView(APIView):
     permission_classes = [permissions.AllowAny]
 

@@ -10,6 +10,7 @@ import type {
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://127.0.0.1:8000/api';
 
 // ─── Axios instance ───────────────────────────────────────────────────────────
+// FIX 1: Renamed 'iapi' to 'api' to match the rest of the file
 const api: AxiosInstance = axios.create({
   baseURL: API_BASE,
   headers: { 'Content-Type': 'application/json' },
@@ -31,24 +32,36 @@ api.interceptors.response.use(
   (res) => res,
   async (err) => {
     const original = err.config as AxiosRequestConfig & { _retry?: boolean };
+
     if (err.response?.status === 401 && !original._retry) {
       original._retry = true;
-      try {
+
+      if (typeof window !== 'undefined') {
         const refresh = localStorage.getItem('refresh_token');
-        if (refresh) {
+
+        // FIX 2: If no refresh token exists, immediately log out instead of just rejecting
+        if (!refresh) {
+          localStorage.removeItem('access_token');
+          localStorage.removeItem('refresh_token');
+          window.location.href = '/login';
+          return Promise.reject(err);
+        }
+
+        try {
           const { data } = await axios.post(`${API_BASE}/auth/refresh/`, { refresh });
           localStorage.setItem('access_token', data.access);
-          if (original.headers) {
-            (original.headers as Record<string, string>).Authorization = `Bearer ${data.access}`;
-          }
+
+          // FIX 3: Safe header assignment for Axios v1.x
+          original.headers = original.headers || {};
+          original.headers.Authorization = `Bearer ${data.access}`;
+
           return api(original);
-        }
-      } catch {
-        // Refresh failed — clear tokens
-        localStorage.removeItem('access_token');
-        localStorage.removeItem('refresh_token');
-        if (typeof window !== 'undefined') {
+        } catch (refreshError) {
+          // Refresh token expired or invalid — clear tokens & redirect
+          localStorage.removeItem('access_token');
+          localStorage.removeItem('refresh_token');
           window.location.href = '/login';
+          return Promise.reject(refreshError);
         }
       }
     }
@@ -90,6 +103,7 @@ export const authApi = {
 
   me: () => api.get<User>('/auth/me/').then(data),
   patchMe: (d: Partial<User>) => api.patch<User>('/auth/me/', d).then(data),
+  personas: () => api.get<any[]>('/auth/personas/').then(data),
 };
 
 // ─── PROFILE SECTIONS ─────────────────────────────────────────────────────────
@@ -154,10 +168,10 @@ export const msgApi = {
 
 // ─── NOTIFICATIONS ────────────────────────────────────────────────────────────
 export const notifApi = {
-  list: () => api.get<Notification[]>('/notifications/').then(data),
-  markRead: (id: number) =>
-    api.patch(`/notifications/${id}/read/`).then(data),
-  markAllRead: () => api.post('/notifications/mark-all-read/').then(data),
+  list: () => api.get<{ unread_count: number; notifications: Notification[] }>('/notifications/').then(data),
+  markRead: (id: string) =>
+    api.post(`/notifications/${id}/read/`).then(data),
+  markAllRead: () => api.post('/notifications/read-all/').then(data),
 };
 
 // ─── ADMIN ────────────────────────────────────────────────────────────────────

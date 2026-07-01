@@ -14,7 +14,6 @@ import {
   Bookmark,
   User,
   Settings,
-  ShieldCheck,
   LogOut,
   Menu,
   X,
@@ -22,6 +21,7 @@ import {
   ChevronRight,
 } from 'lucide-react';
 import { useAuthStore } from '@/lib/auth';
+import type { User as UserType } from '@/lib/types';
 
 /* ─── Types ──────────────────────────────────────────────────────────────── */
 interface NavLink {
@@ -180,16 +180,14 @@ function UserAvatar({ name, photo }: { name: string; photo?: string }) {
 /* ─── Sidebar ────────────────────────────────────────────────────────────── */
 function Sidebar({
   navLinks,
-  adminLinks,
   pathname,
   user,
   onLogout,
   onClose,
 }: {
   navLinks: NavLink[];
-  adminLinks: NavLink[];
   pathname: string;
-  user: ReturnType<typeof useAuthStore>['user'];
+  user: UserType | null;
   onLogout: () => void;
   onClose?: () => void;
 }) {
@@ -260,28 +258,6 @@ function Sidebar({
           />
         ))}
 
-        {/* Admin section */}
-        {adminLinks.length > 0 && (
-          <>
-            <div className="my-3 mx-4">
-              <div
-                className="text-white/35 font-bold uppercase tracking-widest"
-                style={{ fontSize: 9, letterSpacing: '0.14em', marginBottom: 6 }}
-              >
-                Admin
-              </div>
-              <div style={{ height: 1, background: 'rgba(255,255,255,0.08)' }} />
-            </div>
-            {adminLinks.map((link) => (
-              <NavItem
-                key={link.href}
-                {...link}
-                active={pathname.startsWith(link.href)}
-                onClick={onClose}
-              />
-            ))}
-          </>
-        )}
       </nav>
 
       {/* Profile completion ring */}
@@ -429,7 +405,7 @@ function MobileBottomNav({
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
-  const { user, clearAuth, isAdmin } = useAuthStore();
+  const { user, clearAuth, isAdmin, personas, activePersonaId, switchPersona } = useAuthStore();
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
 
   const handleLogout = () => {
@@ -484,16 +460,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     },
   ];
 
-  const adminNavLinks: NavLink[] = isAdmin()
-    ? [
-        {
-          href: '/admin',
-          label: 'Admin Panel',
-          icon: <ShieldCheck size={sz} />,
-          adminOnly: true,
-        },
-      ]
-    : [];
+
 
   /* Display name */
   const displayName =
@@ -545,7 +512,24 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
           <div className="flex-1" />
 
           {/* Right: notifications + avatar */}
-          <div className="header-actions">
+          <div className="header-actions flex items-center gap-2">
+            {/* Persona Switcher Dropdown */}
+            <div className="flex items-center gap-1">
+              <span className="text-[10px] font-bold text-[#800020] uppercase tracking-wider hidden lg:inline-block">User:</span>
+              <select
+                value={activePersonaId || ''}
+                onChange={(e) => switchPersona(e.target.value)}
+                className="bg-[#FAF8F6] text-xs font-semibold border border-[#C5A059]/40 rounded-xl px-2 py-1 focus:outline-none focus:ring-1 focus:ring-[#800020] text-[#1f1f1f] cursor-pointer shadow-sm hover:border-[#C5A059] transition-all"
+                aria-label="Switch Persona"
+              >
+                {personas.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.display_name} ({p.role})
+                  </option>
+                ))}
+              </select>
+            </div>
+
             <Link href="/notifications" className="icon-btn" aria-label="Notifications" title="Notifications">
               <Bell className="w-[17px] h-[17px]" />
             </Link>
@@ -583,7 +567,6 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         >
           <Sidebar
             navLinks={mainNavLinks}
-            adminLinks={adminNavLinks}
             pathname={pathname}
             user={user}
             onLogout={handleLogout}
@@ -610,7 +593,6 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
             >
               <Sidebar
                 navLinks={mainNavLinks}
-                adminLinks={adminNavLinks}
                 pathname={pathname}
                 user={user}
                 onLogout={handleLogout}

@@ -1,6 +1,7 @@
 from rest_framework import viewsets, status
 from rest_framework.decorators import action
 from rest_framework.response import Response
+from rest_framework.permissions import AllowAny
 from .models import SeekerProfile, MatchResult, HardConstraints, SoftConstraints, HoroscopeDetails
 from .serializers import SeekerProfileSerializer, MatchSuggestionSerializer
 from .matching import (
@@ -12,6 +13,8 @@ from .matching import (
 class SeekerProfileViewSet(viewsets.ModelViewSet):
     queryset = SeekerProfile.objects.all().order_by('-created_at')
     serializer_class = SeekerProfileSerializer
+    permission_classes = [AllowAny]
+
 
     @action(detail=True, methods=['get'])
     def suggestions(self, request, pk=None):

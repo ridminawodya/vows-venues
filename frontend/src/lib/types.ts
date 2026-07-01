@@ -150,6 +150,7 @@ export interface Conversation {
 export interface Message {
   id: string;
   sender: string; // user id
+  sender_id?: string;
   content: string;
   image: string | null;
   read_at: string | null;
@@ -157,7 +158,7 @@ export interface Message {
 }
 
 export interface Notification {
-  id: number;
+  id: string;
   notification_type: string;
   title: string;
   body: string;

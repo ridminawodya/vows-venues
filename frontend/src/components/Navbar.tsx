@@ -1,7 +1,7 @@
 "use client";
 import React, { useState, useId } from "react";
 import { Search, User, ChevronDown, Sun, Moon, Bell } from "lucide-react";
-import ThemeToggle from "../ThemeToggle";
+import ThemeToggle from "./ThemeToggle";
 
 interface Profile {
   id: string;
