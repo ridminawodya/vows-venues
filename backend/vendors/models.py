@@ -1,5 +1,10 @@
+from django.conf import settings
 from django.db import models
 
+
+# ----------------------------
+# Service Agent
+# ----------------------------
 
 class ServiceAgent(models.Model):
 
@@ -17,9 +22,18 @@ class ServiceAgent(models.Model):
         ("Planning", "Planning"),
     ]
 
+    # Links this business record to the login account created at
+    # /auth/register/ (role='agent'). One user = one vendor business.
+    user = models.OneToOneField(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="service_agent",
+        null=True,   # nullable so this migration applies cleanly against existing rows
+        blank=True,
+    )
+
     name = models.CharField(max_length=100)
 
-    # Business ID
     business_id = models.CharField(
         max_length=50,
         blank=True,
@@ -40,11 +54,9 @@ class ServiceAgent(models.Model):
         default="active"
     )
 
-    verified = models.BooleanField(default=False)
-
-    # ----------------------------
-    # Bank Details
-    # ----------------------------
+    verified = models.BooleanField(
+        default=False
+    )
 
     bank_name = models.CharField(
         max_length=100,
@@ -86,7 +98,9 @@ class ServicePackage(models.Model):
         related_name="packages"
     )
 
-    name = models.CharField(max_length=200)
+    name = models.CharField(
+        max_length=200
+    )
 
     price = models.DecimalField(
         max_digits=10,
@@ -107,6 +121,18 @@ class ServicePackage(models.Model):
     delivery_time = models.CharField(
         max_length=100,
         blank=True
+    )
+
+    STATUS_CHOICES = (
+        ("Pending", "Pending"),
+        ("Approved", "Approved"),
+        ("Rejected", "Rejected"),
+    )
+
+    status = models.CharField(
+        max_length=20,
+        choices=STATUS_CHOICES,
+        default="Pending"
     )
 
     created_at = models.DateTimeField(
@@ -130,7 +156,9 @@ class Availability(models.Model):
 
     date = models.DateField()
 
-    is_blocked = models.BooleanField(default=True)
+    is_blocked = models.BooleanField(
+        default=True
+    )
 
     booking_reason = models.TextField(
         blank=True,
