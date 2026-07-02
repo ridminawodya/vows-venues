@@ -1,5 +1,34 @@
 from django.db import models
+from django.conf import settings
 
+class CoupleProfile(models.Model):
+    user = models.OneToOneField(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="couple_profile"
+    )
+    couple_id      = models.CharField(max_length=30, unique=True)
+    groom_name     = models.CharField(max_length=150, blank=True, default="")
+    groom_email    = models.EmailField(blank=True, default="")
+    bride_name     = models.CharField(max_length=150, blank=True, default="")
+    bride_email    = models.EmailField(blank=True, default="")
+    wedding_date   = models.DateField(null=True, blank=True)
+    guest_count    = models.PositiveIntegerField(default=0)
+    budget_min     = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    budget_max     = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    special_notes  = models.TextField(blank=True, default="")
+    district       = models.CharField(max_length=50, blank=True, default="")
+    verified       = models.BooleanField(default=False)
+    created_at     = models.DateTimeField(auto_now_add=True)
+    updated_at     = models.DateTimeField(auto_now=True)
+
+    @property
+    def display_name(self):
+        names = [n for n in (self.bride_name, self.groom_name) if n]
+        return " & ".join(names) if names else self.user.email
+
+    def __str__(self):
+        return f"{self.couple_id} ({self.user.email})"
 class CustomerRequirement(models.Model):
     # Personal info
     full_name = models.CharField(max_length=200)
@@ -76,3 +105,6 @@ class VendorPackage(models.Model):
 
     def __str__(self):
         return f"{self.package_name} by {self.vendor_name}"
+    
+
+    

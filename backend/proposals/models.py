@@ -31,7 +31,7 @@ class Proposal(models.Model):
         (STATUS_CANCELLED,     "Cancelled"),
     ]
 
-    couple          = models.ForeignKey("accounts.CoupleProfile", on_delete=models.CASCADE, related_name="proposals")
+    couple          = models.ForeignKey("wedding.CoupleProfile", on_delete=models.CASCADE, related_name="proposals")
     source          = models.CharField(max_length=10, choices=SOURCE_CHOICES, default=SOURCE_SYSTEM)
     status          = models.CharField(max_length=20, choices=STATUS_CHOICES, default=STATUS_PENDING)
     couple_notes    = models.TextField(blank=True)
@@ -92,7 +92,7 @@ class Proposal(models.Model):
 class ProposalItem(models.Model):
     """A single vendor package line inside a proposal."""
     proposal = models.ForeignKey(Proposal, on_delete=models.CASCADE, related_name="items")
-    package  = models.ForeignKey("vendors.VendorPackage", on_delete=models.PROTECT)
+    package  = models.ForeignKey("vendors.ServicePackage", on_delete=models.PROTECT)
     # Snapshot price at time of proposal (so edits to package don't change history)
     price_snapshot = models.DecimalField(max_digits=12, decimal_places=2)
 

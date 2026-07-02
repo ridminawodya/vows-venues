@@ -27,6 +27,7 @@ INSTALLED_APPS = [
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
+    'django.contrib.postgres',
 
     # Third Party Packages
     'rest_framework',
@@ -39,11 +40,13 @@ INSTALLED_APPS = [
     'vendors',
     'venues',
     'bookings',
-   'payments',
-   'analytics',
+    'payments',
+    'analytics',
     'reports',
     'wedding',
     'matchmaking',
+    'profiles',
+    'proposals',
 ]
 
 MIDDLEWARE = [

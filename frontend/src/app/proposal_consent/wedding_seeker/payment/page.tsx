@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
-import { useCouple } from "@/context/CoupleContext";
-import { useQuery, useMutation } from "@/hooks/useQuery";
+import { useCouple } from "../context/CoupleContext";
+import { useQuery, useMutation } from "../hooks/useQuery";
 import { paymentsApi, formatLKR, hoursUntil, pencilPct, formatDate } from "@/lib/api";
 import type { PaymentMethod, Payment } from "@/lib/types";
 import { Badge, Card, Button, Divider, StepBar, PriceRow, TimerBar, Alert } from "@/components/ui";

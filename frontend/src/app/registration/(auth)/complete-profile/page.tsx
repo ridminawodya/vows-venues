@@ -56,7 +56,7 @@ export default function CompleteProfilePage() {
         {/* Role */}
         <div className="mb-5 anim-fade-up-1">
           <label className="field-label">I am registering as</label>
-          <div className="grid grid-cols-4 gap-2">
+          <div className="grid grid-cols-3 gap-2">
             {roles.map(r => (
               <div key={r.value}
                 className={`role-card relative cursor-pointer ${form.role === r.value ? 'selected' : ''}`}

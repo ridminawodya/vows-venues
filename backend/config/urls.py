@@ -1,5 +1,5 @@
 # backend/config/urls.py
-
+from accounts import views as account_views
 from django.contrib import admin
 from django.urls import path, include
 from django.http import JsonResponse
@@ -20,9 +20,13 @@ urlpatterns = [
     path('admin/', admin.site.urls),
 
     path('api/auth/', include('accounts.urls')),
+    path('api/accounts/profile/<str:couple_id>/', account_views.couple_profile),
     path('api/', include('vendors.urls')),
     path('api/', include('wedding.urls')),
-    path('api/matchmaking/', include('matchmaking.urls')),  # ADD THIS
+    path('api/matchmaking/', include('matchmaking.urls')),
+    path('api/', include('profiles.urls')),  # ADD THIS
+    path('api/proposals/', include('proposals.urls')),
+     # ADD THIS
 
     # Commented out until these apps have a local urls.py file created:
     # path('api/', include('venues.urls')),

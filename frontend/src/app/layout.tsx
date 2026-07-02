@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import { Inter, Playfair_Display } from 'next/font/google';
-import { GoogleOAuthProvider } from "@react-oauth/google"; 
+import { AppStateProvider } from './proposal_consent/AppStateContext';
+import { GoogleOAuthProvider } from "@react-oauth/google";
 import './globals.css';
 
 const inter = Inter({
@@ -33,17 +34,14 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en" className={`${inter.variable} ${playfair.variable} h-full antialiased`}>
       <body className="min-h-full flex flex-col">
-        {/* Skip link for keyboard / screen-reader users */}
-        <a
-          href="#main-content"
-          className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[100] focus:bg-white focus:px-4 focus:py-2 focus:rounded-lg focus:shadow-lg focus:font-semibold"
-          style={{ color: 'var(--color-primary)' }}
-        >
+        <a href="#main-content" className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[100] focus:bg-white focus:px-4 focus:py-2 focus:rounded-lg focus:shadow-lg focus:font-semibold" style={{ color: 'var(--color-primary)' }}>
           Skip to main content
         </a>
         <div className="min-h-screen flex flex-col">
           <GoogleOAuthProvider clientId={process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID!}>
-            {children}
+            <AppStateProvider>
+              {children}
+            </AppStateProvider>
           </GoogleOAuthProvider>
         </div>
       </body>

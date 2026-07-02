@@ -1,9 +1,9 @@
 "use client";
 import { useState } from "react";
 import Link from "next/link";
-import { useCouple } from "@/context/CoupleContext";
+import { useCouple } from "../context/CoupleContext";
 import { proposalsApi, formatLKR, hoursUntil, pencilPct, formatDate } from "@/lib/api";
-import { useMutation } from "@/hooks/useQuery";
+import { useMutation } from "../hooks/useQuery";
 import {
   Badge, Card, Button, Divider, StepBar, PriceRow, Alert, TimerBar,
 } from "@/components/ui";
@@ -41,7 +41,7 @@ export default function ProposalPage() {
     <div className="text-center py-16">
       <p className="font-display text-2xl text-[#1C1612] mb-2">No proposal yet</p>
       <p className="text-[#7A6E66] mb-6">Our team will send you a curated proposal soon.</p>
-      <Link href="/vendors"><Button variant="primary">Browse vendors instead</Button></Link>
+      <Link href="/proposal_consent/wedding_seeker/vendor"><Button variant="primary">Browse vendors instead</Button></Link>
     </div>
   );
 
@@ -171,7 +171,7 @@ export default function ProposalPage() {
             type="warning"
             title="You've rejected this proposal"
             message="You can now browse vendors and build a custom proposal."
-            action={<Link href="/vendors" className="shrink-0"><Button variant="primary" size="sm">Browse vendors</Button></Link>}
+            action={<Link href="/proposal_consent/wedding_seeker/vendor" className="shrink-0"><Button variant="primary" size="sm">Browse vendors</Button></Link>}
           />
         ) : proposal.status === "confirmed" ? (
           <Alert type="success" title="Booking confirmed!" message="Your wedding is secured. Check payment history for receipts." />

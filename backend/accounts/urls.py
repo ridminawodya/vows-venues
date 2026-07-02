@@ -36,4 +36,6 @@ urlpatterns = [
     # Matches
     path('matches/review-queue/',          views.match_review_queue,   name='match_review_queue'),
     path('matches/review-queue/<int:pk>/', views.review_match_action,  name='review_match_action'),
+
+    path('profile/<str:couple_id>/', views.couple_profile),
 ]

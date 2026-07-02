@@ -1,7 +1,18 @@
 from rest_framework import serializers
 from .models import CustomerRequirement
+from .models import CoupleProfile
 
+class CoupleProfileSerializer(serializers.ModelSerializer):
+    display_name = serializers.ReadOnlyField()
 
+    class Meta:
+        model = CoupleProfile
+        fields = [
+            "id", "couple_id", "groom_name", "groom_email",
+            "bride_name", "bride_email", "wedding_date", "guest_count",
+            "budget_min", "budget_max", "special_notes", "district",
+            "verified", "display_name", "created_at", "updated_at",
+        ]
 
 class CustomerRequirementSerializer(serializers.ModelSerializer):
 

@@ -24,10 +24,21 @@ INSTALLED_APPS = [
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
+    'django.contrib.postgres',
     'rest_framework',
     'rest_framework_simplejwt',
-    'accounts',
     'corsheaders',
+    'django_filters',
+    'accounts',
+    'vendors',
+    'venues',
+    'bookings',
+    'payments',
+    'analytics',
+    'reports',
+    'wedding',
+    'matchmaking',
+    'profiles',
 ]
 
 MIDDLEWARE = [
