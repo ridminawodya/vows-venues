@@ -194,28 +194,28 @@ export const paymentsApi = {
     }),
 };
 
-// ── Matching ─────────────────────────────────────────────────────────────────
+// ── Matching (legacy axios-based, keyed by coupleId) ─────────────────────────
 
 export const matchingApi = {
   getPreferences: (coupleId: string) =>
-    request<CouplePreference>(`/matching/preferences/${coupleId}/`),
+    request<CouplePreference>(`/matchmaking/preferences/${coupleId}/`),
 
   updatePreferences: (coupleId: string, data: Partial<CouplePreference>) =>
-    request<CouplePreference>(`/matching/preferences/${coupleId}/`, {
+    request<CouplePreference>(`/matchmaking/preferences/${coupleId}/`, {
       method: "PATCH",
       body: JSON.stringify(data),
     }),
 
   runMatching: (coupleId: string) =>
     request<{ couple_id: string; results: VendorScore[] }>(
-      `/matching/run/${coupleId}/`,
+      `/matchmaking/run/${coupleId}/`,
       { method: "POST" }
     ),
 
   getResults: (coupleId: string, category?: string) => {
     const qs = category ? `?category=${category}` : "";
     return request<PaginatedResponse<VendorScore>>(
-      `/matching/results/${coupleId}/${qs}`
+      `/matchmaking/results/${coupleId}/${qs}`
     );
   },
 };
@@ -252,3 +252,69 @@ export function formatDate(dateStr: string | null, opts?: Intl.DateTimeFormatOpt
     day: "numeric", month: "long", year: "numeric",
   });
 }
+
+// ── Fetch-based API (used by matchmaking preferences/constraints screens) ────
+// Session-scoped (no coupleId param) — the backend derives the user from the
+// JWT, unlike matchingApi above which is keyed by coupleId explicitly.
+
+const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000/api";
+
+async function requestFetch(path: string, options: RequestInit = {}) {
+  const token = typeof window !== "undefined" ? localStorage.getItem("access_token") : null;
+  const res = await fetch(`${API_BASE}${path}`, {
+    ...options,
+    headers: {
+      "Content-Type": "application/json",
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...options.headers,
+    },
+  });
+  if (!res.ok) throw new Error(`API error ${res.status}: ${await res.text()}`);
+  if (res.status === 204) return null;
+  return res.json();
+}
+
+export const api = {
+  getProfile: () => requestFetch("/profile/"),
+  updateProfile: (data: any) =>
+    requestFetch("/profile/", { method: "PATCH", body: JSON.stringify(data) }),
+
+  getConstraints: () => requestFetch("/constraints/"),
+  saveConstraint: (data: any) =>
+    requestFetch("/constraints/", { method: "POST", body: JSON.stringify(data) }),
+  updateConstraint: (id: number, data: any) =>
+    requestFetch(`/constraints/${id}/`, { method: "PATCH", body: JSON.stringify(data) }),
+
+  getPreferences: () => requestFetch("/preferences/"),
+  savePreference: (data: any) =>
+    requestFetch("/preferences/", { method: "POST", body: JSON.stringify(data) }),
+  updatePreference: (id: number, data: any) =>
+    requestFetch(`/preferences/${id}/`, { method: "PATCH", body: JSON.stringify(data) }),
+
+  getHoroscope: () => requestFetch("/horoscope/"),
+  updateHoroscope: (data: { matching_enabled?: boolean; file?: File }) => {
+    const token = typeof window !== "undefined" ? localStorage.getItem("access_token") : null;
+    const form = new FormData();
+    if (data.file) form.append("file", data.file);
+    if (data.matching_enabled !== undefined) form.append("matching_enabled", String(data.matching_enabled));
+    return fetch(`${API_BASE}/horoscope/`, {
+      method: "PATCH",
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+      body: form, // browser sets multipart Content-Type automatically; don't set it manually
+    }).then((res) => {
+      if (!res.ok) throw new Error(`API error ${res.status}`);
+      return res.json();
+    });
+  },
+
+  estimatePoolSize: (constraints: any[]) =>
+    requestFetch("/constraints/estimate-pool/", { method: "POST", body: JSON.stringify({ constraints }) }),
+
+  getTeaserCount: () => requestFetch("/matchmaking/teaser-count/"),
+
+  logAction: (targetId: number, action: "viewed" | "saved" | "skipped" | "reported") =>
+    requestFetch("/actions/", { method: "POST", body: JSON.stringify({ target_id: targetId, action }) }),
+
+  getMatches: (minScore = 0) => requestFetch(`/matches/?min_score=${minScore}`),
+  recomputeMatches: () => requestFetch("/matches/recompute/", { method: "POST" }),
+};

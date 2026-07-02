@@ -1,7 +1,7 @@
 "use client";
 import { useState, useMemo } from "react";
-import { useCouple } from "@/context/CoupleContext";
-import { useQuery, useMutation } from "@/hooks/useQuery";
+import { useCouple } from "../context/CoupleContext";
+import { useQuery, useMutation } from "../hooks/useQuery";
 import { vendorsApi, proposalsApi, formatLKR } from "@/lib/api";
 import type { Vendor, VendorPackage } from "@/lib/types";
 import { Badge, Card, Button, Divider, PriceRow, Alert } from "@/components/ui";

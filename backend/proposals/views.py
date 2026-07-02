@@ -9,8 +9,8 @@ from .serializers import (
     ProposalSerializer, ProposalCreateSerializer,
     ProposalStatusUpdateSerializer,
 )
-from vendors.models import VendorPackage
-from accounts.models import CoupleProfile
+from vendors.models import ServicePackage
+from wedding.models import CoupleProfile
 
 
 class ProposalListView(generics.ListAPIView):
@@ -19,8 +19,7 @@ class ProposalListView(generics.ListAPIView):
 
     def get_queryset(self):
         qs = Proposal.objects.prefetch_related(
-            "items", "items__package", "items__package__vendor",
-            "items__package__vendor__category",
+            "items", "items__package", "items__package__agent",
         )
         couple_id = self.request.query_params.get("couple_id")
         if couple_id:
@@ -31,7 +30,7 @@ class ProposalListView(generics.ListAPIView):
 class ProposalDetailView(generics.RetrieveAPIView):
     """GET /api/proposals/<pk>/"""
     queryset = Proposal.objects.prefetch_related(
-        "items__package__vendor__category"
+        "items__package__agent"
     )
     serializer_class = ProposalSerializer
 
@@ -56,7 +55,7 @@ class ProposalCreateView(APIView):
             couple_notes=ser.validated_data.get("couple_notes", ""),
         )
 
-        packages = VendorPackage.objects.filter(pk__in=ser.validated_data["package_ids"])
+        packages = ServicePackage.objects.filter(pk__in=ser.validated_data["package_ids"])
         for pkg in packages:
             ProposalItem.objects.create(proposal=proposal, package=pkg, price_snapshot=pkg.price)
 
@@ -79,10 +78,8 @@ class ProposalStatusUpdateView(APIView):
         new_status  = ser.validated_data["status"]
         admin_notes = ser.validated_data.get("admin_notes", "")
 
-        # Business logic transitions
         if new_status == Proposal.STATUS_PENCIL_BOOKED:
             proposal.set_pencil_booked()
-            # Mark vendor availability
             _block_vendor_dates(proposal)
         elif new_status == Proposal.STATUS_CONFIRMED:
             if proposal.status != Proposal.STATUS_PENCIL_BOOKED:
@@ -118,26 +115,3 @@ class ProposalRejectView(APIView):
     POST /api/proposals/<pk>/reject/
     Couple rejects the system proposal.
     """
-    def post(self, request, pk):
-        proposal = get_object_or_404(Proposal, pk=pk)
-        if proposal.status in (Proposal.STATUS_CONFIRMED, Proposal.STATUS_CANCELLED):
-            return Response({"error": "Cannot reject from current status."}, status=400)
-        proposal.status = Proposal.STATUS_REJECTED
-        proposal.save()
-        return Response(ProposalSerializer(proposal).data)
-
-
-# ── Helpers ──────────────────────────────────────────────────────────────────
-
-def _block_vendor_dates(proposal: Proposal):
-    """Mark each vendor as unavailable on the couple's wedding date."""
-    from vendors.models import VendorAvailability
-    wedding_date = proposal.couple.wedding_date
-    if not wedding_date:
-        return
-    for item in proposal.items.select_related("package__vendor"):
-        VendorAvailability.objects.update_or_create(
-            vendor=item.package.vendor,
-            date=wedding_date,
-            defaults={"is_booked": True},
-        )

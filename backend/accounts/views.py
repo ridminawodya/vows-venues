@@ -7,9 +7,11 @@ from django.core.mail import send_mail
 from django.utils import timezone
 from django.shortcuts import get_object_or_404
 from django.db import connection
+from wedding.serializers import CoupleProfileSerializer
 from django.views.decorators.cache import never_cache
 from django_ratelimit.decorators import ratelimit
 from rest_framework import status
+from wedding.models import CoupleProfile
 from rest_framework.decorators import api_view, permission_classes, authentication_classes
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
@@ -348,6 +350,15 @@ def me(request):
         'is_verified':      user.is_verified,
         'profile_complete': user.profile_complete,
     })
+
+@api_view(['GET'])
+@permission_classes([AllowAny])
+def couple_profile(request, couple_id):
+    try:
+        cp = CoupleProfile.objects.select_related('user').get(couple_id=couple_id)
+    except CoupleProfile.DoesNotExist:
+        return Response({'error': 'Couple profile not found'}, status=404)
+    return Response(CoupleProfileSerializer(cp).data)
 
 
 # ── SUBMIT REPORT ──

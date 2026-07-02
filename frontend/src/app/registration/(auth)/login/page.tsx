@@ -12,7 +12,7 @@ const dashboardMap: Record<string, string> = {
   admin: '/bookings_admin/dashboard',
   subadmin: '/subadmin/kyc-queue',
   seeker: '/proposal_consent/marriage_seeker',
-  couple: '/proposal_consent/wedding_seeker',
+  couple: '/proposal_consent/wedding_seeker/home',
   agent: '/marketplace',
   family: '/proposal_consent/family_member',
 }
@@ -36,6 +36,7 @@ export default function LoginPage() {
     setError('')
     try {
       const res = await api.post('auth/login/', { email, password })
+      console.log('LOGIN ROLE:', res.data.role)
       
       // Save tokens and user session inside Zustand Auth Store
       setAuth(res.data.user, res.data.access, res.data.refresh)
@@ -43,6 +44,7 @@ export default function LoginPage() {
       
       // Changed fallback to check for role, otherwise default to a general dashboard route
       const targetRoute = dashboardMap[res.data.role] || '/dashboard'
+      console.log('TARGET ROUTE:', targetRoute)
       router.push(targetRoute)
     } catch (err: any) {
       setError(err?.response?.data?.error || 'Incorrect email or password.')

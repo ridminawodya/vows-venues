@@ -17,9 +17,8 @@ import NotificationBell from "./NotificationBell";
 import { useAppState } from "./AppStateContext";
 
 const navItems = [
-  { key: "dashboard", href: "/dashboard", label: "Find Your Match", icon: Heart },
-  { key: "family", href: "/family", label: "Family Portal", icon: Users },
-  { key: "couple", href: "/couple", label: "Couple Portal", icon: HeartHandshake },
+  { key: "dashboard", href: "/proposal_consent/marriage_seeker", label: "Find Your Match", icon: Heart },
+  { key: "family", href: "/proposal_consent/family_member", label: "Family Portal", icon: Users },
 ] as const;
 
 function ShellInner({ children }: { children: React.ReactNode }) {

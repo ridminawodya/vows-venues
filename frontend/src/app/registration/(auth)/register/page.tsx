@@ -16,7 +16,6 @@ export default function RegisterPage() {
   const roles = [
     { value:'seeker', icon:'💍', label:'Marriage\nSeeker' },
     { value:'couple', icon:'👫', label:'Wedding\nCouple' },
-    { value:'agent',  icon:'🏪', label:'Service\nAgent' },
     { value:'family', icon:'👨‍👩‍👧', label:'Family\nMember' },
   ]
 

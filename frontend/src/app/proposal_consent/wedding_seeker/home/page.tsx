@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { useCouple } from "@/context/CoupleContext";
+import { useCouple } from "../context/CoupleContext";
 import { formatLKR, daysUntil, hoursUntil, pencilPct, formatDate } from "@/lib/api";
 import { Badge, Card, Button, TimerBar, Divider } from "@/components/ui";
 
@@ -98,9 +98,9 @@ export default function HomePage() {
           </div>
           <Divider className="my-3" />
           <div className="flex gap-3">
-            <Link href="/proposal"><Button variant="primary">View full proposal</Button></Link>
-            <Link href="/payment"><Button variant="secondary">Pay advance now</Button></Link>
-            <Link href="/vendors"><Button variant="ghost">Browse vendors</Button></Link>
+            <Link href="/proposal_consent/wedding_seeker/proposal"><Button variant="primary">View full proposal</Button></Link>
+            <Link href="/proposal_consent/wedding_seeker/payment"><Button variant="secondary">Pay advance now</Button></Link>
+            <Link href="/proposal_consent/wedding_seeker/vendor"><Button variant="ghost">Browse vendors</Button></Link>
           </div>
         </Card>
       )}
@@ -128,7 +128,7 @@ export default function HomePage() {
         <div className="bg-[#FEE2E2] border border-[#E24B4A] rounded-2xl p-4">
           <p className="font-medium text-[13px] text-[#991B1B]">Your pencil booking has expired</p>
           <p className="text-[13px] text-[#7A6E66] mt-0.5">
-            Please contact our team or <Link href="/vendors" className="text-[#8B1A2F] underline">build a new proposal</Link>.
+            Please contact our team or <Link href="/proposal_consent/wedding_seeker/vendor" className="text-[#8B1A2F] underline">build a new proposal</Link>.
           </p>
         </div>
       )}
@@ -138,7 +138,7 @@ export default function HomePage() {
         <Card>
           <p className="text-[14px] font-medium mb-2">No proposal yet</p>
           <p className="text-[13px] text-[#7A6E66] mb-3">Our team will send you a curated proposal soon, or you can browse vendors and build your own.</p>
-          <Link href="/vendors"><Button variant="primary">Browse vendors</Button></Link>
+          <Link href="/proposal_consent/wedding_seeker/vendor"><Button variant="primary">Browse vendors</Button></Link>
         </Card>
       )}
     </div>

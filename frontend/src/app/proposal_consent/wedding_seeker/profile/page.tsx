@@ -1,8 +1,8 @@
 "use client";
 import { useState } from "react";
-import { useCouple } from "@/context/CoupleContext";
+import { useCouple } from "../context/CoupleContext";
 import { accountsApi } from "@/lib/api";
-import { useMutation } from "@/hooks/useQuery";
+import { useMutation } from "../hooks/useQuery";
 import type { CoupleProfileUpdate } from "@/lib/types";
 import { Badge, Card, Button, Divider, Alert } from "@/components/ui";
 

@@ -1,17 +1,16 @@
 from rest_framework import serializers
 from .models import Proposal, ProposalItem
-from vendors.serializers import VendorPackageSerializer
+from vendors.serializers import ServicePackageSerializer
 
 
 class ProposalItemSerializer(serializers.ModelSerializer):
-    package_detail = VendorPackageSerializer(source="package", read_only=True)
-    vendor_name    = serializers.CharField(source="package.vendor.name", read_only=True)
-    category_name  = serializers.CharField(source="package.vendor.category.name", read_only=True)
-    category_icon  = serializers.CharField(source="package.vendor.category.icon", read_only=True)
+    package_detail = ServicePackageSerializer(source="package", read_only=True)
+    vendor_name    = serializers.CharField(source="package.agent.name", read_only=True)
+    category_name  = serializers.CharField(source="package.agent.category", read_only=True)
 
     class Meta:
         model  = ProposalItem
-        fields = ["id", "package", "package_detail", "vendor_name", "category_name", "category_icon", "price_snapshot"]
+        fields = ["id", "package", "package_detail", "vendor_name", "category_name", "price_snapshot"]
 
 
 class ProposalItemCreateSerializer(serializers.Serializer):
