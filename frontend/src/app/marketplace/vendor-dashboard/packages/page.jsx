@@ -232,6 +232,14 @@ export default function PackagesPage() {
               onChange={handleChange}
               className="border p-3 rounded-xl"
             />
+            /*Category select */
+            <select
+              name="category"
+              placeholder="Category"
+              value={newPackage.category}
+              onChange={handleChange}
+              className="border p-3 rounded-xl"
+            />
 
             <input
               type="number"

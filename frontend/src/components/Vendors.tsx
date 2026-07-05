@@ -180,10 +180,33 @@ export default function Vendors() {
             </p>
           </div>
           <a
-            href="/vendor/register"
+            href="/marketplace/vendor/[id]/register"
             className="z-10 px-10 py-3.5 bg-[#C5A059] text-[#1a0008] text-xs font-semibold tracking-widest uppercase rounded-sm hover:bg-[#dfc07a] hover:scale-[1.03] transition-all duration-300 shadow-[0_4px_25px_rgba(197,160,89,0.25)] whitespace-nowrap"
           >
             Join as a Vendor
+          </a>
+        </div>
+          <div
+          className="reveal mt-16 flex flex-col md:flex-row items-center justify-between gap-6 p-10 relative overflow-hidden group"
+          style={{
+            background: "linear-gradient(135deg, rgba(128,0,32,0.45), rgba(90,0,22,0.55))",
+            border: "1px solid rgba(197,160,89,0.25)",
+          }}
+        >
+          <div className="absolute top-0 right-0 w-[300px] h-[300px] bg-[#C5A059]/5 rounded-full blur-3xl pointer-events-none group-hover:bg-[#C5A059]/10 transition-all duration-500" />
+          <div className="text-center md:text-left z-10">
+            <h3 className="font-cormorant text-2xl text-[#fdf8f0] mb-2 font-normal">
+              Ready to find your dream partner?
+            </h3>
+            <p className="text-[0.8rem] text-[#fdf8f0]/50 max-w-md">
+              Setup takes less than 10 minutes. Start receiving automated, verified anonymous matchmaking today.
+            </p>
+          </div>
+          <a
+            href="/proposal_consent/marriage_seeker/register"
+            className="z-10 px-10 py-3.5 bg-[#C5A059] text-[#1a0008] text-xs font-semibold tracking-widest uppercase rounded-sm hover:bg-[#dfc07a] hover:scale-[1.03] transition-all duration-300 shadow-[0_4px_25px_rgba(197,160,89,0.25)] whitespace-nowrap"
+          >
+            Join as a Marriage Seeker
           </a>
         </div>
 

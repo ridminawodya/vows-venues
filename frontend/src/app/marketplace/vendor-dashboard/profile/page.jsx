@@ -107,33 +107,39 @@ export default function VendorProfile() {
 
             {/* Category */}
             <div>
-              <label className="font-semibold text-[#800020]">
-                Category
-              </label>
-              <select
-                value={vendor.category}
-                onChange={(e) =>
-                  setVendor({
-                    ...vendor,
-                    category: e.target.value,
-                  })
-                }
-                className="w-full border rounded-xl p-3 mt-2 bg-white focus:outline-none focus:ring-2 focus:ring-[#800020]"
-              >
-                <option value="">Select Category</option>
-                <option value="Photography">Photography</option>
-                <option value="Catering">Catering</option>
-                <option value="Decoration">Decoration</option>
-                <option value="Music">Music</option>
-                <option value="Makeup">Makeup</option>
-                <option value="Venue">Venue</option>
-                <option value="Transport">Transport</option>
-                <option value="Cake">Cake</option>
-                <option value="Dress">Dress</option>
-                <option value="Jewellery">Jewellery</option>
-                <option value="Planning">Planning</option>
-              </select>
-            </div>
+  <label className="font-semibold text-[#800020]">
+    Categories
+  </label>
+
+  <select
+    multiple
+    value={vendor.category}
+    onChange={(e) => {
+      const selectedOptions = Array.from(
+        e.target.selectedOptions,
+        (option) => option.value
+      );
+
+      setVendor({
+        ...vendor,
+        category: selectedOptions,
+      });
+    }}
+    className="w-full border rounded-xl p-3 mt-2 bg-white h-56 focus:outline-none focus:ring-2 focus:ring-[#800020]"
+  >
+    <option value="Photography">Photography</option>
+    <option value="Catering">Catering</option>
+    <option value="Decoration">Decoration</option>
+    <option value="Music">Music</option>
+    <option value="Makeup">Makeup</option>
+    <option value="Venue">Venue</option>
+    <option value="Transport">Transport</option>
+    <option value="Cake">Cake</option>
+    <option value="Dress">Dress</option>
+    <option value="Jewellery">Jewellery</option>
+    <option value="Planning">Planning</option>
+  </select>
+</div>
 
             {/* Contact */}
             <div>

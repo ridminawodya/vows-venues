@@ -13,7 +13,7 @@ const dashboardMap: Record<string, string> = {
   subadmin: '/subadmin/kyc-queue',
   seeker: '/proposal_consent/marriage_seeker',
   couple: '/proposal_consent/wedding_seeker/home',
-  agent: '/marketplace',
+  agent: '/marketplace/vendor-dashboard',
   family: '/proposal_consent/family_member',
 }
 
