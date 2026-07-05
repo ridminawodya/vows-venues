@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import Navbar from "@/components/Navbar";
-import Hero from "@/components/Hero";
+import Navbar from "./Navbar2";
+import Hero from "./Hero2";
 import { categories } from "./categories";
 
 export default function Home() {
@@ -157,7 +157,7 @@ export default function Home() {
               <div className="flex justify-center mt-10">
 
                 <Link
-                  href="/vendor-dashboard"
+                  href="/marketplace/vendor-dashboard"
                   className="
                   bg-[#800020]
                   hover:bg-[#5E0017]
