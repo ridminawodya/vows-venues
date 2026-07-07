@@ -117,9 +117,9 @@ class ServicePackage(models.Model):
         decimal_places=2
     )
 
-    image = models.URLField(
-        blank=True,
-        null=True
+    image = models.TextField(
+    blank=True,
+    default=""
     )
 
     description = models.TextField()
@@ -134,7 +134,7 @@ class ServicePackage(models.Model):
     )
 
     STATUS_CHOICES = (
-        ("Pending", "Pending"),
+        ("pending", "Pending"),
         ("Approved", "Approved"),
         ("Rejected", "Rejected"),
     )
