@@ -41,8 +41,8 @@ class ServiceAgent(models.Model):
     )
 
     category = models.CharField(
-        max_length=50,
-        choices=CATEGORY_CHOICES
+        blank = True,
+        default = ""
     )
 
     contact = models.CharField(max_length=20)
