@@ -7,16 +7,24 @@ export default function UserPackagesPage() {
   const [packages, setPackages] = useState([]);
   const [loading, setLoading] = useState(true);
 
-  // Load packages (same fetch logic as vendor page)
+  // Load packages (only admin-approved packages are shown to the public)
   const fetchPackages = async () => {
     try {
       const response = await fetch(
-        "http://127.0.0.1:8000/api/packages/"
+        "http://127.0.0.1:8000/api/packages/?status=approved"
       );
 
       const data = await response.json();
 
-      setPackages(data);
+      const list = data.results ?? data;
+
+      // Safety net: filter client-side too, in case the API
+      // doesn't support the ?status= query param yet.
+      const approvedOnly = list.filter(
+        (pkg) => !pkg.status || pkg.status === "approved"
+      );
+
+      setPackages(approvedOnly);
 
     } catch (error) {
       console.error(error);
@@ -30,36 +38,26 @@ export default function UserPackagesPage() {
   }, []);
 
   return (
-    <div
-      className="
-      p-10
-      min-h-screen
-      w-full
-      bg-gradient-to-br
-      from-[#FFF9F5]
-      via-[#FDF7EE]
-      to-[#F8ECE8]
-    "
-    >
+    <div className="vv-page p-10">
 
-      <h1 className="text-4xl font-bold text-[#800020] text-center">
+      <h1 className="text-4xl font-bold text-white text-center">
         Our Packages
       </h1>
 
-      <p className="text-center text-gray-500 mt-2">
+      <p className="text-center vv-text-muted mt-2">
         Choose the perfect package for your event
       </p>
 
       {/* Loading state */}
       {loading && (
-        <p className="text-center mt-10 text-[#800020]">
+        <p className="text-center mt-10" style={{ color: "var(--gold)" }}>
           Loading packages...
         </p>
       )}
 
       {/* No packages */}
       {!loading && packages.length === 0 && (
-        <p className="text-center mt-10 text-gray-500">
+        <p className="text-center mt-10 vv-text-muted">
           No packages available at the moment.
         </p>
       )}
@@ -80,14 +78,7 @@ export default function UserPackagesPage() {
 
           <div
             key={pkg.id}
-            className="
-            bg-white
-            rounded-3xl
-            overflow-hidden
-            shadow-xl
-            hover:shadow-2xl
-            transition
-          "
+            className="vv-card overflow-hidden hover:shadow-2xl transition"
           >
 
             {pkg.image && (
@@ -104,54 +95,37 @@ export default function UserPackagesPage() {
 
             <div className="p-6">
 
-              <h2
-                className="
-                text-2xl
-                font-bold
-                text-[#800020]
-              "
-              >
+              <h2 className="text-2xl font-bold text-white">
                 {pkg.name}
               </h2>
 
               <p
-                className="
-                text-[#C5A059]
-                font-bold
-                text-xl
-                mt-2
-              "
+                className="font-bold text-xl mt-2"
+                style={{ color: "var(--gold)" }}
               >
                 LKR {pkg.price}
               </p>
 
-              <p className="mt-4 text-gray-600">
+              <p className="mt-4 vv-text-muted">
                 {pkg.description}
               </p>
 
               <div className="mt-4">
-                <strong>Includes:</strong>
-                <p>{pkg.inclusions}</p>
+                <strong className="text-white">Includes:</strong>
+                <p className="vv-text-muted">{pkg.inclusions}</p>
               </div>
 
-              <div className="mt-3 text-sm text-[#800020] font-semibold">
+              <div
+                className="mt-3 text-sm font-semibold"
+                style={{ color: "var(--gold-light)" }}
+              >
                 Delivery: {pkg.delivery_time}
               </div>
 
               {/* Booking button instead of Edit/Delete */}
               <button
                 onClick={() => alert(`Booking request sent for ${pkg.name}`)}
-                className="
-                mt-6
-                w-full
-                bg-[#800020]
-                text-white
-                px-5
-                py-3
-                rounded-full
-                hover:bg-[#5E0017]
-                transition
-              "
+                className="vv-btn-gold w-full mt-6"
               >
                 Book Now
               </button>

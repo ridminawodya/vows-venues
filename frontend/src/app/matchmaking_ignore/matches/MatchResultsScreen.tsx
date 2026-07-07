@@ -123,8 +123,8 @@ function MatchDetailModal({
               <div
                 className="w-12 h-12 rounded-2xl flex items-center justify-center font-serif font-bold text-lg flex-shrink-0"
                 style={{
-                  background: "rgba(197,160,89,0.20)",
-                  border: "1px solid rgba(197,160,89,0.30)",
+                  background: "rgba(212,175,55,0.20)",
+                  border: "1px solid rgba(212,175,55,0.30)",
                   color: "var(--brand-gold-light)",
                 }}
               >
@@ -233,7 +233,7 @@ function MatchDetailModal({
           {match.porondam?.warnings?.length > 0 && (
             <div
               className="p-4 rounded-2xl"
-              style={{ background: "rgba(197,160,89,0.08)", border: "1px solid var(--color-border-gold)" }}
+              style={{ background: "rgba(212,175,55,0.08)", border: "1px solid var(--color-border-gold)" }}
             >
               <div className="flex items-center gap-2 mb-2">
                 <AlertTriangle className="w-4 h-4 flex-shrink-0" style={{ color: "var(--brand-gold-deep)" }} aria-hidden="true" />
@@ -364,7 +364,7 @@ export default function MatchResultsScreen({
         >
           <div
             className="w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0"
-            style={{ background: "rgba(197,160,89,0.12)" }}
+            style={{ background: "rgba(212,175,55,0.12)" }}
           >
             <AlertTriangle className="w-5 h-5" style={{ color: "var(--color-secondary)" }} aria-hidden="true" />
           </div>
@@ -503,7 +503,7 @@ export default function MatchResultsScreen({
                 {m.porondam && (
                   <div
                     className="mt-3 ml-9 flex items-center gap-2 rounded-xl p-2.5"
-                    style={{ background: "rgba(197,160,89,0.07)", border: "1px solid rgba(197,160,89,0.20)" }}
+                    style={{ background: "rgba(212,175,55,0.07)", border: "1px solid rgba(212,175,55,0.20)" }}
                   >
                     <Sparkles className="w-3.5 h-3.5 flex-shrink-0" style={{ color: "var(--color-secondary)" }} aria-hidden="true" />
                     <span className="font-sans text-xs font-semibold" style={{ color: "var(--color-secondary-dark)" }}>

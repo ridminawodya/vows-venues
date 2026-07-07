@@ -4,7 +4,7 @@ import { useCouple } from "../context/CoupleContext";
 import { useQuery, useMutation } from "../hooks/useQuery";
 import { paymentsApi, formatLKR, hoursUntil, pencilPct, formatDate } from "@/lib/api";
 import type { PaymentMethod, Payment } from "@/lib/types";
-import { Badge, Card, Button, Divider, StepBar, PriceRow, TimerBar, Alert } from "@/components/ui";
+import { Badge, Card, Button, Divider, StepBar, PriceRow, TimerBar, Alert } from "../theme-ui";
 
 const STEPS = ["Proposal accepted", "Advance payment", "Event day", "Final payment"];
 
@@ -63,8 +63,8 @@ export default function PaymentPage() {
 
   if (!proposal) return (
     <div className="text-center py-16">
-      <p className="font-display text-2xl text-[#1C1612] mb-2">No proposal to pay for</p>
-      <p className="text-[#7A6E66]">Accept a proposal first, then return here to pay.</p>
+      <p className="font-display text-2xl text-[#2B1B3D] mb-2">No proposal to pay for</p>
+      <p className="text-[#7C6B8A]">Accept a proposal first, then return here to pay.</p>
     </div>
   );
 
@@ -72,8 +72,8 @@ export default function PaymentPage() {
     <div>
       <div className="flex items-start justify-between mb-2">
         <div>
-          <h2 className="font-display text-2xl text-[#1C1612]">Payment</h2>
-          <p className="text-[13px] text-[#7A6E66] mt-0.5">Secure your date with a 30% advance — balance settles after the event</p>
+          <h2 className="font-display text-2xl text-[#2B1B3D]">Payment</h2>
+          <p className="text-[13px] text-[#7C6B8A] mt-0.5">Secure your date with a 30% advance — balance settles after the event</p>
         </div>
         <Badge color={confirmed ? "success" : "warning"}>
           {confirmed ? "Booking confirmed" : `${expDays}d to confirm`}
@@ -94,7 +94,7 @@ export default function PaymentPage() {
         {/* Advance payment */}
         <Card>
           <div className="flex items-center justify-between mb-4">
-            <p className="text-[14px] font-medium text-[#1C1612]">Advance payment</p>
+            <p className="text-[14px] font-medium text-[#2B1B3D]">Advance payment</p>
             <Badge color={confirmed ? "success" : "warning"}>{confirmed ? "Paid" : "Due now"}</Badge>
           </div>
 
@@ -105,13 +105,13 @@ export default function PaymentPage() {
                 <p className="text-[12px] text-[#92400E]">{expHours}h left</p>
               </div>
               <TimerBar pct={pct} color={expDays <= 1 ? "danger" : "warning"} />
-              <p className="text-[11px] text-[#A89F98] mt-1.5">
+              <p className="text-[11px] text-[#9B8AA8] mt-1.5">
                 Cancels {formatDate(proposal.pencil_expires_at, { day: "numeric", month: "long", year: "numeric" })}
               </p>
             </div>
           )}
 
-          <div className="bg-[#F7F4EF] rounded-xl p-4 mb-4">
+          <div className="bg-[#F8F6F1] rounded-xl p-4 mb-4">
             <PriceRow label="Package total"    value={formatLKR(proposal.total)} />
             <PriceRow label="Advance (30%)"    value={formatLKR(proposal.advance_amount)} bold />
             <PriceRow label="Balance after event" value={formatLKR(proposal.balance_amount)} muted />
@@ -127,19 +127,19 @@ export default function PaymentPage() {
                     key={m}
                     onClick={() => setMethod(m)}
                     className={`flex-1 py-2 px-2 rounded-xl text-[12px] font-medium border transition-all
-                      ${method === m ? "border-[#8B1A2F] bg-[#FAECEE] text-[#8B1A2F]" : "border-[#E8E2D9] text-[#7A6E66] hover:border-[#C4607A]"}`}
+                      ${method === m ? "border-[#6B21A8] bg-[#F5E9EF] text-[#6B21A8]" : "border-[#E4D9EE] text-[#7C6B8A] hover:border-[#8B3A5C]"}`}
                   >
                     {METHOD_LABELS[m]}
                   </button>
                 ))}
               </div>
               <div className="mb-4">
-                <label className="block text-[12px] text-[#7A6E66] mb-1">{METHOD_LABELS[method]} reference</label>
+                <label className="block text-[12px] text-[#7C6B8A] mb-1">{METHOD_LABELS[method]} reference</label>
                 <input
                   value={reference}
                   onChange={e => setReference(e.target.value)}
                   placeholder={METHOD_PLACEHOLDERS[method]}
-                  className="w-full px-3 py-2 bg-[#F7F4EF] border border-[#D4CEBE] rounded-[10px] text-[14px] text-[#1C1612] placeholder-[#A89F98] focus:border-[#8B1A2F] focus:ring-2 focus:ring-[#8B1A2F]/10 outline-none transition-all"
+                  className="w-full px-3 py-2 bg-[#F8F6F1] border border-[#D8CBEA] rounded-[10px] text-[14px] text-[#2B1B3D] placeholder-[#9B8AA8] focus:border-[#6B21A8] focus:ring-2 focus:ring-[#6B21A8]/10 outline-none transition-all"
                 />
               </div>
               <Button
@@ -155,7 +155,7 @@ export default function PaymentPage() {
               {initiateMutation.error && (
                 <p className="text-[11px] text-[#991B1B] text-center mt-2">{initiateMutation.error}</p>
               )}
-              <p className="text-[11px] text-[#A89F98] text-center mt-2">Encrypted · booking secured instantly on payment</p>
+              <p className="text-[11px] text-[#9B8AA8] text-center mt-2">Encrypted · booking secured instantly on payment</p>
             </>
           ) : (
             <div className="text-center py-4">
@@ -163,7 +163,7 @@ export default function PaymentPage() {
                 <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#2D6A4F" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
               </div>
               <p className="font-medium text-[#2D6A4F] text-[14px]">{formatLKR(proposal.advance_amount)} paid</p>
-              <p className="text-[12px] text-[#A89F98] mt-0.5">Receipt sent to your email</p>
+              <p className="text-[12px] text-[#9B8AA8] mt-0.5">Receipt sent to your email</p>
             </div>
           )}
         </Card>
@@ -172,15 +172,15 @@ export default function PaymentPage() {
         <div className="space-y-4">
           <Card>
             <div className="flex items-center justify-between mb-4">
-              <p className="text-[14px] font-medium text-[#1C1612]">Final payment</p>
+              <p className="text-[14px] font-medium text-[#2B1B3D]">Final payment</p>
               <Badge color="neutral">Due after event</Badge>
             </div>
-            <div className="bg-[#F7F4EF] rounded-xl p-4 mb-4">
+            <div className="bg-[#F8F6F1] rounded-xl p-4 mb-4">
               <PriceRow label="Package total" value={formatLKR(proposal.total)} />
               <PriceRow label={confirmed ? "Advance paid" : "Advance (30%)"} value={`− ${formatLKR(proposal.advance_amount)}`} />
               <PriceRow label="Balance due"   value={formatLKR(proposal.balance_amount)} bold />
             </div>
-            <p className="text-[12px] text-[#7A6E66] mb-4 leading-relaxed">
+            <p className="text-[12px] text-[#7C6B8A] mb-4 leading-relaxed">
               Final payment window opens 3 days after the event. You'll receive a payment link via SMS and email.
             </p>
             <Button variant="secondary" className="w-full justify-center opacity-50 cursor-not-allowed" disabled>
@@ -192,21 +192,21 @@ export default function PaymentPage() {
           <Card>
             <p className="text-[13px] font-medium mb-3">Payment history</p>
             {payments.length === 0 && !paidPayment ? (
-              <p className="text-[12px] text-[#A89F98] text-center py-6">No payments recorded yet</p>
+              <p className="text-[12px] text-[#9B8AA8] text-center py-6">No payments recorded yet</p>
             ) : (
               <div className="space-y-1">
                 {[...(paidPayment ? [paidPayment] : []), ...payments.filter(p => p.id !== paidPayment?.id)].map(p => (
-                  <div key={p.id} className="flex justify-between items-start py-2.5 border-b border-[#F0EBE3] last:border-none">
+                  <div key={p.id} className="flex justify-between items-start py-2.5 border-b border-[#F1EAF7] last:border-none">
                     <div>
-                      <p className="text-[13px] font-medium text-[#1C1612]">
+                      <p className="text-[13px] font-medium text-[#2B1B3D]">
                         {p.payment_type === "advance" ? "Advance payment" : "Final payment"}
                       </p>
-                      <p className="text-[11px] text-[#A89F98]">
+                      <p className="text-[11px] text-[#9B8AA8]">
                         {METHOD_LABELS[p.method as PaymentMethod]} · {p.paid_at ? formatDate(p.paid_at, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "pending"}
                       </p>
                     </div>
                     <div className="text-right">
-                      <p className={`text-[13px] font-medium ${p.status === "success" ? "text-[#2D6A4F]" : "text-[#7A6E66]"}`}>
+                      <p className={`text-[13px] font-medium ${p.status === "success" ? "text-[#2D6A4F]" : "text-[#7C6B8A]"}`}>
                         {formatLKR(p.amount)}
                       </p>
                       <Badge color={p.status === "success" ? "success" : p.status === "failed" ? "danger" : "neutral"}>

@@ -65,7 +65,7 @@ export default function ProfileScreen({ profile, completionPct, onEdit }: Profil
         <div className="absolute inset-0 ornament opacity-[0.06] pointer-events-none" aria-hidden="true" />
         <div
           className="absolute top-0 right-0 w-72 h-72 rounded-full pointer-events-none"
-          style={{ background: "rgba(197,160,89,0.08)", transform: "translate(30%, -40%)" }}
+          style={{ background: "rgba(212,175,55,0.08)", transform: "translate(30%, -40%)" }}
           aria-hidden="true"
         />
 

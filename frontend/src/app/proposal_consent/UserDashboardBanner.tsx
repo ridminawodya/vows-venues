@@ -125,11 +125,11 @@ export default function UserDashboardBanner({
       <div className="relative rounded-3xl overflow-hidden shadow-xl">
 
         {/* Background layers */}
-        <div className="absolute inset-0 bg-gradient-to-br from-[#4a1225] via-[#5c1a2e] to-[#1a0610]" />
+        <div className="absolute inset-0 bg-gradient-to-br from-[#6B21A8] via-[#5c1a2e] to-[#1a0610]" />
         {/* Radial glow top-right */}
         <div className="absolute -top-20 -right-20 w-80 h-80 rounded-full bg-[#d4af37]/10 blur-3xl pointer-events-none" />
         {/* Soft arc bottom */}
-        <div className="absolute -bottom-12 -left-12 w-56 h-56 rounded-full bg-[#4a1225]/60 blur-2xl pointer-events-none" />
+        <div className="absolute -bottom-12 -left-12 w-56 h-56 rounded-full bg-[#6B21A8]/60 blur-2xl pointer-events-none" />
 
         {/* Decorative silk pattern — thin offset lines */}
         <svg className="absolute inset-0 w-full h-full opacity-[0.04] pointer-events-none" preserveAspectRatio="none">

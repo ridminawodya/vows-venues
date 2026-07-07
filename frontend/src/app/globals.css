@@ -1,14 +1,14 @@
 @import "tailwindcss";
 
 body {
-  background: #1a0000;
+  background: #1d0225;
   color: white;
   font-family: sans-serif;
 }
 
 .vv-bg {
   min-height: 100vh;
-  background: linear-gradient(135deg, #1a0000 0%, #3d0000 30%, #1a0000 60%, #0d0000 100%);
+  background: linear-gradient(135deg, #17021d 0%, #320435 30%, #0c000f 60%, #0b0011 100%);
 }
 
 .glass-card {
@@ -185,9 +185,9 @@ body {
 
 :root {
   /* ---- Brand (exact — do not drift) ---- */
-  --brand-burgundy:      #800020;
-  --brand-burgundy-deep: #5C0017;
-  --brand-burgundy-soft: #A33952;
+  ---brand-purple:        #6D28D9;
+--brand-purple-deep:   #3B0764;
+--brand-purple-soft:   #A78BFA;
   --brand-gold:          #C5A059;
   --brand-gold-light:    #E2C690;
   --brand-gold-deep:     #9B7D3F;
@@ -264,9 +264,9 @@ body {
   --color-card:           rgba(36, 26, 29, 0.92);
   --color-glass:          rgba(255, 255, 255, 0.05);
 
-  --color-primary:        #E0899C;
-  --color-primary-light:  #EAA8B6;
-  --color-primary-dark:   #C5677C;
+  --color-primary:       #C4B5FD;
+  --color-primary-light: #DDD6FE;
+  --color-primary-dark:  #A78BFA;
   --color-secondary:      var(--brand-gold-light);
   --color-secondary-light:#EFD9AE;
   --color-secondary-dark: var(--brand-gold);
@@ -651,7 +651,7 @@ h1, h2, h3, .heading {
     scroll-behavior: smooth;
   }
   body {
-    background-color: #1a0008;
+    background-color: #0F051A;
     color: #fdf8f0;
     font-family: 'Jost', sans-serif;
     overflow-x: hidden;
@@ -724,10 +724,10 @@ h1, h2, h3, .heading {
   --foreground: #171717;
   
   /* Brand Colors */
-  --maroon-600: #991b1b;
-  --maroon-700: #7f1d1d;
-  --maroon-800: #450a0a;
-  --maroon-900: #290303;
+  --purple-600: #7c3aed;
+--purple-700: #6d28d9;
+--purple-800: #5b21b6;
+--purple-900: #3b0764;
   
   --gold-500: #ca8a04;
   --gold-600: #b45309;
@@ -740,10 +740,10 @@ h1, h2, h3, .heading {
   --color-foreground: var(--foreground);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
-  --color-maroon-600: var(--maroon-600);
-  --color-maroon-700: var(--maroon-700);
-  --color-maroon-800: var(--maroon-800);
-  --color-maroon-900: var(--maroon-900);
+ --color-purple-600: var(--purple-600);
+--color-purple-700: var(--purple-700);
+--color-purple-800: var(--purple-800);
+--color-purple-900: var(--purple-900);
   --color-gold-500: var(--gold-500);
   --color-gold-600: var(--gold-600);
   --color-gold-700: var(--gold-700);

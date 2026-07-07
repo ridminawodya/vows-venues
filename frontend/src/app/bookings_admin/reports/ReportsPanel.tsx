@@ -246,7 +246,7 @@ return (
 
 
 
-<h1 className="text-4xl font-bold text-[#2D1B14] mb-8">
+<h1 className="text-4xl font-bold text-[#3B0764] mb-8">
 
 
 Performance Reports

@@ -6,7 +6,6 @@ import { usePathname } from "next/navigation";
 import {
   Menu,
   Heart,
-  Users,
   HeartHandshake,
   ChevronRight,
   ShieldAlert,
@@ -18,7 +17,6 @@ import { useAppState } from "./AppStateContext";
 
 const navItems = [
   { key: "dashboard", href: "/proposal_consent/marriage_seeker", label: "Find Your Match", icon: Heart },
-  { key: "family", href: "/proposal_consent/family_member", label: "Family Portal", icon: Users },
 ] as const;
 
 function ShellInner({ children }: { children: React.ReactNode }) {
@@ -43,18 +41,18 @@ function ShellInner({ children }: { children: React.ReactNode }) {
 
   return (
     <>
-      <div className="relative h-screen w-screen flex bg-[#faf8f6] text-zinc-800 overflow-hidden font-sans select-none">
+      <div className="relative h-screen w-screen flex bg-[#F8F6F1] text-zinc-800 overflow-hidden font-sans select-none">
         <FloatingParticles />
 
         <aside
-          className={`h-full flex flex-col justify-between bg-[#4a1225] text-white flex-shrink-0 border-r border-white/5 relative z-30 shadow-[4px_0_24px_rgba(74,18,37,0.2)] transition-all duration-300 ease-in-out ${
+          className={`h-full flex flex-col justify-between bg-[#6B21A8] text-white flex-shrink-0 border-r border-white/5 relative z-30 shadow-[4px_0_24px_rgba(107,33,168,0.3)] transition-all duration-300 ease-in-out animate-fade-in-left ${
             isSidebarOpen ? "w-[280px] opacity-100" : "w-0 opacity-0 overflow-hidden pointer-events-none border-none"
           }`}
         >
           <div className="flex flex-col h-full justify-between overflow-hidden">
             <div>
               <div className="p-7 pt-10 pb-6 border-b border-white/10">
-                <p className="text-[13px] uppercase font-black tracking-[0.2em] text-[#d4af37] leading-none">
+                <p className="text-[13px] uppercase font-black tracking-[0.2em] text-[#D4AF37] leading-none animate-color-shift">
                   Matrimonial Portal
                 </p>
                 <p className="text-[10px] text-white/30 font-medium mt-1 tracking-widest uppercase">
@@ -70,15 +68,15 @@ function ShellInner({ children }: { children: React.ReactNode }) {
                       key={key}
                       href={href}
                       onClick={() => setIsSidebarOpen(false)}
-                      className={`w-full flex items-center gap-3.5 px-4 py-3.5 rounded-xl text-[13.5px] font-bold tracking-wide cursor-pointer transition-all duration-200 ${
+                      className={`w-full flex items-center gap-3.5 px-4 py-3.5 rounded-xl text-[13.5px] font-bold tracking-wide cursor-pointer transition-all duration-200 hover:shadow-lg ${
                         isActive
-                          ? "bg-white text-[#4a1225] shadow-lg"
+                          ? "bg-white text-[#6B21A8] shadow-lg animate-pulse-gold"
                           : "text-white/70 hover:text-white hover:bg-white/10"
                       }`}
                     >
                       <Icon className={`w-4 h-4 flex-shrink-0 ${isActive ? "stroke-[2.5]" : "stroke-2"}`} />
                       <span>{label}</span>
-                      {isActive && <ChevronRight className="w-3 h-3 ml-auto text-[#4a1225]/40" />}
+                      {isActive && <ChevronRight className="w-3 h-3 ml-auto text-[#6B21A8]/40" />}
                     </Link>
                   );
                 })}
@@ -86,13 +84,13 @@ function ShellInner({ children }: { children: React.ReactNode }) {
             </div>
 
             <div className="p-5 border-t border-white/10">
-              <div className="flex items-center gap-2.5 px-3 py-2.5 bg-white/5 rounded-xl">
-                <div className="w-7 h-7 rounded-full bg-[#d4af37]/20 flex items-center justify-center">
-                  <ShieldAlert className="w-4 h-4 text-[#d4af37]" />
+              <div className="flex items-center gap-2.5 px-3 py-2.5 bg-white/5 rounded-xl hover:bg-white/10 transition-all duration-300">
+                <div className="w-7 h-7 rounded-full bg-[#D4AF37]/20 flex items-center justify-center animate-pulse-gold">
+                  <ShieldAlert className="w-4 h-4 text-[#D4AF37]" />
                 </div>
                 <div>
                   <p className="text-[10px] font-black uppercase tracking-wider text-white/50">Secured by</p>
-                  <p className="text-[11px] font-bold text-[#d4af37]/80">V&V Privacy Shield</p>
+                  <p className="text-[11px] font-bold text-[#D4AF37]/80 animate-color-shift">V&V Privacy Shield</p>
                 </div>
               </div>
             </div>
@@ -100,7 +98,7 @@ function ShellInner({ children }: { children: React.ReactNode }) {
         </aside>
 
         <div className="flex-1 flex flex-col h-full overflow-hidden relative z-10 w-full">
-          <header className="w-full h-[72px] px-6 flex items-center justify-between bg-[#4a1225] border-b border-[#d4af37]/15 relative z-40 flex-shrink-0 shadow-sm">
+          <header className="w-full h-[72px] px-6 flex items-center justify-between bg-[#1A0F2E] border-b border-[#D4AF37]/15 relative z-40 flex-shrink-0 shadow-sm">
             <div className="flex items-center gap-4">
               <button
                 onClick={() => setIsSidebarOpen(!isSidebarOpen)}
@@ -109,8 +107,8 @@ function ShellInner({ children }: { children: React.ReactNode }) {
                 <Menu className="w-4 h-4 stroke-2" />
               </button>
               <div className="flex items-center gap-3">
-                <div className="w-9 h-9 rounded-full border border-[#d4af37]/40 bg-white/5 flex items-center justify-center">
-                  <Heart className="w-4 h-4 text-[#d4af37] fill-[#d4af37]" />
+                <div className="w-9 h-9 rounded-full border border-[#D4AF37]/40 bg-white/5 flex items-center justify-center">
+                  <Heart className="w-4 h-4 text-[#D4AF37] fill-[#D4AF37]" />
                 </div>
                 <span className="text-[14px] font-black text-white tracking-widest uppercase">
                   Vows & Venues Panel
@@ -128,14 +126,14 @@ function ShellInner({ children }: { children: React.ReactNode }) {
             />
           </header>
 
-          <div className="px-8 py-3 bg-white border-b border-zinc-100 flex items-center gap-2">
-            <span className="text-[11px] font-black uppercase tracking-wider text-zinc-300">You are in</span>
-            <span className="text-[11px] font-black uppercase tracking-wider text-[#4a1225]">
+          <div className="px-8 py-3 bg-[#F8F6F1] border-b border-zinc-100 flex items-center gap-2">
+            <span className="text-[11px] font-black uppercase tracking-wider text-zinc-500">You are in</span>
+            <span className="text-[11px] font-black uppercase tracking-wider text-[#6B21A8]">
               {activeLabel}
             </span>
           </div>
 
-          <main className="flex-1 w-full h-full p-6 lg:p-8 overflow-y-auto flex flex-col items-stretch gap-6 bg-[#faf8f6]">
+          <main className="flex-1 w-full h-full p-6 lg:p-8 overflow-y-auto flex flex-col items-stretch gap-6 bg-[#F8F6F1]">
             {children}
           </main>
         </div>
@@ -145,8 +143,8 @@ function ShellInner({ children }: { children: React.ReactNode }) {
         <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 z-[100] animate-in fade-in duration-200">
           <div className="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl border border-zinc-100">
             <div className="flex items-center gap-3 mb-4">
-              <div className="w-10 h-10 rounded-xl bg-[#4a1225]/5 flex items-center justify-center">
-                <ShieldAlert className="w-5 h-5 text-[#4a1225]" />
+              <div className="w-10 h-10 rounded-xl bg-[#6B21A8]/5 flex items-center justify-center">
+                <ShieldAlert className="w-5 h-5 text-[#6B21A8]" />
               </div>
               <h4 className="text-sm font-black uppercase tracking-wider text-zinc-900">{dialog.title}</h4>
             </div>
@@ -160,7 +158,7 @@ function ShellInner({ children }: { children: React.ReactNode }) {
               </button>
               <button
                 onClick={dialog.onConfirm}
-                className="flex-1 px-4 py-2.5 bg-[#4a1225] text-white text-sm font-bold rounded-xl shadow hover:bg-[#5c172e] transition-colors"
+                className="flex-1 px-4 py-2.5 bg-[#6B21A8] text-white text-sm font-bold rounded-xl shadow hover:bg-[#7C3FB5] transition-colors"
               >
                 {dialog.confirmLabel}
               </button>

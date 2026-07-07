@@ -42,7 +42,7 @@ export default function Dashboard() {
     try {
       const response = await fetch("http://127.0.0.1:8000/api/reviews/");
       const data = await response.json();
-      const vendorReviews = data.filter(
+      const vendorReviews = (data.results ?? data).filter(
         (review) => review.agent === vendorId
       );
       setReviews(vendorReviews);
@@ -55,168 +55,68 @@ export default function Dashboard() {
     return (
       <div className="flex">
         <VendorSidebar />
-        <div className="ml-72 p-10">Loading Dashboard...</div>
+        <div className="ml-72 p-10 vv-page w-full min-h-screen" style={{ color: "var(--gold)" }}>
+          Loading Dashboard...
+        </div>
       </div>
     );
   }
 
+  const StatCard = ({ label, value, gold }) => (
+    <div className="vv-card p-8">
+      <h3 className="vv-text-muted">{label}</h3>
+      <p
+        className="text-5xl font-bold mt-3"
+        style={{ color: gold ? "var(--gold)" : "#FFFFFF" }}
+      >
+        {value}
+      </p>
+    </div>
+  );
+
   return (
     <div className="flex">
       <VendorSidebar />
-      <div
-        className="
-        ml-72
-        p-10
-        min-h-screen
-        w-full
-        bg-gradient-to-br
-        from-[#FFF9F5]
-        via-[#FDF7EE]
-        to-[#F8ECE8]
-      "
-      >
+      <div className="ml-72 p-10 min-h-screen w-full vv-page">
         <div className="mb-10">
-          <h1
-            className="
-            text-5xl
-            font-bold
-            text-[#800020]
-          "
-          >
+          <h1 className="text-5xl font-bold text-white">
             Dashboard Overview
           </h1>
-          <p className="text-gray-600 mt-2">
+          <p className="vv-text-muted mt-2">
             Welcome back,
-            <span className="font-bold text-[#800020]">
-              {" "}
-              {dashboard.vendor_name}
-            </span>
+            <span className="font-bold text-white"> {dashboard.vendor_name}</span>
           </p>
         </div>
 
         {/* Statistics Cards */}
-        <div
-          className="
-          grid
-          md:grid-cols-2
-          xl:grid-cols-3
-          gap-8
-          "
-        >
-          <div className="bg-white rounded-3xl p-8 shadow-xl">
-            <h3 className="text-gray-500">Total Bookings</h3>
-            <p
-              className="
-              text-5xl
-              font-bold
-              text-[#800020]
-              mt-3
-              "
-            >
-              {dashboard.total_bookings}
-            </p>
-          </div>
-
-          <div className="bg-white rounded-3xl p-8 shadow-xl">
-            <h3 className="text-gray-500">Pending Requests</h3>
-            <p
-              className="
-              text-5xl
-              font-bold
-              text-[#C5A059]
-              mt-3
-              "
-            >
-              {dashboard.pending_requests}
-            </p>
-          </div>
-
-          <div className="bg-white rounded-3xl p-8 shadow-xl">
-            <h3 className="text-gray-500">Total Revenue</h3>
-            <p
-              className="
-              text-4xl
-              font-bold
-              text-[#800020]
-              mt-3
-              "
-            >
-              LKR {dashboard.total_revenue}
-            </p>
-          </div>
-
-          <div className="bg-white rounded-3xl p-8 shadow-xl">
-            <h3 className="text-gray-500">Portfolio Images</h3>
-            <p
-              className="
-              text-5xl
-              font-bold
-              text-[#C5A059]
-              mt-3
-              "
-            >
-              {dashboard.portfolio_images}
-            </p>
-          </div>
-
-          <div className="bg-white rounded-3xl p-8 shadow-xl">
-            <h3 className="text-gray-500">Average Rating</h3>
-            <p
-              className="
-              text-5xl
-              font-bold
-              text-[#800020]
-              mt-3
-              "
-            >
-              {dashboard.average_rating} ★
-            </p>
-          </div>
-
-          <div className="bg-white rounded-3xl p-8 shadow-xl">
-            <h3 className="text-gray-500">Active Packages</h3>
-            <p
-              className="
-              text-5xl
-              font-bold
-              text-[#C5A059]
-              mt-3
-              "
-            >
-              {dashboard.total_packages}
-            </p>
-          </div>
+        <div className="grid md:grid-cols-2 xl:grid-cols-3 gap-8">
+          <StatCard label="Total Bookings" value={dashboard.total_bookings} />
+          <StatCard label="Pending Requests" value={dashboard.pending_requests} gold />
+          <StatCard label="Total Revenue" value={`LKR ${dashboard.total_revenue}`} />
+          <StatCard label="Portfolio Images" value={dashboard.portfolio_images} gold />
+          <StatCard label="Average Rating" value={`${dashboard.average_rating} ★`} />
+          <StatCard label="Active Packages" value={dashboard.total_packages} gold />
         </div>
 
         {/* Recent Reviews */}
         <div className="mt-12">
-          <h2
-            className="
-            text-3xl
-            font-bold
-            text-[#800020]
-            mb-6
-            "
-          >
+          <h2 className="text-3xl font-bold text-white mb-6">
             Recent Reviews
           </h2>
 
           <div className="space-y-5">
             {reviews.length === 0 ? (
-              <div className="bg-white rounded-3xl shadow-lg p-8">
-                <p className="text-gray-500">No reviews yet.</p>
+              <div className="vv-card p-8">
+                <p className="vv-text-muted">No reviews yet.</p>
               </div>
             ) : (
               reviews.slice(0, 5).map((review) => (
-                <div
-                  key={review.id}
-                  className="bg-white p-6 rounded-3xl shadow-lg"
-                >
-                  <p className="font-semibold">{review.customer_name}</p>
-                  <p className="text-[#C5A059]">
+                <div key={review.id} className="vv-card p-6">
+                  <p className="font-semibold text-white">{review.customer_name}</p>
+                  <p style={{ color: "var(--gold)" }}>
                     {"⭐".repeat(review.rating)}
                   </p>
-                  <p className="mt-2 text-gray-600">{review.comment}</p>
+                  <p className="mt-2 vv-text-muted">{review.comment}</p>
                 </div>
               ))
             )}

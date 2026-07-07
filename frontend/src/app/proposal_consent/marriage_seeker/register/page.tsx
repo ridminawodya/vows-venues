@@ -82,7 +82,7 @@ export default function RegisterPage() {
 
       {/* Title */}
       <div className="anim-fade-up mb-7">
-        <div className="text-xs tracking-[0.2em] uppercase mb-2" style={{color:'rgba(197,160,89,0.5)'}}>
+        <div className="text-xs tracking-[0.2em] uppercase mb-2" style={{color:'rgba(212,175,55,0.5)'}}>
           {mode === 'choose' ? 'Step 1 of 2' : 'Step 1 of 2 — Email'}
         </div>
         <h1 className="display-title text-4xl cream-text mb-2">
@@ -116,7 +116,7 @@ export default function RegisterPage() {
           {/* Divider */}
           <div className="flex items-center gap-3">
             <div className="gold-rule flex-1" />
-            <span className="text-xs" style={{color:'rgba(197,160,89,0.4)'}}>or</span>
+            <span className="text-xs" style={{color:'rgba(212,175,55,0.4)'}}>or</span>
             <div className="gold-rule flex-1" />
           </div>
 
@@ -140,7 +140,7 @@ export default function RegisterPage() {
           {/* Back button */}
           <button type="button" onClick={() => { setError(''); setMode('choose') }}
             className="text-xs mb-5 flex items-center gap-1 hover:underline"
-            style={{color:'rgba(197,160,89,0.5)', background:'none', border:'none', cursor:'pointer'}}>
+            style={{color:'rgba(212,175,55,0.5)', background:'none', border:'none', cursor:'pointer'}}>
             ← Back
           </button>
 

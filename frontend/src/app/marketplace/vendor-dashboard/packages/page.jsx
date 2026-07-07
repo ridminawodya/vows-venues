@@ -3,7 +3,29 @@
 import { useEffect, useState } from "react";
 import VendorSidebar from "../../VendorSidebar";
 
+const CATEGORY_OPTIONS = [
+  "Photography",
+  "Catering",
+  "Decoration",
+  "Music",
+  "Makeup",
+  "Venue",
+  "Transport",
+  "Cake",
+  "Dress",
+  "Jewellery",
+  "Planning",
+];
+
+const STATUS_BADGE = {
+  pending: { label: "Pending Approval", className: "vv-badge-pending" },
+  approved: { label: "Approved", className: "vv-badge-approved" },
+  rejected: { label: "Rejected", className: "vv-badge-rejected" },
+};
+
 export default function PackagesPage() {
+
+  const vendorId = 1;
 
   const [packages, setPackages] = useState([]);
 
@@ -11,6 +33,7 @@ export default function PackagesPage() {
 
   const [newPackage, setNewPackage] = useState({
     name: "",
+    category: "",
     price: "",
     image: "",
     description: "",
@@ -52,6 +75,7 @@ export default function PackagesPage() {
 
     setNewPackage({
       name: pkg.name,
+      category: pkg.category || "",
       price: pkg.price,
       image: pkg.image || "",
       description: pkg.description,
@@ -63,6 +87,29 @@ export default function PackagesPage() {
       top: 0,
       behavior: "smooth",
     });
+  };
+
+  // Notify admin whenever a vendor submits/updates a package for approval
+  const notifyAdmin = async (packageName, isEdit) => {
+    try {
+      await fetch("http://127.0.0.1:8000/api/notifications/", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          audience: "admin",
+          vendor: vendorId,
+          title: isEdit ? "Package Updated — Approval Needed" : "New Package Submitted",
+          message: `Vendor #${vendorId} ${isEdit ? "updated" : "submitted"} the package "${packageName}". Please review and approve or reject it.`,
+          is_read: false,
+        }),
+      });
+    } catch (error) {
+      // Non-blocking: package save should still succeed even if the
+      // notification call fails (e.g. backend endpoint not ready yet).
+      console.error("Failed to notify admin:", error);
+    }
   };
 
   // Add or Update Package
@@ -84,14 +131,20 @@ export default function PackagesPage() {
       const payload = {
         agent: 1,
         name: newPackage.name,
+        category: newPackage.category,
         price: newPackage.price,
         image: newPackage.image,
         description: newPackage.description,
         inclusions: newPackage.inclusions,
         delivery_time: newPackage.deliveryTime,
+        // Every new/edited package goes back to "pending" and must be
+        // reviewed by an admin before it appears on the public site.
+        status: "pending",
       };
 
-      if (editingId) {
+      const isEdit = Boolean(editingId);
+
+      if (isEdit) {
 
         response = await fetch(
           `http://127.0.0.1:8000/api/packages/${editingId}/`,
@@ -121,15 +174,19 @@ export default function PackagesPage() {
       if (response.ok) {
 
         alert(
-          editingId
-            ? "Package Updated Successfully"
-            : "Package Added Successfully"
+          isEdit
+            ? "Package updated and sent for admin re-approval."
+            : "Package submitted! It will go live once an admin approves it."
         );
+
+        // Let the admin know a package is waiting for review
+        notifyAdmin(newPackage.name, isEdit);
 
         setEditingId(null);
 
         setNewPackage({
           name: "",
+          category: "",
           price: "",
           image: "",
           description: "",
@@ -180,43 +237,27 @@ export default function PackagesPage() {
 
       <VendorSidebar />
 
-      <div
-        className="
-        ml-72
-        p-10
-        min-h-screen
-        w-full
-        bg-gradient-to-br
-        from-[#FFF9F5]
-        via-[#FDF7EE]
-        to-[#F8ECE8]
-      "
-      >
+      <div className="ml-72 p-10 min-h-screen w-full vv-page">
 
-        <h1 className="text-4xl font-bold text-[#800020]">
+        <h1 className="text-4xl font-bold text-white">
           Manage Packages
         </h1>
 
+        {/* Approval workflow notice */}
+        <div
+          className="mt-4 rounded-2xl p-4 text-sm"
+          style={{ background: "var(--gold-soft)", border: "1px solid var(--border-gold)", color: "var(--gold-light)" }}
+        >
+          ℹ️ Every new or edited package is sent to the admin team for
+          review. It will only appear to customers on the public site
+          once it has been <strong>approved</strong>.
+        </div>
+
         {/* Form */}
 
-        <div
-          className="
-          bg-white
-          rounded-3xl
-          shadow-xl
-          p-8
-          mt-8
-        "
-        >
+        <div className="vv-card p-8 mt-8">
 
-          <h2
-            className="
-            text-2xl
-            font-semibold
-            text-[#800020]
-            mb-6
-          "
-          >
+          <h2 className="text-2xl font-semibold text-white mb-6">
             {editingId
               ? "Edit Package"
               : "Add New Package"}
@@ -230,16 +271,23 @@ export default function PackagesPage() {
               placeholder="Package Name"
               value={newPackage.name}
               onChange={handleChange}
-              className="border p-3 rounded-xl"
+              className="vv-input"
             />
-            /*Category select */
+
+            {/* Category select */}
             <select
               name="category"
-              placeholder="Category"
               value={newPackage.category}
               onChange={handleChange}
-              className="border p-3 rounded-xl"
-            />
+              className="vv-input"
+            >
+              <option value="">Select Category</option>
+              {CATEGORY_OPTIONS.map((cat) => (
+                <option key={cat} value={cat}>
+                  {cat}
+                </option>
+              ))}
+            </select>
 
             <input
               type="number"
@@ -247,7 +295,7 @@ export default function PackagesPage() {
               placeholder="Price"
               value={newPackage.price}
               onChange={handleChange}
-              className="border p-3 rounded-xl"
+              className="vv-input"
             />
 
             <input
@@ -256,7 +304,7 @@ export default function PackagesPage() {
               placeholder="Image URL"
               value={newPackage.image}
               onChange={handleChange}
-              className="border p-3 rounded-xl"
+              className="vv-input"
             />
 
             <input
@@ -265,7 +313,7 @@ export default function PackagesPage() {
               placeholder="Delivery Time"
               value={newPackage.deliveryTime}
               onChange={handleChange}
-              className="border p-3 rounded-xl"
+              className="vv-input"
             />
 
           </div>
@@ -276,13 +324,7 @@ export default function PackagesPage() {
             value={newPackage.description}
             onChange={handleChange}
             rows="3"
-            className="
-            w-full
-            border
-            p-3
-            rounded-xl
-            mt-5
-          "
+            className="vv-input mt-5"
           />
 
           <textarea
@@ -291,144 +333,97 @@ export default function PackagesPage() {
             value={newPackage.inclusions}
             onChange={handleChange}
             rows="3"
-            className="
-            w-full
-            border
-            p-3
-            rounded-xl
-            mt-5
-          "
+            className="vv-input mt-5"
           />
 
-          <button
-            onClick={savePackage}
-            className="
-            mt-6
-            bg-[#800020]
-            text-white
-            px-8
-            py-3
-            rounded-full
-            hover:bg-[#5E0017]
-            transition
-          "
-          >
+          <button onClick={savePackage} className="vv-btn-gold mt-6">
             {editingId
               ? "Update Package"
-              : "Add Package"}
+              : "Submit for Approval"}
           </button>
 
         </div>
 
         {/* Package List */}
 
-        <div
-          className="
-          mt-10
-          grid
-          md:grid-cols-2
-          xl:grid-cols-3
-          gap-8
-        "
-        >
+        <div className="mt-10 grid md:grid-cols-2 xl:grid-cols-3 gap-8">
 
-          {packages.map((pkg) => (
+          {packages.map((pkg) => {
+            const status = pkg.status || "pending";
+            const badge = STATUS_BADGE[status] || STATUS_BADGE.pending;
 
-            <div
-              key={pkg.id}
-              className="
-              bg-white
-              rounded-3xl
-              overflow-hidden
-              shadow-xl
-            "
-            >
+            return (
+              <div key={pkg.id} className="vv-card overflow-hidden">
 
-              {pkg.image && (
-                <img
-                  src={pkg.image}
-                  alt={pkg.name}
-                  className="
-                  w-full
-                  h-56
-                  object-cover
-                "
-                />
-              )}
+                {pkg.image && (
+                  <img
+                    src={pkg.image}
+                    alt={pkg.name}
+                    className="w-full h-56 object-cover"
+                  />
+                )}
 
-              <div className="p-6">
+                <div className="p-6">
 
-                <h2
-                  className="
-                  text-2xl
-                  font-bold
-                  text-[#800020]
-                "
-                >
-                  {pkg.name}
-                </h2>
+                  <div className="flex items-center justify-between gap-3 flex-wrap">
+                    <h2 className="text-2xl font-bold text-white">
+                      {pkg.name}
+                    </h2>
 
-                <p
-                  className="
-                  text-[#C5A059]
-                  font-bold
-                  text-xl
-                  mt-2
-                "
-                >
-                  LKR {pkg.price}
-                </p>
+                    <span className={`vv-badge ${badge.className}`}>
+                      {badge.label}
+                    </span>
+                  </div>
 
-                <p className="mt-4 text-gray-600">
-                  {pkg.description}
-                </p>
+                  <p className="font-bold text-xl mt-2" style={{ color: "var(--gold)" }}>
+                    LKR {pkg.price}
+                  </p>
 
-                <div className="mt-4">
-                  <strong>Includes:</strong>
-                  <p>{pkg.inclusions}</p>
-                </div>
+                  <p className="mt-4 vv-text-muted">
+                    {pkg.description}
+                  </p>
 
-                <div className="mt-3 text-sm text-[#800020] font-semibold">
-                  Delivery: {pkg.delivery_time}
-                </div>
+                  <div className="mt-4">
+                    <strong className="text-white">Includes:</strong>
+                    <p className="vv-text-muted">{pkg.inclusions}</p>
+                  </div>
 
-                <div className="flex gap-3 mt-6">
+                  <div className="mt-3 text-sm font-semibold" style={{ color: "var(--gold-light)" }}>
+                    Delivery: {pkg.delivery_time}
+                  </div>
 
-                  <button
-                    onClick={() => editPackage(pkg)}
-                    className="
-                    bg-[#C5A059]
-                    text-white
-                    px-5
-                    py-2
-                    rounded-full
-                  "
-                  >
-                    Edit
-                  </button>
+                  {status === "rejected" && pkg.rejection_reason && (
+                    <div
+                      className="mt-4 rounded-xl p-3 text-sm"
+                      style={{ background: "rgba(239,68,68,0.1)", border: "1px solid rgba(239,68,68,0.3)", color: "#F87171" }}
+                    >
+                      Admin feedback: {pkg.rejection_reason}
+                    </div>
+                  )}
 
-                  <button
-                    onClick={() =>
-                      deletePackage(pkg.id)
-                    }
-                    className="
-                    bg-red-500
-                    text-white
-                    px-5
-                    py-2
-                    rounded-full
-                  "
-                  >
-                    Delete
-                  </button>
+                  <div className="flex gap-3 mt-6">
+
+                    <button
+                      onClick={() => editPackage(pkg)}
+                      className="vv-btn-outline text-sm !py-2"
+                    >
+                      Edit
+                    </button>
+
+                    <button
+                      onClick={() => deletePackage(pkg.id)}
+                      className="vv-btn-danger"
+                    >
+                      Delete
+                    </button>
+
+                  </div>
 
                 </div>
 
               </div>
-
-            </div>
-
-          ))}
+            );
+          })}
 
         </div>
 

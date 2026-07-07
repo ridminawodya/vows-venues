@@ -151,7 +151,7 @@ export default function SoftPreferencesScreen({ initialData, onSave }: SoftPrefS
                     className="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 transition-all"
                     style={{
                       background: active
-                        ? "linear-gradient(135deg, rgba(128,0,32,0.08), rgba(197,160,89,0.10))"
+                        ? "linear-gradient(135deg, rgba(128,0,32,0.08), rgba(212,175,55,0.10))"
                         : "var(--color-background-alt)",
                     }}
                     aria-hidden="true"

@@ -4,7 +4,7 @@ import { useCouple } from "../context/CoupleContext";
 import { useQuery, useMutation } from "../hooks/useQuery";
 import { vendorsApi, proposalsApi, formatLKR } from "@/lib/api";
 import type { Vendor, VendorPackage } from "@/lib/types";
-import { Badge, Card, Button, Divider, PriceRow, Alert } from "@/components/ui";
+import { Badge, Card, Button, Divider, PriceRow, Alert } from "../theme-ui";
 
 type Selection = Record<string, { vendor: Vendor; pkg: VendorPackage }>;
 
@@ -75,8 +75,8 @@ const { data: vendors, loading, error } = useQuery(
     <div>
       <div className="flex items-start justify-between mb-6">
         <div>
-          <h2 className="font-display text-2xl text-[#1C1612]">Choose your vendors</h2>
-          <p className="text-[13px] text-[#7A6E66] mt-0.5">Select one package per category, then submit your proposal for admin review</p>
+          <h2 className="font-display text-2xl text-[#2B1B3D]">Choose your vendors</h2>
+          <p className="text-[13px] text-[#7C6B8A] mt-0.5">Select one package per category, then submit your proposal for admin review</p>
         </div>
         <div className="flex gap-2 flex-wrap justify-end">
           {CATEGORIES.map(cat => (
@@ -95,8 +95,8 @@ const { data: vendors, loading, error } = useQuery(
             onClick={() => setActiveCategory(cat)}
             className={`px-3.5 py-1.5 rounded-lg text-[13px] font-medium transition-all border
               ${activeCategory === cat
-                ? "bg-[#8B1A2F] text-white border-[#8B1A2F]"
-                : "bg-white text-[#7A6E66] border-[#E8E2D9] hover:border-[#C4607A] hover:text-[#8B1A2F]"
+                ? "bg-[#6B21A8] text-white border-[#6B21A8]"
+                : "bg-white text-[#7C6B8A] border-[#E4D9EE] hover:border-[#8B3A5C] hover:text-[#6B21A8]"
               }`}
           >
             {CAT_ICON[cat]} {cat}
@@ -104,7 +104,7 @@ const { data: vendors, loading, error } = useQuery(
         ))}
       </div>
 
-      {loading && <div className="animate-pulse space-y-4">{[0,1,2].map(i => <div key={i} className="h-56 bg-[#EDE9E1] rounded-2xl" />)}</div>}
+      {loading && <div className="animate-pulse space-y-4">{[0,1,2].map(i => <div key={i} className="h-56 bg-[#EDE3F5] rounded-2xl" />)}</div>}
       {error   && <Alert type="danger" title="Could not load vendors" message={error} />}
 
       {!loading && !error && (
@@ -118,29 +118,29 @@ const { data: vendors, loading, error } = useQuery(
                 <div key={cat}>
                   <div className="flex items-center gap-2 mb-3">
                     <span className="text-[16px]">{CAT_ICON[cat]}</span>
-                    <p className="text-[13px] font-medium text-[#4A3F36]">{cat}</p>
+                    <p className="text-[13px] font-medium text-[#4A2E63]">{cat}</p>
                     {covered.has(cat) && <Badge color="success">Selected</Badge>}
                   </div>
                   <div className="grid grid-cols-2 gap-3">
                     {catVendors.map(vendor => {
                       const isVendorSel = selection[cat]?.vendor.id === vendor.id;
                       return (
-                        <div key={vendor.id} className={`bg-white border rounded-2xl p-4 transition-all ${isVendorSel ? "border-[#8B1A2F] ring-1 ring-[#8B1A2F]/20" : "border-[#E8E2D9] hover:border-[#C4607A]"}`}>
+                        <div key={vendor.id} className={`bg-white border rounded-2xl p-4 transition-all ${isVendorSel ? "border-[#6B21A8] ring-1 ring-[#6B21A8]/20" : "border-[#E4D9EE] hover:border-[#8B3A5C]"}`}>
                           <div className="flex items-start justify-between mb-1">
                             <div>
-                              <p className="text-[14px] font-medium text-[#1C1612]">{vendor.name}</p>
-                              <p className="text-[12px] text-[#A89F98]">{vendor.description}</p>
+                              <p className="text-[14px] font-medium text-[#2B1B3D]">{vendor.name}</p>
+                              <p className="text-[12px] text-[#9B8AA8]">{vendor.description}</p>
                             </div>
                             {isVendorSel && (
-                              <div className="w-5 h-5 rounded-full bg-[#8B1A2F] flex items-center justify-center shrink-0 ml-2">
+                              <div className="w-5 h-5 rounded-full bg-[#6B21A8] flex items-center justify-center shrink-0 ml-2">
                                 <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
                               </div>
                             )}
                           </div>
                           <div className="flex items-center gap-1 mb-3">
-                            <svg width="11" height="11" viewBox="0 0 24 24" fill="#E2B94A" stroke="#E2B94A" strokeWidth="1"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
-                            <span className="text-[12px] text-[#7A6E66]">{vendor.rating}</span>
-                            {vendor.district && <span className="text-[11px] text-[#A89F98] ml-1">· {vendor.district}</span>}
+                            <svg width="11" height="11" viewBox="0 0 24 24" fill="#D4AF37" stroke="#D4AF37" strokeWidth="1"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                            <span className="text-[12px] text-[#7C6B8A]">{vendor.rating}</span>
+                            {vendor.district && <span className="text-[11px] text-[#9B8AA8] ml-1">· {vendor.district}</span>}
                           </div>
                           <Divider className="my-2" />
                           <div className="space-y-2">
@@ -151,17 +151,17 @@ const { data: vendors, loading, error } = useQuery(
                                   key={pkg.id}
                                   onClick={() => selectPkg(vendor, pkg)}
                                   className={`flex items-start gap-2.5 p-2.5 rounded-xl cursor-pointer transition-all
-                                    ${isPkgSel ? "bg-[#FAECEE] border border-[#C4607A]" : "bg-[#F7F4EF] hover:bg-[#F0EBE3]"}`}
+                                    ${isPkgSel ? "bg-[#F5E9EF] border border-[#8B3A5C]" : "bg-[#F8F6F1] hover:bg-[#F1EAF7]"}`}
                                 >
-                                  <div className={`w-4 h-4 rounded-full border-2 flex items-center justify-center shrink-0 mt-0.5 transition-all ${isPkgSel ? "border-[#8B1A2F] bg-[#8B1A2F]" : "border-[#C4BEB5]"}`}>
+                                  <div className={`w-4 h-4 rounded-full border-2 flex items-center justify-center shrink-0 mt-0.5 transition-all ${isPkgSel ? "border-[#6B21A8] bg-[#6B21A8]" : "border-[#C7B8D6]"}`}>
                                     {isPkgSel && <div className="w-1.5 h-1.5 bg-white rounded-full" />}
                                   </div>
                                   <div className="flex-1 min-w-0">
                                     <div className="flex justify-between items-start">
-                                      <p className="text-[12px] font-medium text-[#1C1612]">{pkg.name}</p>
-                                      <p className="text-[12px] font-medium text-[#8B1A2F] shrink-0 ml-2">{formatLKR(pkg.price)}</p>
+                                      <p className="text-[12px] font-medium text-[#2B1B3D]">{pkg.name}</p>
+                                      <p className="text-[12px] font-medium text-[#6B21A8] shrink-0 ml-2">{formatLKR(pkg.price)}</p>
                                     </div>
-                                    <p className="text-[11px] text-[#A89F98] mt-0.5">{pkg.detail}</p>
+                                    <p className="text-[11px] text-[#9B8AA8] mt-0.5">{pkg.detail}</p>
                                   </div>
                                 </div>
                               );
@@ -179,18 +179,18 @@ const { data: vendors, loading, error } = useQuery(
           {/* Sticky sidebar */}
           <div className="w-72 shrink-0 sticky top-20 space-y-3">
             <Card>
-              <p className="text-[13px] font-medium text-[#1C1612] mb-3">Your custom proposal</p>
+              <p className="text-[13px] font-medium text-[#2B1B3D] mb-3">Your custom proposal</p>
               {selectedPkgs.length === 0 ? (
-                <p className="text-[12px] text-[#A89F98] text-center py-4">Select packages to see your total</p>
+                <p className="text-[12px] text-[#9B8AA8] text-center py-4">Select packages to see your total</p>
               ) : (
                 <div className="space-y-2 mb-3">
                   {Object.values(selection).map(({ vendor, pkg }) => (
                     <div key={vendor.id} className="flex justify-between items-start">
                       <div>
-                        <p className="text-[12px] font-medium text-[#1C1612]">{vendor.name}</p>
-                        <p className="text-[11px] text-[#A89F98]">{pkg.name}</p>
+                        <p className="text-[12px] font-medium text-[#2B1B3D]">{vendor.name}</p>
+                        <p className="text-[11px] text-[#9B8AA8]">{pkg.name}</p>
                       </div>
-                      <p className="text-[12px] text-[#1C1612] shrink-0 ml-2">{formatLKR(pkg.price)}</p>
+                      <p className="text-[12px] text-[#2B1B3D] shrink-0 ml-2">{formatLKR(pkg.price)}</p>
                     </div>
                   ))}
                 </div>
@@ -198,7 +198,7 @@ const { data: vendors, loading, error } = useQuery(
               {selectedPkgs.length > 0 && (
                 <>
                   <Divider className="my-2" />
-                  <div className="bg-[#F7F4EF] rounded-xl p-3">
+                  <div className="bg-[#F8F6F1] rounded-xl p-3">
                     <PriceRow label="Subtotal"        value={formatLKR(subtotal)} />
                     <PriceRow label="Service fee (3%)" value={formatLKR(fee)} />
                     <PriceRow label="Total"           value={formatLKR(total)} bold />
@@ -208,12 +208,12 @@ const { data: vendors, loading, error } = useQuery(
                     </div>
                   </div>
                   <div className="mt-3">
-                    <p className="text-[11px] text-[#A89F98] mb-1.5">Notes for admin (optional)</p>
+                    <p className="text-[11px] text-[#9B8AA8] mb-1.5">Notes for admin (optional)</p>
                     <textarea
                       value={notes}
                       onChange={e => setNotes(e.target.value)}
                       placeholder="Any special requirements..."
-                      className="w-full px-3 py-2 bg-[#F7F4EF] border border-[#D4CEBE] rounded-[10px] text-[13px] text-[#1C1612] placeholder-[#A89F98] focus:border-[#8B1A2F] outline-none resize-none min-h-[60px] transition-all"
+                      className="w-full px-3 py-2 bg-[#F8F6F1] border border-[#D8CBEA] rounded-[10px] text-[13px] text-[#2B1B3D] placeholder-[#9B8AA8] focus:border-[#6B21A8] outline-none resize-none min-h-[60px] transition-all"
                     />
                   </div>
                   <Button
@@ -239,13 +239,13 @@ const { data: vendors, loading, error } = useQuery(
 
             {/* Coverage checklist */}
             <Card>
-              <p className="text-[12px] text-[#A89F98] mb-2">Coverage checklist</p>
+              <p className="text-[12px] text-[#9B8AA8] mb-2">Coverage checklist</p>
               {CATEGORIES.map(cat => (
                 <div key={cat} className="flex items-center gap-2 py-1">
-                  <div className={`w-4 h-4 rounded-full flex items-center justify-center ${covered.has(cat) ? "bg-[#2D6A4F]" : "bg-[#E8E2D9]"}`}>
+                  <div className={`w-4 h-4 rounded-full flex items-center justify-center ${covered.has(cat) ? "bg-[#2D6A4F]" : "bg-[#E4D9EE]"}`}>
                     {covered.has(cat) && <svg width="8" height="8" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"/></svg>}
                   </div>
-                  <span className={`text-[12px] ${covered.has(cat) ? "text-[#2D6A4F] font-medium" : "text-[#A89F98]"}`}>{CAT_ICON[cat]} {cat}</span>
+                  <span className={`text-[12px] ${covered.has(cat) ? "text-[#2D6A4F] font-medium" : "text-[#9B8AA8]"}`}>{CAT_ICON[cat]} {cat}</span>
                 </div>
               ))}
             </Card>
