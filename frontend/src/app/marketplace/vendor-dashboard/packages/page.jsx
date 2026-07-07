@@ -92,6 +92,39 @@ export default function PackagesPage() {
     });
   };
 
+  // Handle image file selection (png/jpg only). Reads the file and
+  // converts it to a base64 data URL so it can be sent as a plain
+  // string inside the existing JSON payload, and used directly for
+  // the <img src="..."> preview.
+  const handleImageChange = (e) => {
+    const file = e.target.files && e.target.files[0];
+
+    if (!file) return;
+
+    const allowedTypes = ["image/png", "image/jpeg", "image/jpg"];
+
+    if (!allowedTypes.includes(file.type)) {
+      alert("Please select a PNG or JPG image");
+      e.target.value = "";
+      return;
+    }
+
+    const reader = new FileReader();
+
+    reader.onload = () => {
+      setNewPackage((prev) => ({
+        ...prev,
+        image: reader.result,
+      }));
+    };
+
+    reader.onerror = () => {
+      alert("Failed to read the selected image");
+    };
+
+    reader.readAsDataURL(file);
+  };
+
   // --- Inner table handlers ---
 
   const addCategoryEntry = () => {
@@ -179,9 +212,9 @@ export default function PackagesPage() {
     if (
       !newPackage.name ||
       !newPackage.price ||
-      !newPackage.description
+      categoryEntries.length === 0
     ) {
-      alert("Please fill required fields");
+      alert("Please fill required fields and add at least one category");
       return;
     }
 
@@ -190,12 +223,16 @@ export default function PackagesPage() {
       let response;
 
       // Combine the categories added in the inner table into a single
-      // comma-separated string for the main "category" field, and send
-      // the full category+description rows as category_details so they
-      // can be shown again if the vendor comes back to edit.
-      const combinedCategories = categoryEntries.length
-        ? categoryEntries.map((entry) => entry.category).join(", ")
-        : newPackage.category;
+      // comma-separated string for the main "category" field, and build
+      // the description/inclusions text straight from those rows since
+      // the standalone description/inclusions fields were removed.
+      const combinedCategories = categoryEntries
+        .map((entry) => entry.category)
+        .join(", ");
+
+      const combinedDescription = categoryEntries
+        .map((entry) => `${entry.category}: ${entry.description}`)
+        .join("\n");
 
       const payload = {
         agent: 1,
@@ -204,12 +241,12 @@ export default function PackagesPage() {
         category_details: JSON.stringify(categoryEntries),
         price: newPackage.price,
         image: newPackage.image,
-        description: newPackage.description,
-        inclusions: newPackage.inclusions,
+        description: combinedDescription,
+        inclusions: combinedDescription,
         delivery_time: newPackage.deliveryTime,
         // Every new/edited package goes back to "pending" and must be
         // reviewed by an admin before it appears on the public site.
-        status: "Pending",
+        status: "pending",
       };
 
       const isEdit = Boolean(editingId);
@@ -452,14 +489,23 @@ export default function PackagesPage() {
               className="vv-input"
             />
 
-            <input
-              type="text"
-              name="image"
-              placeholder="Image URL"
-              value={newPackage.image}
-              onChange={handleChange}
-              className="vv-input"
-            />
+            <div>
+              <input
+                type="file"
+                name="image"
+                accept="image/png, image/jpeg"
+                onChange={handleImageChange}
+                className="vv-input"
+              />
+
+              {newPackage.image && (
+                <img
+                  src={newPackage.image}
+                  alt="Package preview"
+                  className="object-cover w-16 h-16 mt-3 rounded-lg"
+                />
+              )}
+            </div>
 
             <input
               type="text"
@@ -471,24 +517,6 @@ export default function PackagesPage() {
             />
 
           </div>
-
-          <textarea
-            name="description"
-            placeholder="Description"
-            value={newPackage.description}
-            onChange={handleChange}
-            rows="3"
-            className="mt-5 vv-input"
-          />
-
-          <textarea
-            name="inclusions"
-            placeholder="Inclusions"
-            value={newPackage.inclusions}
-            onChange={handleChange}
-            rows="3"
-            className="mt-5 vv-input"
-          />
 
           <button onClick={savePackage} className="mt-6 vv-btn-gold">
             {editingId
@@ -513,7 +541,7 @@ export default function PackagesPage() {
                   <img
                     src={pkg.image}
                     alt={pkg.name}
-                    className="object-cover w-full h-56"
+                    className="object-cover w-full h-36"
                   />
                 )}
 
