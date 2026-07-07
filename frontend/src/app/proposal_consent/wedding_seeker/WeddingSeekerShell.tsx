@@ -27,9 +27,9 @@ export default function WeddingSeekerShell({ children }: { children: React.React
           isSidebarOpen ? "w-[280px] opacity-100" : "w-0 opacity-0 overflow-hidden pointer-events-none border-none"
         }`}
       >
-        <div className="flex flex-col h-full justify-between overflow-hidden">
+        <div className="flex flex-col justify-between h-full overflow-hidden">
           <div>
-            <div className="p-7 pt-10 pb-6 border-b border-white/10">
+            <div className="pt-10 pb-6 border-b p-7 border-white/10">
               <p className="text-[13px] uppercase font-black tracking-[0.2em] text-[#D4AF37] leading-none">
                 Matrimonial Portal
               </p>
@@ -74,12 +74,12 @@ export default function WeddingSeekerShell({ children }: { children: React.React
         </div>
       </aside>
 
-      <div className="flex-1 flex flex-col h-full overflow-hidden relative z-10 w-full">
+      <div className="relative z-10 flex flex-col flex-1 w-full h-full overflow-hidden">
         <header className="w-full h-[72px] px-6 flex items-center justify-between bg-[#1A0F2E] border-b border-[#D4AF37]/15 relative z-40 flex-shrink-0 shadow-sm">
           <div className="flex items-center gap-4">
             <button
               onClick={() => setIsSidebarOpen(!isSidebarOpen)}
-              className="w-10 h-10 flex items-center justify-center bg-white/5 border border-white/10 text-white/80 hover:bg-white/10 hover:text-white rounded-xl cursor-pointer transition-all"
+              className="flex items-center justify-center w-10 h-10 transition-all border cursor-pointer bg-white/5 border-white/10 text-white/80 hover:bg-white/10 hover:text-white rounded-xl"
             >
               <Menu className="w-4 h-4 stroke-2" />
             </button>
