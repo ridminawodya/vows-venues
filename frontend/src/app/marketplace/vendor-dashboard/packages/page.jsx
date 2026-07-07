@@ -3,20 +3,6 @@
 import { useEffect, useState } from "react";
 import VendorSidebar from "../../VendorSidebar";
 
-const CATEGORY_OPTIONS = [
-  "Photography",
-  "Catering",
-  "Decoration",
-  "Music",
-  "Makeup",
-  "Venue",
-  "Transport",
-  "Cake",
-  "Dress",
-  "Jewellery",
-  "Planning",
-];
-
 const STATUS_BADGE = {
   pending: { label: "Pending Approval", className: "vv-badge-pending" },
   approved: { label: "Approved", className: "vv-badge-approved" },
@@ -26,6 +12,8 @@ const STATUS_BADGE = {
 export default function PackagesPage() {
 
   const vendorId = 1;
+
+  const [vendorCategories, setVendorCategories] = useState([]);
 
   const [packages, setPackages] = useState([]);
 
@@ -57,8 +45,36 @@ export default function PackagesPage() {
     }
   };
 
+  // Load vendor's approved categories
+  const fetchVendorCategories = async () => {
+    try {
+      const response = await fetch(
+        `http://127.0.0.1:8000/api/vendors/${vendorId}/`
+      );
+
+      if (!response.ok) {
+        throw new Error("Vendor not found");
+      }
+
+      const data = await response.json();
+
+      if (data.category) {
+        setVendorCategories(
+          data.category
+            .split(",")
+            .map((item) => item.trim())
+        );
+      } else {
+        setVendorCategories([]);
+      }
+    } catch (error) {
+      console.error(error);
+    }
+  };
+
   useEffect(() => {
     fetchPackages();
+    fetchVendorCategories();
   }, []);
 
   const handleChange = (e) => {
@@ -237,7 +253,7 @@ export default function PackagesPage() {
 
       <VendorSidebar />
 
-      <div className="ml-72 p-10 min-h-screen w-full vv-page">
+      <div className="w-full min-h-screen p-10 ml-72 vv-page">
 
         <h1 className="text-4xl font-bold text-white">
           Manage Packages
@@ -245,7 +261,7 @@ export default function PackagesPage() {
 
         {/* Approval workflow notice */}
         <div
-          className="mt-4 rounded-2xl p-4 text-sm"
+          className="p-4 mt-4 text-sm rounded-2xl"
           style={{ background: "var(--gold-soft)", border: "1px solid var(--border-gold)", color: "var(--gold-light)" }}
         >
           ℹ️ Every new or edited package is sent to the admin team for
@@ -255,15 +271,15 @@ export default function PackagesPage() {
 
         {/* Form */}
 
-        <div className="vv-card p-8 mt-8">
+        <div className="p-8 mt-8 vv-card">
 
-          <h2 className="text-2xl font-semibold text-white mb-6">
+          <h2 className="mb-6 text-2xl font-semibold text-white">
             {editingId
               ? "Edit Package"
               : "Add New Package"}
           </h2>
 
-          <div className="grid md:grid-cols-2 gap-5">
+          <div className="grid gap-5 md:grid-cols-2">
 
             <input
               type="text"
@@ -282,7 +298,8 @@ export default function PackagesPage() {
               className="vv-input"
             >
               <option value="">Select Category</option>
-              {CATEGORY_OPTIONS.map((cat) => (
+
+              {vendorCategories.map((cat) => (
                 <option key={cat} value={cat}>
                   {cat}
                 </option>
@@ -324,7 +341,7 @@ export default function PackagesPage() {
             value={newPackage.description}
             onChange={handleChange}
             rows="3"
-            className="vv-input mt-5"
+            className="mt-5 vv-input"
           />
 
           <textarea
@@ -333,10 +350,10 @@ export default function PackagesPage() {
             value={newPackage.inclusions}
             onChange={handleChange}
             rows="3"
-            className="vv-input mt-5"
+            className="mt-5 vv-input"
           />
 
-          <button onClick={savePackage} className="vv-btn-gold mt-6">
+          <button onClick={savePackage} className="mt-6 vv-btn-gold">
             {editingId
               ? "Update Package"
               : "Submit for Approval"}
@@ -346,26 +363,26 @@ export default function PackagesPage() {
 
         {/* Package List */}
 
-        <div className="mt-10 grid md:grid-cols-2 xl:grid-cols-3 gap-8">
+        <div className="grid gap-8 mt-10 md:grid-cols-2 xl:grid-cols-3">
 
           {packages.map((pkg) => {
             const status = pkg.status || "pending";
             const badge = STATUS_BADGE[status] || STATUS_BADGE.pending;
 
             return (
-              <div key={pkg.id} className="vv-card overflow-hidden">
+              <div key={pkg.id} className="overflow-hidden vv-card">
 
                 {pkg.image && (
                   <img
                     src={pkg.image}
                     alt={pkg.name}
-                    className="w-full h-56 object-cover"
+                    className="object-cover w-full h-56"
                   />
                 )}
 
                 <div className="p-6">
 
-                  <div className="flex items-center justify-between gap-3 flex-wrap">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
                     <h2 className="text-2xl font-bold text-white">
                       {pkg.name}
                     </h2>
@@ -375,7 +392,7 @@ export default function PackagesPage() {
                     </span>
                   </div>
 
-                  <p className="font-bold text-xl mt-2" style={{ color: "var(--gold)" }}>
+                  <p className="mt-2 text-xl font-bold" style={{ color: "var(--gold)" }}>
                     LKR {pkg.price}
                   </p>
 
@@ -394,7 +411,7 @@ export default function PackagesPage() {
 
                   {status === "rejected" && pkg.rejection_reason && (
                     <div
-                      className="mt-4 rounded-xl p-3 text-sm"
+                      className="p-3 mt-4 text-sm rounded-xl"
                       style={{ background: "rgba(239,68,68,0.1)", border: "1px solid rgba(239,68,68,0.3)", color: "#F87171" }}
                     >
                       Admin feedback: {pkg.rejection_reason}
