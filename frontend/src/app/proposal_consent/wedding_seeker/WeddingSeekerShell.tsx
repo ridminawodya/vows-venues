@@ -9,7 +9,7 @@ const navItems = [
   { key: "home", href: "/proposal_consent/wedding_seeker/home", label: "Home", icon: Heart },
   { key: "proposal", href: "/proposal_consent/wedding_seeker/proposal", label: "My Proposal", icon: ClipboardList },
   { key: "payment", href: "/proposal_consent/wedding_seeker/payment", label: "Payments", icon: Wallet },
-  { key: "vendor", href: "/proposal_consent/wedding_seeker/vendor", label: "Vendors", icon: Store },
+  { key: "vendor", href: "/proposal_consent/wedding_seeker/vendor", label: "Packages", icon: Store },
   { key: "profile", href: "/proposal_consent/wedding_seeker/profile", label: "Profile", icon: UserCircle2 },
 ] as const;
 
