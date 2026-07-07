@@ -189,21 +189,24 @@ class Availability(models.Model):
 # ----------------------------
 
 class PortfolioImage(models.Model):
-
+    
     agent = models.ForeignKey(
         ServiceAgent,
         on_delete=models.CASCADE,
         related_name="portfolio_images"
     )
 
-    image_url = models.URLField()
+    image_url = models.TextField(
+        blank=True,
+        default=""
+    )
 
     created_at = models.DateTimeField(
         auto_now_add=True
     )
 
     def __str__(self):
-        return self.image_url
+        return f"Portfolio Image {self.id}"
 
 
 # ----------------------------
