@@ -1,34 +1,33 @@
-import Link from "next/link";
-
 export default function Hero() {
   return (
     <section
       className="
       relative
-      min-h-[85vh]
+      min-h-[80vh]
       flex
       items-center
       justify-center
-      bg-gradient-to-r
-      from-[#800020]
-      via-[#9A2143]
-      to-[#C5A059]
       overflow-hidden
       "
+      style={{
+        background:
+          "radial-gradient(60% 60% at 50% 35%, #241639 0%, #1A0F2E 55%, #150B24 100%)",
+      }}
     >
-      {/* Decorative Circles */}
+      {/* Decorative glows */}
+      <div
+        className="absolute top-10 left-10 w-72 h-72 rounded-full blur-3xl"
+        style={{ background: "rgba(167,139,250,0.15)" }}
+      ></div>
 
-      <div className="absolute top-10 left-10 w-72 h-72 bg-white/10 rounded-full blur-3xl"></div>
-
-      <div className="absolute bottom-10 right-10 w-96 h-96 bg-[#C5A059]/20 rounded-full blur-3xl"></div>
+      <div
+        className="absolute bottom-10 right-10 w-96 h-96 rounded-full blur-3xl"
+        style={{ background: "rgba(212,175,55,0.12)" }}
+      ></div>
 
       {/* Content */}
-
       <div className="text-center px-6 max-w-4xl z-10">
-
-        <p className="uppercase tracking-[6px] text-[#FDF7EE] mb-4">
-          Wedding Marketplace
-        </p>
+        <p className="vv-eyebrow mb-4">Wedding Marketplace</p>
 
         <h1
           className="
@@ -39,25 +38,25 @@ export default function Hero() {
           leading-tight
           "
         >
-           Trusted Suppliers. Verified Quality. 
-          <span className="block text-[#F8DFAF]">
+          Trusted Suppliers. Verified Quality.
+          <span className="block italic" style={{ color: "var(--gold)" }}>
             One Platform
           </span>
         </h1>
 
-        <p
-          className="
-          mt-6
-          text-lg
-          md:text-xl
-          text-white/90
-          "
-        >
-          Discover photographers, caterers, venues,
-          decorators, makeup artists and more —
-          all in one place.
+        <p className="mt-6 text-lg md:text-xl vv-text-muted">
+          Discover photographers, caterers, venues, decorators, makeup
+          artists and more — all in one place.
         </p>
 
+        <div className="mt-10 flex flex-col sm:flex-row items-center justify-center gap-4">
+          <a href="#services" className="vv-btn-gold">
+            Begin Your Heritage
+          </a>
+          <a href="/marketplace/vendors" className="vv-btn-outline">
+            Explore Journey
+          </a>
+        </div>
       </div>
     </section>
   );

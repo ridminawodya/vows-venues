@@ -137,25 +137,25 @@ export default function Availability() {
         <VendorSidebar />
       </div>
 
-      <div className="flex-1 ml-[280px] p-8 bg-[#FFF9F5] min-h-screen">
+      <div className="flex-1 ml-[280px] p-8 vv-page min-h-screen">
         {/* Dashboard Summary */}
         <div className="mb-6">
-          <h2 className="text-4xl font-bold text-[#800020]">
+          <h2 className="text-4xl font-bold text-white">
             Availability Management
           </h2>
-          <p className="text-gray-500 mt-2 text-xl">
+          <p className="vv-text-muted mt-2 text-xl">
             Total Blocked Dates:{" "}
-            <span className="font-semibold text-[#800020]">
+            <span className="font-semibold" style={{ color: "var(--gold)" }}>
               {totalBlockedDates}
             </span>
           </p>
         </div>
 
         {/* Main Card */}
-        <div className="bg-white rounded-[30px] shadow-xl p-8">
+        <div className="vv-card p-8">
           {/* Booking Reason */}
           <div className="mb-6">
-            <label className="block text-lg font-semibold text-[#800020] mb-2">
+            <label className="vv-label text-lg">
               Booking Reason
             </label>
 
@@ -164,17 +164,7 @@ export default function Availability() {
               value={bookingReason}
               onChange={(e) => setBookingReason(e.target.value)}
               placeholder="Example: Wedding Booking, Private Event, Family Function..."
-              className="
-                w-full
-                border
-                border-gray-300
-                rounded-2xl
-                p-4
-                focus:outline-none
-                focus:ring-2
-                focus:ring-[#800020]
-                resize-none
-              "
+              className="vv-input resize-none"
             />
           </div>
 
@@ -211,55 +201,46 @@ export default function Availability() {
 
           {/* Action Button */}
           <div className="flex justify-center mt-8">
-            <button
-              onClick={blockDate}
-              className="
-                bg-[#800020]
-                hover:bg-[#5E0017]
-                text-white
-                px-8
-                py-3
-                rounded-full
-                shadow-lg
-                transition-all
-              "
-            >
+            <button onClick={blockDate} className="vv-btn-gold">
               📅 Block Date
             </button>
           </div>
 
           {/* Legend */}
-          <div className="flex justify-center gap-10 mt-8 flex-wrap">
+          <div className="flex justify-center gap-10 mt-8 flex-wrap vv-text-muted">
             <div className="flex items-center gap-2">
-              <div className="w-5 h-5 rounded-full bg-[#800020]"></div>
+              <div className="w-5 h-5 rounded-full" style={{ background: "var(--gold)" }}></div>
               <span>Blocked</span>
             </div>
 
             <div className="flex items-center gap-2">
               <div
                 className="w-5 h-5 rounded-full"
-                style={{ background: "#C5A059" }}
+                style={{ background: "var(--purple-light)" }}
               ></div>
               <span>Today</span>
             </div>
 
             <div className="flex items-center gap-2">
-              <div className="w-5 h-5 rounded-full bg-[#FFF9F5] border"></div>
+              <div
+                className="w-5 h-5 rounded-full border"
+                style={{ background: "rgba(255,255,255,0.06)", borderColor: "var(--border-gold)" }}
+              ></div>
               <span>Available</span>
             </div>
           </div>
 
           {/* Selected Date */}
-          <div className="mt-8 bg-[#F8ECE8] rounded-2xl p-5">
-            <h3 className="font-semibold text-[#800020]">Selected Date</h3>
+          <div className="mt-8 rounded-2xl p-5" style={{ background: "var(--bg-input)", border: "1px solid var(--border-gold)" }}>
+            <h3 className="font-semibold text-white">Selected Date</h3>
 
-            <p className="mt-2 text-lg font-medium">{date.toDateString()}</p>
+            <p className="mt-2 text-lg font-medium text-white">{date.toDateString()}</p>
 
-            <p className="text-sm text-gray-500 mt-2">
+            <p className="text-sm vv-text-muted mt-2">
               Status :
               <span
                 className={`font-bold ml-2 ${
-                  isBlocked ? "text-red-600" : "text-green-600"
+                  isBlocked ? "text-red-400" : "text-green-400"
                 }`}
               >
                 {isBlocked ? "Blocked" : "Available"}
@@ -269,12 +250,12 @@ export default function Availability() {
 
           {/* Blocked Dates List + Cancel */}
           <div className="mt-8">
-            <h3 className="font-semibold text-[#800020] mb-3">
+            <h3 className="font-semibold text-white mb-3">
               Blocked Dates
             </h3>
 
             {availabilityData.filter((item) => item.is_blocked).length === 0 ? (
-              <p className="text-gray-400 text-sm">No blocked dates yet.</p>
+              <p className="vv-text-muted text-sm">No blocked dates yet.</p>
             ) : (
               <div className="space-y-3">
                 {availabilityData
@@ -282,13 +263,14 @@ export default function Availability() {
                   .map((item) => (
                     <div
                       key={item.id}
-                      className="flex flex-col md:flex-row md:items-center md:justify-between bg-[#FFF9F5] border border-gray-200 rounded-2xl p-4 gap-3"
+                      className="flex flex-col md:flex-row md:items-center md:justify-between rounded-2xl p-4 gap-3"
+                      style={{ background: "var(--bg-input)", border: "1px solid var(--border-gold)" }}
                     >
                       <div>
-                        <p className="font-medium text-[#800020]">
+                        <p className="font-medium text-white">
                           {item.date}
                         </p>
-                        <p className="text-sm text-gray-500">
+                        <p className="text-sm vv-text-muted">
                           Reason: {item.booking_reason || "—"}
                         </p>
                       </div>
@@ -304,32 +286,12 @@ export default function Availability() {
                               [item.id]: e.target.value,
                             }))
                           }
-                          className="
-                            border
-                            border-gray-300
-                            rounded-xl
-                            px-3
-                            py-2
-                            text-sm
-                            focus:outline-none
-                            focus:ring-2
-                            focus:ring-[#800020]
-                          "
+                          className="vv-input text-sm !py-2"
                         />
 
                         <button
                           onClick={() => deleteBlockedDate(item)}
-                          className="
-                            bg-red-600
-                            hover:bg-red-700
-                            text-white
-                            px-5
-                            py-2
-                            rounded-full
-                            text-sm
-                            shadow
-                            transition-all
-                          "
+                          className="vv-btn-danger text-sm"
                         >
                           Cancel Booking
                         </button>

@@ -66,7 +66,7 @@ export default function VendorSidebar() {
       const data = await response.json();
 
       // vendor 1 unread only
-      const unread = data.filter(
+      const unread = (data.results ?? data).filter(
         (item) =>
           item.vendor === vendorId &&
           item.is_read === false
@@ -78,12 +78,14 @@ export default function VendorSidebar() {
     }
   };
 
+  const linkClass =
+    "flex items-center gap-3 p-4 rounded-2xl transition-all duration-300 text-white/85 hover:text-[#1A0F2E]";
+
   return (
     <div
       className="
       w-72
       h-screen
-      bg-[#800020]
       text-white
       fixed
       left-0
@@ -92,63 +94,63 @@ export default function VendorSidebar() {
       flex-col
       justify-between
       shadow-2xl
+      border-r
     "
+      style={{ background: "var(--bg-primary-2)", borderColor: "var(--border-gold)" }}
     >
       <div>
         {/* Logo */}
 
-        <div className="p-8 border-b border-[#C5A059]/30">
-          <h1 className="text-3xl font-bold">
+        <div className="p-8 border-b" style={{ borderColor: "var(--border-gold)" }}>
+          <h1 className="text-3xl font-bold text-white">
             Vows
-            <span className="text-[#C5A059]">&</span>
+            <span style={{ color: "var(--gold)" }}>&amp;</span>
             Venues
           </h1>
 
-          <p className="text-sm text-gray-300 mt-2">
-            Vendor Portal
-          </p>
+          <p className="text-sm vv-text-muted mt-2">Vendor Portal</p>
         </div>
 
         {/* Navigation */}
 
         <div className="mt-8 px-4 space-y-3">
           <Link href="/marketplace/vendor-dashboard">
-            <div className="flex items-center gap-3 p-4 rounded-2xl hover:bg-[#C5A059] hover:text-black transition-all duration-300">
+            <div className={linkClass} onMouseEnter={(e)=>e.currentTarget.style.background="var(--gold)"} onMouseLeave={(e)=>e.currentTarget.style.background="transparent"}>
               <LayoutDashboard size={22} />
               <span>Overview</span>
             </div>
           </Link>
 
           <Link href="/marketplace/vendor-dashboard/profile">
-            <div className="flex items-center gap-3 p-4 rounded-2xl hover:bg-[#C5A059] hover:text-black transition-all duration-300">
+            <div className={linkClass} onMouseEnter={(e)=>e.currentTarget.style.background="var(--gold)"} onMouseLeave={(e)=>e.currentTarget.style.background="transparent"}>
               👤
               <span>Profile</span>
             </div>
           </Link>
 
           <Link href="/marketplace/vendor-dashboard/packages">
-            <div className="flex items-center gap-3 p-4 rounded-2xl hover:bg-[#C5A059] hover:text-black transition-all duration-300">
+            <div className={linkClass} onMouseEnter={(e)=>e.currentTarget.style.background="var(--gold)"} onMouseLeave={(e)=>e.currentTarget.style.background="transparent"}>
               <Package size={22} />
               <span>Packages</span>
             </div>
           </Link>
 
           <Link href="/marketplace/vendor-dashboard/availability">
-            <div className="flex items-center gap-3 p-4 rounded-2xl hover:bg-[#C5A059] hover:text-black transition-all duration-300">
+            <div className={linkClass} onMouseEnter={(e)=>e.currentTarget.style.background="var(--gold)"} onMouseLeave={(e)=>e.currentTarget.style.background="transparent"}>
               <CalendarDays size={22} />
               <span>Availability</span>
             </div>
           </Link>
 
           <Link href="/marketplace/vendor-dashboard/portfolio">
-            <div className="flex items-center gap-3 p-4 rounded-2xl hover:bg-[#C5A059] hover:text-black transition-all duration-300">
+            <div className={linkClass} onMouseEnter={(e)=>e.currentTarget.style.background="var(--gold)"} onMouseLeave={(e)=>e.currentTarget.style.background="transparent"}>
               <Images size={22} />
               <span>Portfolio</span>
             </div>
           </Link>
 
           <Link href="/marketplace/vendor-dashboard/notifications">
-            <div className="flex items-center gap-3 p-4 rounded-2xl hover:bg-[#C5A059] hover:text-black transition-all duration-300">
+            <div className={linkClass} onMouseEnter={(e)=>e.currentTarget.style.background="var(--gold)"} onMouseLeave={(e)=>e.currentTarget.style.background="transparent"}>
               <Bell size={22} />
 
               <span>Notifications</span>
@@ -176,7 +178,7 @@ export default function VendorSidebar() {
           </Link>
 
           <Link href="/marketplace/vendor-dashboard/reviews">
-            <div className="flex items-center gap-3 p-4 rounded-2xl hover:bg-[#C5A059] hover:text-black transition-all duration-300">
+            <div className={linkClass} onMouseEnter={(e)=>e.currentTarget.style.background="var(--gold)"} onMouseLeave={(e)=>e.currentTarget.style.background="transparent"}>
               ⭐
               <span>Reviews</span>
             </div>
@@ -187,33 +189,31 @@ export default function VendorSidebar() {
       {/* Bottom */}
 
       <div className="p-5">
-        <div className="bg-white/10 rounded-2xl p-4 mb-4">
+        <div
+          className="rounded-2xl p-4 mb-4"
+          style={{ background: "rgba(255,255,255,0.05)", border: "1px solid var(--border-gold)" }}
+        >
           <div className="flex items-center gap-3">
             <div
               className="
               w-12
               h-12
               rounded-full
-              bg-[#C5A059]
               flex
               items-center
               justify-center
-              text-black
               font-bold
             "
+              style={{ background: "var(--gold)", color: "#1A0F2E" }}
             >
               {vendor.name.charAt(0).toUpperCase()}
             </div>
 
             <div>
-              <h3 className="font-semibold">
-                {vendor.name}
-              </h3>
+              <h3 className="font-semibold text-white">{vendor.name}</h3>
 
-              <p className="text-sm text-gray-300">
-                {vendor.verified
-                  ? "Verified Vendor"
-                  : "Vendor"}
+              <p className="text-sm vv-text-muted">
+                {vendor.verified ? "Verified Vendor" : "Vendor"}
               </p>
             </div>
           </div>
@@ -229,21 +229,8 @@ export default function VendorSidebar() {
               router.push("/");
             }
           }}
-          className="
-          w-full
-          flex
-          items-center
-          justify-center
-          gap-2
-          bg-[#C5A059]
-          text-black
-          font-semibold
-          py-3
-          rounded-2xl
-          hover:scale-105
-          transition-all
-          duration-300
-        "
+          className="w-full flex items-center justify-center gap-2 font-semibold py-3 rounded-2xl hover:scale-105 transition-all duration-300"
+          style={{ background: "var(--gold)", color: "#1A0F2E" }}
         >
           <LogOut size={20} />
           Logout

@@ -19,12 +19,12 @@ export default function VendorsPage() {
 
   return (
 
-    <div className="min-h-screen bg-[#FFF9F5] p-10">
+    <div className="min-h-screen vv-page p-10">
 
       <h1 className="
       text-5xl
       font-bold
-      text-[#800020]
+      text-white
       text-center
       ">
         Photography Vendors
@@ -32,7 +32,7 @@ export default function VendorsPage() {
 
       <p className="
       text-center
-      text-gray-600
+      vv-text-muted
       mt-4
       ">
         Find the perfect wedding photographer
@@ -51,27 +51,22 @@ export default function VendorsPage() {
 
           <div
             key={vendor.id}
-            className="
-            bg-white
-            rounded-3xl
-            shadow-lg
-            p-6
-            hover:scale-105
-            transition
-            "
+            className="vv-card p-6 hover:scale-105 transition"
           >
 
-            <div className="
-            w-24
-            h-24
-            rounded-full
-            bg-[#C5A059]
-            mx-auto
-            flex
-            items-center
-            justify-center
-            text-3xl
-            ">
+            <div
+              className="
+              w-24
+              h-24
+              rounded-full
+              mx-auto
+              flex
+              items-center
+              justify-center
+              text-3xl
+              "
+              style={{ background: "var(--gold)" }}
+            >
               📸
             </div>
 
@@ -80,14 +75,14 @@ export default function VendorsPage() {
             font-bold
             text-center
             mt-6
-            text-[#800020]
+            text-white
             ">
               {vendor.name}
             </h2>
 
             <p className="
             text-center
-            text-gray-500
+            vv-text-muted
             mt-2
             ">
               {vendor.category}
@@ -96,7 +91,7 @@ export default function VendorsPage() {
             <p className="
             text-center
             mt-4
-            text-gray-700
+            vv-text-muted
             ">
               {vendor.description}
             </p>
@@ -106,16 +101,7 @@ export default function VendorsPage() {
               <Link
                 href={`/vendors/${vendor.id}`}
               >
-                <button
-                  className="
-                  bg-[#800020]
-                  text-white
-                  px-6
-                  py-3
-                  rounded-full
-                  hover:bg-[#5c0017]
-                  "
-                >
+                <button className="vv-btn-gold">
                   View Profile
                 </button>
               </Link>

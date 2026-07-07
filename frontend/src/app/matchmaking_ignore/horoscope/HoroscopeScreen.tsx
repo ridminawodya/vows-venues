@@ -80,7 +80,7 @@ export default function HoroscopeScreen({ initialData, onSave }: HoroscopeScreen
             {/* Icon */}
             <div
               className="w-14 h-14 rounded-2xl flex items-center justify-center flex-shrink-0"
-              style={{ background: "rgba(197,160,89,0.18)", border: "1px solid rgba(197,160,89,0.30)" }}
+              style={{ background: "rgba(212,175,55,0.18)", border: "1px solid rgba(212,175,55,0.30)" }}
             >
               <Sparkles className="w-7 h-7" style={{ color: "var(--brand-gold-light)" }} aria-hidden="true" />
             </div>
@@ -127,7 +127,7 @@ export default function HoroscopeScreen({ initialData, onSave }: HoroscopeScreen
         {upload === "uploading" && (
           <div
             className="border-2 rounded-2xl p-10 flex flex-col items-center gap-4"
-            style={{ borderColor: "var(--color-border-gold)", background: "rgba(197,160,89,0.05)" }}
+            style={{ borderColor: "var(--color-border-gold)", background: "rgba(212,175,55,0.05)" }}
             role="status"
             aria-label="Uploading horoscope chart"
           >
@@ -184,7 +184,7 @@ export default function HoroscopeScreen({ initialData, onSave }: HoroscopeScreen
               className="border-2 border-dashed rounded-2xl p-10 flex flex-col items-center gap-3 cursor-pointer transition-all"
               style={{
                 borderColor: dragOver ? "var(--color-primary)" : "var(--color-border-gold)",
-                background: dragOver ? "rgba(128,0,32,0.05)" : "rgba(197,160,89,0.03)",
+                background: dragOver ? "rgba(128,0,32,0.05)" : "rgba(212,175,55,0.03)",
               }}
             >
               <div

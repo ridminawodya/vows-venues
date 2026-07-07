@@ -99,34 +99,17 @@ export default function Portfolio() {
 
       <VendorSidebar />
 
-      <div
-        className="
-        ml-72
-        p-10
-        min-h-screen
-        w-full
-        bg-gradient-to-br
-        from-[#FFF9F5]
-        via-[#FDF7EE]
-        to-[#F8ECE8]
-      "
-      >
+      <div className="ml-72 p-10 min-h-screen w-full vv-page">
 
         <div className="flex justify-between items-center">
 
           <div>
 
-            <h1
-              className="
-              text-4xl
-              font-bold
-              text-[#800020]
-            "
-            >
+            <h1 className="text-4xl font-bold text-white">
               Portfolio Gallery
             </h1>
 
-            <p className="text-gray-500 mt-2">
+            <p className="vv-text-muted mt-2">
               Showcase your best wedding work
             </p>
 
@@ -136,24 +119,9 @@ export default function Portfolio() {
 
         {/* Add Image */}
 
-        <div
-          className="
-          bg-white
-          rounded-3xl
-          shadow-xl
-          p-8
-          mt-8
-        "
-        >
+        <div className="vv-card p-8 mt-8">
 
-          <h2
-            className="
-            text-2xl
-            font-semibold
-            text-[#800020]
-            mb-5
-          "
-          >
+          <h2 className="text-2xl font-semibold text-white mb-5">
             Add Portfolio Image
           </h2>
 
@@ -166,24 +134,10 @@ export default function Portfolio() {
               onChange={(e) =>
                 setImageUrl(e.target.value)
               }
-              className="
-              flex-1
-              border
-              p-3
-              rounded-xl
-            "
+              className="vv-input flex-1"
             />
 
-            <button
-              onClick={addImage}
-              className="
-              bg-[#800020]
-              text-white
-              px-8
-              rounded-xl
-              hover:bg-[#5E0017]
-            "
-            >
+            <button onClick={addImage} className="vv-btn-gold">
               Add
             </button>
 
@@ -206,15 +160,7 @@ export default function Portfolio() {
 
           {gallery.map((image) => (
 
-            <div
-              key={image.id}
-              className="
-              bg-white
-              rounded-3xl
-              overflow-hidden
-              shadow-xl
-            "
-            >
+            <div key={image.id} className="vv-card overflow-hidden">
 
               <img
                 src={image.image_url}
@@ -232,14 +178,7 @@ export default function Portfolio() {
                   onClick={() =>
                     deleteImage(image.id)
                   }
-                  className="
-                  w-full
-                  bg-red-500
-                  text-white
-                  py-2
-                  rounded-xl
-                  hover:bg-red-600
-                "
+                  className="vv-btn-danger w-full"
                 >
                   Delete
                 </button>
@@ -254,22 +193,13 @@ export default function Portfolio() {
 
         {gallery.length === 0 && (
 
-          <div
-            className="
-            bg-white
-            rounded-3xl
-            p-16
-            text-center
-            mt-10
-            shadow-lg
-          "
-          >
+          <div className="vv-card p-16 text-center mt-10">
 
-            <h2 className="text-2xl text-[#800020]">
+            <h2 className="text-2xl text-white">
               No Images Yet
             </h2>
 
-            <p className="text-gray-500 mt-2">
+            <p className="vv-text-muted mt-2">
               Upload your first portfolio image.
             </p>
 

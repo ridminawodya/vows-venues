@@ -76,65 +76,61 @@ export default function Reviews() {
     <div className="flex">
       <VendorSidebar />
 
-      <div className="ml-64 w-full min-h-screen bg-[#E8CFCF] p-10">
-        <h1 className="text-4xl font-bold text-[#800020] mb-8">
+      <div className="ml-72 w-full min-h-screen vv-page p-10">
+        <h1 className="text-4xl font-bold text-white mb-8">
           Vendor Reviews
         </h1>
 
         {/* Summary Cards */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
-          <div className="bg-white rounded-3xl shadow-lg p-6">
-            <p className="text-gray-500">Total Reviews</p>
-            <h2 className="text-5xl font-bold text-[#800020] mt-3">
+          <div className="vv-card p-6">
+            <p className="vv-text-muted">Total Reviews</p>
+            <h2 className="text-5xl font-bold text-white mt-3">
               {totalReviews}
             </h2>
           </div>
 
-          <div className="bg-white rounded-3xl shadow-lg p-6">
-            <p className="text-gray-500">Average Rating</p>
-            <h2 className="text-5xl font-bold text-yellow-500 mt-3">
+          <div className="vv-card p-6">
+            <p className="vv-text-muted">Average Rating</p>
+            <h2 className="text-5xl font-bold mt-3" style={{ color: "var(--gold)" }}>
               {averageRating} ⭐
             </h2>
           </div>
 
-          <div className="bg-white rounded-3xl shadow-lg p-6">
-            <p className="text-gray-500">5 Star Reviews</p>
-            <h2 className="text-5xl font-bold text-green-600 mt-3">
+          <div className="vv-card p-6">
+            <p className="vv-text-muted">5 Star Reviews</p>
+            <h2 className="text-5xl font-bold mt-3" style={{ color: "var(--success)" }}>
               {fiveStarReviews}
             </h2>
           </div>
         </div>
 
         {/* Review Form */}
-        <div className="bg-white rounded-3xl shadow-xl p-8">
-          <h2 className="text-2xl font-bold text-[#800020] mb-6">
+        <div className="vv-card p-8">
+          <h2 className="text-2xl font-bold text-white mb-6">
             Add Vendor Review
           </h2>
 
           <div className="grid grid-cols-1 gap-6">
             {/* Customer Name */}
             <div>
-              <label className="block mb-2 font-semibold text-[#800020]">
-                Vendor Name
-              </label>
+              <label className="vv-label">Vendor Name</label>
               <input
                 type="text"
                 value={customerName}
                 onChange={(e) => setCustomerName(e.target.value)}
                 placeholder="Enter vendor name"
-                className="w-full border rounded-xl p-3 focus:outline-none focus:ring-2 focus:ring-[#800020]"
+                className="vv-input"
               />
             </div>
 
             {/* Rating */}
             <div>
-              <label className="block mb-2 font-semibold text-[#800020]">
-                Rating
-              </label>
+              <label className="vv-label">Rating</label>
               <select
                 value={rating}
                 onChange={(e) => setRating(Number(e.target.value))}
-                className="w-full border rounded-xl p-3 focus:outline-none focus:ring-2 focus:ring-[#800020]"
+                className="vv-input"
               >
                 <option value={5}>⭐⭐⭐⭐⭐ (5)</option>
                 <option value={4}>⭐⭐⭐⭐ (4)</option>
@@ -146,60 +142,59 @@ export default function Reviews() {
 
             {/* Comment */}
             <div>
-              <label className="block mb-2 font-semibold text-[#800020]">
-                Review
-              </label>
+              <label className="vv-label">Review</label>
               <textarea
                 rows={5}
                 value={comment}
                 onChange={(e) => setComment(e.target.value)}
                 placeholder="Write vendor review..."
-                className="w-full border rounded-xl p-3 focus:outline-none focus:ring-2 focus:ring-[#800020]"
+                className="vv-input"
               />
             </div>
 
             {/* Submit Button */}
-            <button
-              onClick={submitReview}
-              className="bg-[#800020] hover:bg-[#5E0017] text-white font-semibold py-3 rounded-xl transition duration-300"
-            >
+            <button onClick={submitReview} className="vv-btn-gold">
               Submit Review
             </button>
           </div>
         </div>
 
         {/* Reviews List */}
-        <div className="bg-white rounded-3xl shadow-xl p-8 mt-8">
-          <h2 className="text-2xl font-bold text-[#800020] mb-6">
-            vendor Reviews
+        <div className="vv-card p-8 mt-8">
+          <h2 className="text-2xl font-bold text-white mb-6">
+            Vendor Reviews
           </h2>
 
           <div className="space-y-5">
             {reviews.length === 0 ? (
-              <div className="bg-[#F8ECE8] rounded-2xl p-6 text-center text-gray-500">
+              <div
+                className="rounded-2xl p-6 text-center vv-text-muted"
+                style={{ background: "var(--bg-input)" }}
+              >
                 No reviews available.
               </div>
             ) : (
               reviews.map((review) => (
                 <div
                   key={review.id}
-                  className="bg-[#F8ECE8] rounded-2xl p-6 shadow-md hover:shadow-xl transition-all duration-300"
+                  className="rounded-2xl p-6 shadow-md hover:shadow-xl transition-all duration-300"
+                  style={{ background: "var(--bg-input)", border: "1px solid var(--border-gold)" }}
                 >
                   {/* Rating */}
-                  <div className="text-2xl mb-3">
+                  <div className="text-2xl mb-3" style={{ color: "var(--gold)" }}>
                     {"⭐".repeat(review.rating)}
                   </div>
 
                   {/* Customer */}
-                  <h3 className="text-xl font-bold text-[#800020]">
+                  <h3 className="text-xl font-bold text-white">
                     {review.customer_name}
                   </h3>
 
                   {/* Comment */}
-                  <p className="text-gray-700 mt-3">{review.comment}</p>
+                  <p className="vv-text-muted mt-3">{review.comment}</p>
 
                   {/* Date */}
-                  <div className="mt-4 text-sm text-gray-500">
+                  <div className="mt-4 text-sm text-white/50">
                     {new Date(review.created_at).toLocaleDateString()}
                   </div>
                 </div>

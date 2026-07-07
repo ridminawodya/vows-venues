@@ -1,18 +1,9 @@
 export default function VendorProfilePage() {
   return (
-    <div
-      className="
-      min-h-screen
-      bg-gradient-to-br
-      from-[#FFF9F5]
-      via-[#FDF7EE]
-      to-[#F8ECE8]
-      p-10
-      "
-    >
+    <div className="vv-page p-10">
       {/* Hero */}
 
-      <div className="bg-white rounded-3xl shadow-xl overflow-hidden">
+      <div className="vv-card overflow-hidden">
 
         <img
           src="https://images.unsplash.com/photo-1511285560929-80b456fea0bc"
@@ -22,29 +13,20 @@ export default function VendorProfilePage() {
 
         <div className="p-10">
 
-          <h1 className="text-5xl font-bold text-[#800020]">
+          <h1 className="text-5xl font-bold text-white">
             Dream Photography
           </h1>
 
-          <p className="mt-3 text-[#C5A059] text-xl">
+          <p className="mt-3 text-xl" style={{ color: "var(--gold)" }}>
             ⭐ 4.9 Rating
           </p>
 
-          <p className="mt-5 text-gray-600">
+          <p className="mt-5 vv-text-muted">
             Professional wedding photography team
             specializing in luxury weddings across Sri Lanka.
           </p>
 
-          <button
-            className="
-            mt-6
-            bg-[#800020]
-            text-white
-            px-8
-            py-3
-            rounded-full
-            "
-          >
+          <button className="vv-btn-gold mt-6">
             Request Quote
           </button>
 
@@ -56,40 +38,40 @@ export default function VendorProfilePage() {
 
       <div className="mt-12">
 
-        <h2 className="text-4xl font-bold text-[#800020]">
+        <h2 className="text-4xl font-bold text-white">
           Packages
         </h2>
 
         <div className="grid md:grid-cols-3 gap-8 mt-8">
 
-          <div className="bg-white p-8 rounded-3xl shadow-xl">
+          <div className="vv-card p-8">
 
-            <h3 className="text-2xl font-bold">
+            <h3 className="text-2xl font-bold text-white">
               Silver Package
             </h3>
 
-            <p className="text-[#C5A059] text-2xl mt-3">
+            <p className="text-2xl mt-3" style={{ color: "var(--gold)" }}>
               LKR 50,000
             </p>
 
-            <ul className="mt-4 space-y-2">
+            <ul className="mt-4 space-y-2 vv-text-muted">
               <li>✓ 200 Photos</li>
               <li>✓ Edited Images</li>
             </ul>
 
           </div>
 
-          <div className="bg-white p-8 rounded-3xl shadow-xl">
+          <div className="vv-card p-8">
 
-            <h3 className="text-2xl font-bold">
+            <h3 className="text-2xl font-bold text-white">
               Gold Package
             </h3>
 
-            <p className="text-[#C5A059] text-2xl mt-3">
+            <p className="text-2xl mt-3" style={{ color: "var(--gold)" }}>
               LKR 75,000
             </p>
 
-            <ul className="mt-4 space-y-2">
+            <ul className="mt-4 space-y-2 vv-text-muted">
               <li>✓ 300 Photos</li>
               <li>✓ Album</li>
               <li>✓ Drone Coverage</li>
@@ -105,7 +87,7 @@ export default function VendorProfilePage() {
 
       <div className="mt-12">
 
-        <h2 className="text-4xl font-bold text-[#800020]">
+        <h2 className="text-4xl font-bold text-white">
           Portfolio
         </h2>
 
@@ -139,39 +121,39 @@ export default function VendorProfilePage() {
 
       <div className="mt-12">
 
-        <h2 className="text-4xl font-bold text-[#800020]">
+        <h2 className="text-4xl font-bold text-white">
           Reviews
         </h2>
 
         <div className="space-y-5 mt-8">
 
-          <div className="bg-white p-6 rounded-3xl shadow-lg">
+          <div className="vv-card p-6">
 
-            <p className="font-bold">
+            <p className="font-bold text-white">
               Nimal & Tharushi
             </p>
 
-            <p className="text-[#C5A059]">
+            <p style={{ color: "var(--gold)" }}>
               ⭐⭐⭐⭐⭐
             </p>
 
-            <p className="mt-2">
+            <p className="mt-2 vv-text-muted">
               Amazing photography service.
             </p>
 
           </div>
 
-          <div className="bg-white p-6 rounded-3xl shadow-lg">
+          <div className="vv-card p-6">
 
-            <p className="font-bold">
+            <p className="font-bold text-white">
               Kasun & Dinithi
             </p>
 
-            <p className="text-[#C5A059]">
+            <p style={{ color: "var(--gold)" }}>
               ⭐⭐⭐⭐
             </p>
 
-            <p className="mt-2">
+            <p className="mt-2 vv-text-muted">
               Highly recommended.
             </p>
 

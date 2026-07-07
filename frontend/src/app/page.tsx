@@ -10,7 +10,7 @@ import Footer from "@/components/Footer";
 
 export default function Home() {
   return (
-    <main className="min-h-screen bg-[#1a0008]">
+    <main className="min-h-screen bg-[#1A0F2E]">
       <Navbar />
       <Hero />
       

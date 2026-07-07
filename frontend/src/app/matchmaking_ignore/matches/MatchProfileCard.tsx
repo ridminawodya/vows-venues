@@ -131,7 +131,7 @@ function UnlockStep({
             done ? "bg-[#d4af37] shadow-[0_0_0_3px_rgba(212,175,55,0.18)]" : "bg-white/10 border border-white/15"
           }`}
         >
-          <Icon className={`w-3 h-3 ${done ? "text-[#2d0a16]" : "text-white/40"}`} />
+          <Icon className={`w-3 h-3 ${done ? "text-[#3B0764]" : "text-white/40"}`} />
         </div>
         {!isLast && <div className={`w-px h-3 ${done ? "bg-[#d4af37]/50" : "bg-white/10"}`} />}
       </div>
@@ -153,9 +153,9 @@ function JourneyStepper({
             <div
               className={`w-7 h-7 rounded-full flex items-center justify-center text-[11px] font-black border-2 transition-all ${
                 s.done
-                  ? "bg-[#4a1225] border-[#4a1225] text-white"
+                  ? "bg-[#6B21A8] border-[#6B21A8] text-white"
                   : s.active
-                  ? "bg-white border-[#d4af37] text-[#4a1225]"
+                  ? "bg-white border-[#d4af37] text-[#6B21A8]"
                   : "bg-white border-zinc-200 text-zinc-300"
               }`}
             >
@@ -170,7 +170,7 @@ function JourneyStepper({
             </span>
           </div>
           {i < steps.length - 1 && (
-            <div className={`h-0.5 flex-1 mx-1 rounded-full ${steps[i + 1].done ? "bg-[#4a1225]" : "bg-zinc-100"}`} />
+            <div className={`h-0.5 flex-1 mx-1 rounded-full ${steps[i + 1].done ? "bg-[#6B21A8]" : "bg-zinc-100"}`} />
           )}
         </React.Fragment>
       ))}
@@ -247,7 +247,7 @@ export default function MatchProfileCard({
 
         <div className="flex flex-col lg:flex-row items-stretch bg-white">
           {/* ── Left: medallion panel ────────────────────────────────────── */}
-          <div className="w-full lg:w-[300px] relative shrink-0 px-8 py-10 flex flex-col items-center gap-7 text-center overflow-hidden bg-gradient-to-br from-[#4a1225] via-[#3a0e1f] to-[#220813]">
+          <div className="w-full lg:w-[300px] relative shrink-0 px-8 py-10 flex flex-col items-center gap-7 text-center overflow-hidden bg-gradient-to-br from-[#6B21A8] via-[#3a0e1f] to-[#220813]">
             {/* corner flourishes */}
             <svg className="absolute top-4 left-4 w-8 h-8 text-[#d4af37]/25" viewBox="0 0 32 32" fill="none">
               <path d="M2 2 Q2 16 16 16 M2 2 Q16 2 16 16" stroke="currentColor" strokeWidth="1.4" />
@@ -265,7 +265,7 @@ export default function MatchProfileCard({
                 }`}
               />
               <div className="absolute inset-[7px] rounded-full p-[2px] bg-gradient-to-br from-[#d4af37] via-[#f0d76e] to-[#d4af37]/40">
-                <div className="w-full h-full rounded-full overflow-hidden bg-[#2d0a16] flex items-center justify-center">
+                <div className="w-full h-full rounded-full overflow-hidden bg-[#3B0764] flex items-center justify-center">
                   {photoUnlocked ? (
                     <img
                       src="/assets/men.jpg"
@@ -344,7 +344,7 @@ export default function MatchProfileCard({
                   {profile.interests.map((interest, idx) => (
                     <span
                       key={idx}
-                      className="px-3 py-1 bg-gradient-to-r from-[#4a1225]/8 to-[#d4af37]/8 text-[#4a1225] text-xs font-bold rounded-full border border-[#4a1225]/10"
+                      className="px-3 py-1 bg-gradient-to-r from-[#6B21A8]/8 to-[#d4af37]/8 text-[#6B21A8] text-xs font-bold rounded-full border border-[#6B21A8]/10"
                     >
                       {interest}
                     </span>
@@ -367,7 +367,7 @@ export default function MatchProfileCard({
                   </button>
                   <button
                     onClick={onInterested}
-                    className="px-6 py-2.5 bg-gradient-to-r from-[#4a1225] to-[#7d1f3f] text-white rounded-xl font-bold text-sm shadow-md hover:shadow-[#4a1225]/30 hover:shadow-lg transition-all flex items-center gap-2"
+                    className="px-6 py-2.5 bg-gradient-to-r from-[#6B21A8] to-[#7d1f3f] text-white rounded-xl font-bold text-sm shadow-md hover:shadow-[#6B21A8]/30 hover:shadow-lg transition-all flex items-center gap-2"
                   >
                     <Heart className="w-4 h-4 fill-current" /> I'm Interested
                   </button>
@@ -430,7 +430,7 @@ export default function MatchProfileCard({
       <div className="bg-white border border-zinc-200/80 rounded-3xl p-6 shadow-sm">
         <div className="flex items-center justify-between mb-5 flex-wrap gap-2">
           <h4 className="text-xs font-black text-zinc-800 uppercase tracking-wider flex items-center gap-2">
-            <Phone className="w-4 h-4 text-[#4a1225]" /> Direct Contact
+            <Phone className="w-4 h-4 text-[#6B21A8]" /> Direct Contact
           </h4>
           {!contactUnlocked && (
             <span className="flex items-center gap-1.5 text-[11px] text-zinc-400 font-medium">

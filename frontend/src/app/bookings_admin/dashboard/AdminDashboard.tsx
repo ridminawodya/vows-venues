@@ -17,7 +17,7 @@ import {
   Users,
   DollarSign,
 } from "lucide-react";
-import { ViewType } from "./NavigationMenu";
+import { ViewType } from "../NavigationMenu";
 
 // ─── Dummy Data ───────────────────────────────────────────────────────────────
 
@@ -251,7 +251,7 @@ function StatusBadge({ status }: { status: string }) {
 
 function ServiceTag({ active, label }: { active: boolean; label: string }) {
   return active ? (
-    <span className="bg-[#4a1225]/10 text-[#4a1225] px-2 py-0.5 rounded-full text-[10px] font-semibold">
+    <span className="bg-[#6B21A8]/10 text-[#6B21A8] px-2 py-0.5 rounded-full text-[10px] font-semibold">
       {label}
     </span>
   ) : null;
@@ -293,8 +293,8 @@ function VendorPackagesPanel() {
             onClick={() => setFilter(f)}
             className={`px-3 py-1 rounded-full text-xs font-semibold border transition-all ${
               filter === f
-                ? "bg-[#2D1B14] text-white border-[#2D1B14]"
-                : "bg-white text-gray-600 border-gray-200 hover:bg-gray-50"
+                ? "bg-gradient-to-r from-[#8b5cf6] to-[#D4AF37] text-[#0F051A] border-transparent"
+                : "bg-[#170a2e]/60 text-white/60 border-white/10 hover:bg-[#170a2e]"
             }`}
           >
             {f}
@@ -304,11 +304,11 @@ function VendorPackagesPanel() {
 
       <div className="space-y-3">
         {filtered.map((pkg) => (
-          <div key={pkg.id} className="border rounded-2xl p-4 bg-[#FDFBF7]">
+          <div key={pkg.id} className="border border-[#C5A059]/15 rounded-2xl p-4 bg-[#FDFBF7]">
             <div className="flex items-start justify-between gap-2">
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-2 flex-wrap">
-                  <p className="font-bold text-[#2D1B14] truncate">{pkg.packageName}</p>
+                  <p className="font-bold text-[#3B0764] truncate">{pkg.packageName}</p>
                   <StatusBadge status={pkg.status} />
                 </div>
                 <p className="text-xs text-gray-500 mt-0.5">{pkg.vendorName} · {pkg.location}</p>
@@ -382,7 +382,7 @@ function VendorPackagesPanel() {
         ))}
 
         {filtered.length === 0 && (
-          <p className="text-center text-sm text-gray-400 py-6">No packages in this category.</p>
+          <p className="text-center text-sm text-white/40 py-6">No packages in this category.</p>
         )}
       </div>
     </div>
@@ -421,12 +421,12 @@ function PackageMatchingPanel() {
   return (
     <div className="space-y-4">
       {customers.map((customer) => (
-        <div key={customer.id} className="border rounded-2xl bg-[#FDFBF7] overflow-hidden">
+        <div key={customer.id} className="border border-[#C5A059]/15 rounded-2xl bg-[#FDFBF7] overflow-hidden">
           <div className="p-4">
             <div className="flex items-start justify-between gap-2">
               <div>
                 <div className="flex items-center gap-2 flex-wrap">
-                  <p className="font-bold text-[#2D1B14]">{customer.fullName}</p>
+                  <p className="font-bold text-[#3B0764]">{customer.fullName}</p>
                   <StatusBadge status={customer.status} />
                 </div>
                 <p className="text-xs text-gray-500 mt-0.5">
@@ -465,7 +465,7 @@ function PackageMatchingPanel() {
                 {customer.status !== "Assigned" && (
                   <button
                     onClick={() => findBestPackages(customer)}
-                    className="mb-3 bg-[#991B1B] text-white text-xs px-4 py-2 rounded-xl font-semibold hover:bg-[#7a1515] transition-colors"
+                    className="mb-3 bg-gradient-to-r from-[#8b5cf6] to-[#D4AF37] text-[#0F051A] text-xs px-4 py-2 rounded-xl font-semibold hover:brightness-110 transition-all"
                   >
                     🔍 Find Best Packages
                   </button>
@@ -483,8 +483,8 @@ function PackageMatchingPanel() {
                       >
                         <div className="flex-1 min-w-0">
                           <div className="flex items-center gap-2">
-                            <span className="text-xs font-bold text-[#991B1B]">#{idx + 1}</span>
-                            <p className="text-sm font-semibold text-[#2D1B14] truncate">
+                            <span className="text-xs font-bold text-[#6B21A8]">#{idx + 1}</span>
+                            <p className="text-sm font-semibold text-[#3B0764] truncate">
                               {pkg.packageName}
                             </p>
                           </div>
@@ -492,11 +492,11 @@ function PackageMatchingPanel() {
                           <div className="flex items-center gap-2 mt-1">
                             <div className="flex-1 bg-gray-200 rounded-full h-1.5">
                               <div
-                                className="bg-[#991B1B] h-1.5 rounded-full"
+                                className="bg-[#6B21A8] h-1.5 rounded-full"
                                 style={{ width: `${match}%` }}
                               />
                             </div>
-                            <span className="text-xs font-bold text-[#991B1B]">{match}%</span>
+                            <span className="text-xs font-bold text-[#6B21A8]">{match}%</span>
                           </div>
                           <p className="text-xs text-gray-600 mt-0.5">
                             LKR {pkg.price.toLocaleString()} · Score: {score}
@@ -504,7 +504,7 @@ function PackageMatchingPanel() {
                         </div>
                         <button
                           onClick={() => assignPackage(customer.id, pkg.packageName)}
-                          className="shrink-0 bg-[#2D1B14] text-white text-xs px-3 py-1.5 rounded-lg font-semibold hover:bg-[#4a1225] transition-colors"
+                          className="shrink-0 bg-[#3B0764] text-white text-xs px-3 py-1.5 rounded-lg font-semibold hover:bg-[#6B21A8] transition-colors"
                         >
                           Assign
                         </button>
@@ -519,7 +519,7 @@ function PackageMatchingPanel() {
       ))}
 
       {customers.length === 0 && (
-        <p className="text-center text-sm text-gray-400 py-6">No customer requests yet.</p>
+        <p className="text-center text-sm text-white/40 py-6">No customer requests yet.</p>
       )}
     </div>
   );
@@ -535,62 +535,64 @@ export default function AdminDashboard({
   const stats = DUMMY_STATS;
 
   return (
-    <div className="p-6 md:p-8 max-w-7xl mx-auto">
-      {/* Header */}
-      <div className="mb-8">
-        <h1 className="text-4xl font-bold text-[#2D1B14]">Admin Command Center</h1>
-        <p className="text-gray-500 mt-2">Manage vendor packages, customer requests, and analytics</p>
-      </div>
+    <div className="min-h-screen bg-gradient-to-br from-[#0f0620] via-[#170a2e] to-[#1e0f38] p-6 md:p-8">
+      <div className="max-w-7xl mx-auto">
+        {/* Header */}
+        <div className="mb-8">
+          <h1 className="text-4xl font-bold text-[#ceb8df]">Admin Command Center</h1>
+          <p className="text-white/50 mt-2">Manage vendor packages, customer requests, and analytics</p>
+        </div>
 
-      {/* Stats */}
-      <section className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
-        {[
-          { label: "Pending Bookings", value: stats.pending_bookings, icon: <Clock className="text-[#991B1B]" size={28} /> },
-          { label: "Total Bookings", value: stats.total_bookings, icon: <BarChart3 className="text-[#991B1B]" size={28} /> },
-          { label: "Customer Requests", value: stats.customer_requests, icon: <Heart className="text-[#991B1B]" size={28} /> },
-          { label: "Revenue (LKR)", value: `${(stats.revenue / 1_000_000).toFixed(1)}M`, icon: <DollarSign className="text-[#991B1B]" size={28} /> },
-        ].map(({ label, value, icon }) => (
-          <div key={label} className="bg-white p-5 rounded-3xl border shadow-sm">
-            <div className="flex justify-between items-center">
-              <div>
-                <p className="text-gray-500 text-sm">{label}</p>
-                <h2 className="text-2xl font-bold text-[#2D1B14]">{value}</h2>
+        {/* Stats */}
+        <section className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
+          {[
+            { label: "Pending Bookings", value: stats.pending_bookings, icon: <Clock className="text-[#D4AF37]" size={28} /> },
+            { label: "Total Bookings", value: stats.total_bookings, icon: <BarChart3 className="text-[#D4AF37]" size={28} /> },
+            { label: "Customer Requests", value: stats.customer_requests, icon: <Heart className="text-[#D4AF37]" size={28} /> },
+            { label: "Revenue (LKR)", value: `${(stats.revenue / 1_000_000).toFixed(1)}M`, icon: <DollarSign className="text-[#D4AF37]" size={28} /> },
+          ].map(({ label, value, icon }) => (
+            <div key={label} className="bg-[#1e0f38]/70 backdrop-blur-md p-5 rounded-3xl border border-[#C5A059]/20 shadow-sm">
+              <div className="flex justify-between items-center">
+                <div>
+                  <p className="text-white/50 text-sm">{label}</p>
+                  <h2 className="text-2xl font-bold text-[#f2e9d8]">{value}</h2>
+                </div>
+                {icon}
               </div>
-              {icon}
             </div>
+          ))}
+        </section>
+
+        {/* Main panels */}
+        <section className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          {/* Vendor Packages */}
+          <div className="bg-[#1e0f38]/70 backdrop-blur-md p-6 rounded-3xl border border-[#C5A059]/20 shadow-sm">
+            <h2 className="text-[#dfc07a] text-xl font-bold flex items-center gap-2 mb-5">
+              <Store className="text-[#D4AF37]" />
+              Vendor Package Review
+            </h2>
+            <VendorPackagesPanel />
           </div>
-        ))}
-      </section>
 
-      {/* Main panels */}
-      <section className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Vendor Packages */}
-        <div className="bg-white p-6 rounded-3xl border shadow-sm">
-          <h2 className="text-xl font-bold flex items-center gap-2 mb-5">
-            <Store className="text-[#991B1B]" />
-            Vendor Package Review
-          </h2>
-          <VendorPackagesPanel />
+          {/* Customer Requirements + Matching */}
+          <div className="bg-[#1e0f38]/70 backdrop-blur-md p-6 rounded-3xl border border-[#C5A059]/20 shadow-sm">
+            <h2 className="text-[#dfc07a] text-xl font-bold flex items-center gap-2 mb-5">
+              <CheckCircle className="text-[#D4AF37]" />
+              Customer Requirements & Matching
+            </h2>
+            <PackageMatchingPanel />
+          </div>
+        </section>
+
+        {/* Reports CTA */}
+        <div className="mt-8 flex justify-end">
+          <button
+            onClick={() => onNavigate("reports")}
+            className="bg-gradient-to-r from-[#8b5cf6] to-[#D4AF37] text-[#0F051A] px-8 py-3 rounded-2xl font-semibold hover:brightness-110 transition-all"
+          >
+            View Analytics Reports →
+          </button>
         </div>
-
-        {/* Customer Requirements + Matching */}
-        <div className="bg-white p-6 rounded-3xl border shadow-sm">
-          <h2 className="text-xl font-bold flex items-center gap-2 mb-5">
-            <CheckCircle className="text-[#991B1B]" />
-            Customer Requirements & Matching
-          </h2>
-          <PackageMatchingPanel />
-        </div>
-      </section>
-
-      {/* Reports CTA */}
-      <div className="mt-8 flex justify-end">
-        <button
-          onClick={() => onNavigate("reports")}
-          className="bg-[#991B1B] text-white px-8 py-3 rounded-2xl font-semibold hover:bg-[#7a1515] transition-colors"
-        >
-          View Analytics Reports →
-        </button>
       </div>
     </div>
   );

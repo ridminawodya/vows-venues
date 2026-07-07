@@ -5,11 +5,11 @@ export default function Logo({ size = 'md' }: { size?: 'sm' | 'md' | 'lg' }) {
     lg: { display: 'text-5xl', sub: 'text-base' },
   }
   return (
-    <div className="text-center select-none">
-      <div className={`font-display font-light tracking-wide gold-shimmer ${sizes[size].display}`}>
+    <div className="text-center select-none animate-fade-in">
+      <div className={`font-display font-light tracking-wide text-[#D4AF37] ${sizes[size].display} animate-color-shift`}>
         Vows &amp; Venues
       </div>
-      <div className={`font-body text-gold-500 tracking-[0.25em] uppercase ${sizes[size].sub} mt-0.5`}>
+      <div className={`font-body text-[#D4AF37] tracking-[0.25em] uppercase ${sizes[size].sub} mt-0.5`}>
         .online
       </div>
     </div>

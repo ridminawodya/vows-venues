@@ -1,8 +1,191 @@
 @import "tailwindcss";
 
+/* ===================================================================
+   VOWS & VENUES — DESIGN TOKENS
+   Palette matched to the official brand hero (deep royal night +
+   antique gold + soft violet), used consistently across every page.
+=================================================================== */
 :root{
-  --burgundy:#800020;
-  --gold:#C5A059;
+  /* Backgrounds */
+  --bg-primary:#1A0F2E;        /* deep purple-navy page background */
+  --bg-primary-2:#150B24;      /* darker navy for footers / nav */
+  --bg-card:#241639;           /* card surface on dark background */
+  --bg-card-hover:#2E1B47;     /* card hover surface */
+  --bg-input:#1F1235;          /* form input surface */
+
+  /* Brand accents */
+  --purple:#6B21A8;            /* brand purple */
+  --purple-light:#A78BFA;      /* light violet, used in gradients */
+  --gold:#D4AF37;              /* primary gold accent */
+  --gold-light:#E8C874;        /* lighter gold for hover states */
+  --gold-soft:rgba(212,175,55,0.14);
+
+  /* Legacy names kept for backward compatibility */
+  --burgundy:#6B21A8;
   --cream:#FFF9F5;
   --pink:#F8ECE8;
+
+  /* Text */
+  --text-primary:#FFFFFF;
+  --text-muted:#C9C2DC;        /* light lavender-gray body copy on dark bg */
+  --text-muted-2:#A79FC0;
+  --text-on-light:#241639;     /* dark text used on light/gold surfaces */
+
+  /* Borders */
+  --border-gold:rgba(212,175,55,0.35);
+  --border-light:rgba(255,255,255,0.12);
+
+  /* Status */
+  --success:#22C55E;
+  --danger:#EF4444;
+  --warning:#D4AF37;
 }
+
+body{
+  background-color:var(--bg-primary);
+  color:var(--text-primary);
+}
+
+/* ===================================================================
+   REUSABLE UTILITY CLASSES
+=================================================================== */
+
+/* Page wrapper gradient (dark, royal-night) */
+.vv-page{
+  min-height:100vh;
+  background:linear-gradient(160deg,#1A0F2E 0%, #190E2C 45%, #150B24 100%);
+}
+
+/* Card surface */
+.vv-card{
+  background:var(--bg-card);
+  border:1px solid var(--border-gold);
+  border-radius:1.5rem;
+  box-shadow:0 20px 45px rgba(0,0,0,0.35);
+}
+
+/* Section heading */
+.vv-heading{
+  color:var(--text-primary);
+  font-weight:700;
+}
+
+.vv-eyebrow{
+  color:var(--gold);
+  text-transform:uppercase;
+  letter-spacing:3px;
+  font-weight:600;
+  font-size:0.8rem;
+}
+
+.vv-text-muted{
+  color:var(--text-muted);
+}
+
+/* Inputs & textareas & selects */
+.vv-input{
+  width:100%;
+  background:var(--bg-input);
+  border:1px solid var(--border-gold);
+  color:var(--text-primary);
+  border-radius:0.75rem;
+  padding:0.75rem 1rem;
+  outline:none;
+  transition:border-color .2s ease, box-shadow .2s ease;
+}
+.vv-input::placeholder{
+  color:var(--text-muted-2);
+}
+.vv-input:focus{
+  border-color:var(--gold);
+  box-shadow:0 0 0 3px var(--gold-soft);
+}
+
+.vv-label{
+  display:block;
+  color:var(--gold-light);
+  font-weight:600;
+  margin-bottom:0.4rem;
+  font-size:0.9rem;
+}
+
+/* Primary gradient button (purple -> gold), matches hero CTA */
+.vv-btn-gold{
+  background:linear-gradient(90deg,#8B5CF6 0%, #A78BFA 45%, #D4AF37 100%);
+  color:#1A0F2E;
+  font-weight:700;
+  padding:0.85rem 2rem;
+  border-radius:9999px;
+  transition:transform .2s ease, box-shadow .2s ease, opacity .2s ease;
+  display:inline-block;
+  text-align:center;
+}
+.vv-btn-gold:hover{
+  transform:translateY(-2px);
+  box-shadow:0 10px 25px rgba(212,175,55,0.35);
+  opacity:0.95;
+}
+
+/* Secondary outline button, matches "Explore Journey" */
+.vv-btn-outline{
+  background:transparent;
+  color:var(--text-primary);
+  border:1px solid var(--border-gold);
+  font-weight:600;
+  padding:0.85rem 2rem;
+  border-radius:9999px;
+  transition:all .2s ease;
+  display:inline-block;
+  text-align:center;
+}
+.vv-btn-outline:hover{
+  border-color:var(--gold);
+  background:var(--gold-soft);
+}
+
+/* Danger / destructive button */
+.vv-btn-danger{
+  background:#B91C1C;
+  color:#fff;
+  font-weight:600;
+  padding:0.6rem 1.4rem;
+  border-radius:9999px;
+  transition:background .2s ease;
+}
+.vv-btn-danger:hover{
+  background:#991B1B;
+}
+
+/* Status badges (used by package approval workflow) */
+.vv-badge{
+  display:inline-flex;
+  align-items:center;
+  gap:0.4rem;
+  font-size:0.75rem;
+  font-weight:700;
+  letter-spacing:0.5px;
+  text-transform:uppercase;
+  padding:0.35rem 0.9rem;
+  border-radius:9999px;
+}
+.vv-badge-pending{
+  background:rgba(212,175,55,0.15);
+  color:var(--gold-light);
+  border:1px solid rgba(212,175,55,0.4);
+}
+.vv-badge-approved{
+  background:rgba(34,197,94,0.15);
+  color:#4ADE80;
+  border:1px solid rgba(34,197,94,0.4);
+}
+.vv-badge-rejected{
+  background:rgba(239,68,68,0.15);
+  color:#F87171;
+  border:1px solid rgba(239,68,68,0.4);
+}
+
+/* Scrollbar (subtle, matches theme) */
+::-webkit-scrollbar{ width:10px; height:10px; }
+::-webkit-scrollbar-track{ background:var(--bg-primary-2); }
+::-webkit-scrollbar-thumb{ background:var(--purple); border-radius:8px; }
+::-webkit-scrollbar-thumb:hover{ background:var(--gold); }

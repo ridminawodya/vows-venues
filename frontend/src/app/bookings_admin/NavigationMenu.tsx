@@ -32,7 +32,7 @@ export default function NavigationMenu({
 
 return (
 
-<nav className="bg-[#4a1225] p-4 flex items-center justify-between">
+<nav className="bg-[#6B21A8] p-4 flex items-center justify-between">
 
 
 

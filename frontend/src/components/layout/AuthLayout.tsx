@@ -57,14 +57,14 @@ export default function AuthLayout({ children, step, quote }: AuthLayoutProps) {
 
       {/* ambient blobs */}
       <div className="fixed pointer-events-none" style={{top:'-10%',left:'-10%',width:'500px',height:'500px',borderRadius:'50%',background:'radial-gradient(circle,rgba(197,160,89,0.07) 0%,transparent 70%)',animation:'orbFloat 12s ease-in-out infinite'}}/>
-      <div className="fixed pointer-events-none" style={{bottom:'-15%',right:'-10%',width:'600px',height:'600px',borderRadius:'50%',background:'radial-gradient(circle,rgba(102,0,25,0.25) 0%,transparent 70%)',animation:'orbFloat 9s ease-in-out infinite reverse'}}/>
+      <div className="fixed pointer-events-none" style={{bottom:'-15%',right:'-10%',width:'600px',height:'600px',borderRadius:'50%',background:'radial-gradient(circle,rgba(124,58,237,0.28) 0%,transparent 70%)',animation:'orbFloat 9s ease-in-out infinite reverse'}}/>
 
       <div className="relative z-10 w-full max-w-5xl mx-auto">
         <div className="grid lg:grid-cols-[1fr_1.15fr] glass-card overflow-hidden" style={{minHeight:'700px'}}>
 
           {/* ── LEFT panel ── */}
           <div className="relative flex flex-col items-center justify-between py-14 px-10 overflow-hidden"
-            style={{background:'linear-gradient(165deg,rgba(45,0,12,0.98) 0%,rgba(13,0,4,1) 100%)'}}>
+            style={{background:'linear-gradient(165deg,rgba(38,16,66,0.98) 0%,rgba(11,5,20,1) 100%)'}}>
             <Particles/>
             <div className="gold-corner gold-corner-tl"/><div className="gold-corner gold-corner-bl"/>
 
@@ -114,7 +114,7 @@ export default function AuthLayout({ children, step, quote }: AuthLayoutProps) {
           </div>
 
           {/* ── RIGHT form panel ── */}
-          <div className="relative flex flex-col" style={{background:'rgba(6,0,2,0.75)'}}>
+          <div className="relative flex flex-col" style={{background:'rgba(9,4,18,0.75)'}}>
 
             {/* Top bar */}
             <div className="flex items-center justify-between px-8 py-4 border-b" style={{borderColor:'rgba(197,160,89,0.1)'}}>
@@ -130,7 +130,7 @@ export default function AuthLayout({ children, step, quote }: AuthLayoutProps) {
                           ${i>step?'step-dot-todo':''}`}
                           style={{
                             width:'34px',height:'34px',fontSize:'13px',
-                            color: i===step?'#2d0000': i<step?'#fff':'rgba(197,160,89,0.25)',
+                            color: i===step?'#1a0f2e': i<step?'#fff':'rgba(197,160,89,0.25)',
                             fontFamily:"'Jost',sans-serif",fontWeight: i===step?600:400
                           }}>
                           {i<step?'✓':i+1}
@@ -154,7 +154,7 @@ export default function AuthLayout({ children, step, quote }: AuthLayoutProps) {
                   <button key={l} onClick={()=>setLang(l)}
                     className="px-3 py-1 rounded-full text-xs transition-all font-body"
                     style={lang===l
-                      ? {background:'linear-gradient(135deg,#660019,#A0002A)',color:'#C5A059',fontWeight:600}
+                      ? {background:'linear-gradient(135deg,#6D28D9,#9F67F0)',color:'#F5E6C8',fontWeight:600}
                       : {color:'rgba(197,160,89,0.4)',cursor:'pointer'}}>
                     {l==='SI'?'සි':l==='TA'?'த':l}
                   </button>

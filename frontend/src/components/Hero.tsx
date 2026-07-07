@@ -5,23 +5,23 @@ import Link from "next/link";
 function CoupleSVG() {
   return (
     <svg
-      className="w-[320px] md:w-[400px] h-auto animate-float opacity-95 drop-shadow-[0_0_50px_rgba(197,160,89,0.25)]"
+      className="w-[320px] md:w-[400px] h-auto animate-float opacity-95 drop-shadow-[0_0_50px_rgba(212,175,55,0.25)]"
       viewBox="0 0 500 550"
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
     >
       <defs>
-        {/* Luxury Brand Gold Gradient */}
+        {/* Luxury Brand Purple & Gold Gradient */}
         <linearGradient id="logoGold" x1="100" y1="60" x2="400" y2="480" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#dfc07a" />
-          <stop offset="50%" stopColor="#C5A059" />
+          <stop offset="0%" stopColor="#F8F6F1" />
+          <stop offset="50%" stopColor="#D4AF37" />
           <stop offset="100%" stopColor="#9a7b3e" />
         </linearGradient>
 
         {/* Crisp silhouette fallback mix */}
         <linearGradient id="innerSilhouette" x1="200" y1="200" x2="300" y2="400" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#fdf8f0" stopOpacity="0.95" />
-          <stop offset="100%" stopColor="#C5A059" stopOpacity="0.8" />
+          <stop offset="0%" stopColor="#F8F6F1" stopOpacity="0.95" />
+          <stop offset="100%" stopColor="#D4AF37" stopOpacity="0.8" />
         </linearGradient>
       </defs>
 
@@ -61,7 +61,7 @@ function CoupleSVG() {
         fill="url(#logoGold)" 
       />
       {/* Inner detailing shade block */}
-      <path d="M 175 222 Q 250 210 325 222" stroke="#1a0008" strokeWidth="2" fill="none" opacity="0.35"/>
+      <path d="M 175 222 Q 250 210 325 222" stroke="#1A0F2E" strokeWidth="2" fill="none" opacity="0.35"/>
 
 
       {/* ================= STRUCTURAL PILLARS ================= */}
@@ -144,8 +144,8 @@ function CoupleSVG() {
       </g>
 
       {/* Subtle organic sparks */}
-      <circle cx="125" cy="190" r="1.5" fill="#C5A059" opacity="0.5" />
-      <circle cx="375" cy="190" r="1.5" fill="#C5A059" opacity="0.5" />
+      <circle cx="125" cy="190" r="1.5" fill="#D4AF37" opacity="0.5" />
+      <circle cx="375" cy="190" r="1.5" fill="#D4AF37" opacity="0.5" />
     </svg>
   );
 }
@@ -154,38 +154,38 @@ export default function Hero() {
   return (
     <section className="relative min-h-screen flex items-center justify-center pt-28 pb-16 px-6 md:px-16 overflow-hidden">
       {/* Decorative luxury ambient glows */}
-      <div className="absolute top-[-10%] left-[-10%] w-[50%] h-[50%] rounded-full bg-[#800020]/20 blur-[140px] pointer-events-none" />
-      <div className="absolute bottom-[-10%] right-[-10%] w-[50%] h-[50%] rounded-full bg-[#C5A059]/10 blur-[140px] pointer-events-none" />
+      <div className="absolute top-[-10%] left-[-10%] w-[50%] h-[50%] rounded-full bg-[#6B21A8]/20 blur-[140px] pointer-events-none animate-pulse-gold" />
+      <div className="absolute bottom-[-10%] right-[-10%] w-[50%] h-[50%] rounded-full bg-[#D4AF37]/10 blur-[140px] pointer-events-none animate-glow-purple" />
       
       {/* Soft spinning contextual ambient frame */}
-      <div className="absolute inset-0 flex items-center justify-center opacity-[0.03] pointer-events-none animate-[spin_160s_linear_infinite]">
-        <div className="w-[650px] h-[650px] border border-dashed border-[#C5A059] rounded-full" />
-        <div className="absolute w-[850px] h-[850px] border border-[#C5A059] rounded-full" />
+      <div className="absolute inset-0 flex items-center justify-center opacity-[0.03] pointer-events-none animate-rotate-slow">
+        <div className="w-[650px] h-[650px] border border-dashed border-[#D4AF37] rounded-full" />
+        <div className="absolute w-[850px] h-[850px] border border-[#D4AF37] rounded-full" />
       </div>
 
       <div className="max-w-7xl w-full grid grid-cols-1 lg:grid-cols-12 gap-12 items-center relative z-10">
         {/* Left Copy Column */}
-        <div className="lg:col-span-7 flex flex-col justify-center text-center lg:text-left animate-fadeUp">
-          <p className="text-xs tracking-[0.3em] uppercase text-[#C5A059] mb-4 font-jost font-medium">
-            Sri Lanka’s Elite Matrimony &amp; Wedding Platform
+        <div className="lg:col-span-7 flex flex-col justify-center text-center lg:text-left animate-fade-in-up">
+          <p className="text-xs tracking-[0.3em] uppercase text-[#D4AF37] mb-4 font-jost font-medium animate-color-shift">
+            Sri Lanka's Elite Matrimony &amp; Wedding Platform
           </p>
-          <h1 className="font-cormorant font-light text-[#fdf8f0] text-4xl sm:text-5xl xl:text-6xl leading-[1.1] mb-6">
-            Where sacred <em className="italic text-[#C5A059]">vows</em> meet <br className="hidden sm:inline" />
-            enchanted <em className="italic text-[#C5A059]">venues</em>.
+          <h1 className="font-cormorant font-light text-[#F8F6F1] text-4xl sm:text-5xl xl:text-6xl leading-[1.1] mb-6 hover:animate-pulse-gold">
+            Where sacred <em className="italic text-[#D4AF37] animate-color-shift">vows</em> meet <br className="hidden sm:inline" />
+            enchanted <em className="italic text-[#D4AF37] animate-color-shift">venues</em>.
           </h1>
-          <p className="text-sm md:text-base font-light leading-relaxed max-w-xl mx-auto lg:mx-0 mb-10 text-[#fdf8f0]/60">
+          <p className="text-sm md:text-base font-light leading-relaxed max-w-xl mx-auto lg:mx-0 mb-10 text-[#F8F6F1]/60">
             Impeccably matching lineage, heritage, and values. Seamlessly orchestrate your dream celebration directly alongside vetted vendors.
           </p>
           <div className="flex flex-wrap gap-4 justify-center lg:justify-start">
             <Link
               href="/registration/register"
-              className="px-8 py-4 bg-[#C5A059] text-[#1a0008] text-xs font-semibold tracking-widest uppercase rounded-sm hover:bg-[#dfc07a] hover:scale-[1.02] active:scale-[0.98] transition-all duration-300 shadow-[0_4px_30px_rgba(197,160,89,0.25)]"
+              className="px-8 py-4 bg-gradient-to-r from-[#A66CFF] to-[#D4AF37] text-[#1A0F2E] text-xs font-semibold tracking-widest uppercase rounded-sm hover:shadow-[0_8px_40px_rgba(212,175,55,0.4)] hover:scale-[1.05] active:scale-[0.95] transition-all duration-300 shadow-[0_4px_30px_rgba(212,175,55,0.25)] animate-fade-in-up"
             >
               Begin Your Heritage
             </Link>
             <a
               href="#how-it-works"
-              className="px-8 py-4 border border-[#C5A059]/30 text-[#fdf8f0] text-xs font-normal tracking-widest uppercase rounded-sm transition-all duration-300 hover:border-[#C5A059] hover:bg-[#C5A059]/5"
+              className="px-8 py-4 border border-[#D4AF37]/30 text-[#F8F6F1] text-xs font-normal tracking-widest uppercase rounded-sm transition-all duration-300 hover:border-[#D4AF37] hover:bg-[#D4AF37]/5 hover:shadow-[0_0_20px_rgba(212,175,55,0.2)]"
             >
               Explore Journey
             </a>
@@ -193,9 +193,9 @@ export default function Hero() {
         </div>
 
         {/* Right Art Column with Floating Animation wrapper */}
-        <div className="lg:col-span-5 flex items-center justify-center animation-delay-300 animate-fadeUp">
+        <div className="lg:col-span-5 flex items-center justify-center animation-delay-300 animate-fade-in-up">
           <div className="relative group">
-            <div className="absolute inset-0 bg-gradient-to-tr from-[#800020]/15 to-[#C5A059]/5 rounded-full blur-3xl opacity-70 group-hover:opacity-100 transition-opacity duration-700" />
+            <div className="absolute inset-0 bg-gradient-to-tr from-[#6B21A8]/15 to-[#D4AF37]/5 rounded-full blur-3xl opacity-70 group-hover:opacity-100 transition-opacity duration-700 animate-pulse-gold" />
             <CoupleSVG />
           </div>
         </div>

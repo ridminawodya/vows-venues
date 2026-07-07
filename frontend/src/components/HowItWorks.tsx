@@ -8,7 +8,7 @@ const steps = [
     title: "Create Your Profile",
     desc: "Register securely with KYC verification. Your identity stays private until mutual consent is given.",
     icon: (
-      <svg className="w-10 h-10 text-[#C5A059]" viewBox="0 0 44 44" fill="none" stroke="currentColor" strokeWidth="1.2">
+      <svg className="w-10 h-10 text-[#D4AF37]" viewBox="0 0 44 44" fill="none" stroke="currentColor" strokeWidth="1.2">
         <circle cx="22" cy="16" r="8" />
         <path d="M8 38c0-7.7 6.3-14 14-14s14 6.3 14 14" />
         <path d="M30 10l2 2 4-4" />
@@ -20,7 +20,7 @@ const steps = [
     title: "Matchmaking",
     desc: "Our engine weighs compatibility, horoscopes, family values, and lifestyle to surface your most aligned matches.",
     icon: (
-      <svg className="w-10 h-10 text-[#C5A059]" viewBox="0 0 44 44" fill="none" stroke="currentColor" strokeWidth="1.2">
+      <svg className="w-10 h-10 text-[#D4AF37]" viewBox="0 0 44 44" fill="none" stroke="currentColor" strokeWidth="1.2">
         <path d="M22 6 L26 16 L38 16 L28 23 L32 34 L22 27 L12 34 L16 23 L6 16 L18 16 Z" />
       </svg>
     ),
@@ -30,7 +30,7 @@ const steps = [
     title: "Family Approval",
     desc: "Parents and guardians review proposals through a dedicated Family Portal before any contact is revealed.",
     icon: (
-      <svg className="w-10 h-10 text-[#C5A059]" viewBox="0 0 44 44" fill="none" stroke="currentColor" strokeWidth="1.2">
+      <svg className="w-10 h-10 text-[#D4AF37]" viewBox="0 0 44 44" fill="none" stroke="currentColor" strokeWidth="1.2">
         <path d="M8 34 C8 26 14 20 22 20 C30 20 36 26 36 34" />
         <circle cx="22" cy="12" r="6" />
         <path d="M16 28 L22 34 L28 28" />
@@ -42,7 +42,7 @@ const steps = [
     title: "Plan Your Wedding",
     desc: "Book photographers, venues, caterers and more — all in one elegant platform. Your dream wedding, arranged.",
     icon: (
-      <svg className="w-10 h-10 text-[#C5A059]" viewBox="0 0 44 44" fill="none" stroke="currentColor" strokeWidth="1.2">
+      <svg className="w-10 h-10 text-[#D4AF37]" viewBox="0 0 44 44" fill="none" stroke="currentColor" strokeWidth="1.2">
         <path d="M22 8 C14 8 8 14 8 22 C8 30 14 36 22 36 C30 36 36 30 36 22" />
         <path d="M28 6 L36 6 L36 14" />
         <path d="M36 6 L22 20" />
@@ -69,12 +69,12 @@ export default function HowItWorks() {
   return (
     <section id="how-it-works" className="py-24 px-6 md:px-16 scroll-mt-20 max-w-7xl mx-auto">
       <div className="mb-12">
-        <p className="text-[0.65rem] tracking-[0.2em] uppercase text-[#C5A059] mb-3">
+        <p className="text-[0.65rem] tracking-[0.2em] uppercase text-[#D4AF37] mb-3">
           The Journey
         </p>
-        <h2 className="font-cormorant font-light text-[#fdf8f0]"
+        <h2 className="font-cormorant font-light text-[#F8F6F1]"
           style={{ fontSize: "clamp(2rem, 3.5vw, 3rem)", lineHeight: 1.2 }}>
-          Four steps to your <em className="italic text-[#C5A059]">forever</em>
+          Four steps to your <em className="italic text-[#D4AF37]">forever</em>
         </h2>
       </div>
 
@@ -83,13 +83,13 @@ export default function HowItWorks() {
           <div
             key={step.n}
             data-n={step.n}
-            className="reveal step-ghost relative p-8 rounded-sm border border-[#C5A059]/10 bg-[rgba(128,0,32,0.12)] hover:bg-[rgba(128,0,32,0.22)] hover:border-[#C5A059]/30 hover:-translate-y-1 transition-all duration-300 overflow-hidden group"
+            className="reveal step-ghost relative p-8 rounded-sm border border-[#D4AF37]/10 bg-[rgba(107,33,168,0.12)] hover:bg-[rgba(107,33,168,0.22)] hover:border-[#D4AF37]/30 hover:-translate-y-1 transition-all duration-300 overflow-hidden group"
           >
             <div className="mb-6 transform group-hover:scale-105 transition-transform duration-300">{step.icon}</div>
-            <h3 className="font-cormorant text-xl font-normal text-[#fdf8f0] mb-3 group-hover:text-[#C5A059] transition-colors duration-200">
+            <h3 className="font-cormorant text-xl font-normal text-[#F8F6F1] mb-3 group-hover:text-[#D4AF37] transition-colors duration-200">
               {step.title}
             </h3>
-            <p className="text-[0.8rem] leading-relaxed text-[#fdf8f0]/60 font-light">
+            <p className="text-[0.8rem] leading-relaxed text-[#F8F6F1]/60 font-light">
               {step.desc}
             </p>
           </div>

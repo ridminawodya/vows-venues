@@ -5,14 +5,8 @@ export default function CategoryCard({ category }) {
     <Link href="/marketplace/vendor-dashboard">
       <div
         className="
-        bg-white/90
-        backdrop-blur-md
-        rounded-[30px]
+        vv-card
         p-8
-        shadow-lg
-        border
-        border-[#F3E7D3]
-        hover:shadow-2xl
         hover:-translate-y-3
         transition-all
         duration-300
@@ -21,16 +15,12 @@ export default function CategoryCard({ category }) {
         "
       >
         {/* Icon Circle */}
-
         <div
           className="
           w-20
           h-20
           mx-auto
           rounded-full
-          bg-gradient-to-br
-          from-[#C5A059]
-          to-[#E6C98A]
           flex
           items-center
           justify-center
@@ -39,59 +29,32 @@ export default function CategoryCard({ category }) {
           group-hover:scale-110
           transition
           "
+          style={{
+            background:
+              "linear-gradient(135deg, var(--purple-light) 0%, var(--gold) 100%)",
+          }}
         >
           {category.icon}
         </div>
 
         {/* Category Name */}
-
-        <h3
-          className="
-          text-2xl
-          font-bold
-          text-center
-          text-[#800020]
-          mt-6
-          "
-        >
+        <h3 className="text-2xl font-bold text-center text-white mt-6">
           {category.name}
         </h3>
 
         {/* Description */}
-
-        <p
-          className="
-          text-gray-600
-          text-center
-          mt-3
-          text-sm
-          leading-6
-          "
-        >
-          Professional {category.name.toLowerCase()} services
-          for your perfect wedding celebration.
+        <p className="vv-text-muted text-center mt-3 text-sm leading-6">
+          Professional {category.name.toLowerCase()} services for your
+          perfect wedding celebration.
         </p>
 
         {/* Explore Button */}
-
         <div className="flex justify-center mt-6">
-          <button
-            className="
-            bg-[#800020]
-            text-white
-            px-5
-            py-2
-            rounded-full
-            text-sm
-            font-medium
-            hover:bg-[#5E0017]
-            transition
-            "
-          >
+          <button className="vv-btn-gold text-sm !py-2 !px-5">
             Explore →
           </button>
         </div>
       </div>
     </Link>
   );
-} 
+}
