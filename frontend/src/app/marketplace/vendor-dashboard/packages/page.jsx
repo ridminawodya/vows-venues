@@ -29,6 +29,14 @@ export default function PackagesPage() {
     deliveryTime: "",
   });
 
+  // --- Inner "Category" table state (matches the sketch) ---
+  // Lets the vendor add multiple category + description rows before
+  // submitting the package. Each row shows in the inner table with a
+  // delete action.
+  const [tempCategory, setTempCategory] = useState("");
+  const [tempDescription, setTempDescription] = useState("");
+  const [categoryEntries, setCategoryEntries] = useState([]);
+
   // Load packages
   const fetchPackages = async () => {
     try {
@@ -84,6 +92,30 @@ export default function PackagesPage() {
     });
   };
 
+  // --- Inner table handlers ---
+
+  const addCategoryEntry = () => {
+    if (!tempCategory || !tempDescription) {
+      alert("Please select a category and add a description");
+      return;
+    }
+
+    const entry = {
+      id: Date.now(),
+      category: tempCategory,
+      description: tempDescription,
+    };
+
+    setCategoryEntries([...categoryEntries, entry]);
+
+    setTempCategory("");
+    setTempDescription("");
+  };
+
+  const removeCategoryEntry = (id) => {
+    setCategoryEntries(categoryEntries.filter((entry) => entry.id !== id));
+  };
+
   // Edit Package
   const editPackage = (pkg) => {
 
@@ -98,6 +130,19 @@ export default function PackagesPage() {
       inclusions: pkg.inclusions || "",
       deliveryTime: pkg.delivery_time || "",
     });
+
+    // Rebuild the inner table rows from the saved category_details
+    // (if the backend returns them) so the vendor can keep editing.
+    if (pkg.category_details) {
+      try {
+        const parsed = JSON.parse(pkg.category_details);
+        setCategoryEntries(Array.isArray(parsed) ? parsed : []);
+      } catch (error) {
+        setCategoryEntries([]);
+      }
+    } else {
+      setCategoryEntries([]);
+    }
 
     window.scrollTo({
       top: 0,
@@ -144,10 +189,19 @@ export default function PackagesPage() {
 
       let response;
 
+      // Combine the categories added in the inner table into a single
+      // comma-separated string for the main "category" field, and send
+      // the full category+description rows as category_details so they
+      // can be shown again if the vendor comes back to edit.
+      const combinedCategories = categoryEntries.length
+        ? categoryEntries.map((entry) => entry.category).join(", ")
+        : newPackage.category;
+
       const payload = {
         agent: 1,
         name: newPackage.name,
-        category: newPackage.category,
+        category: combinedCategories,
+        category_details: JSON.stringify(categoryEntries),
         price: newPackage.price,
         image: newPackage.image,
         description: newPackage.description,
@@ -155,7 +209,7 @@ export default function PackagesPage() {
         delivery_time: newPackage.deliveryTime,
         // Every new/edited package goes back to "pending" and must be
         // reviewed by an admin before it appears on the public site.
-        status: "pending",
+        status: "Pending",
       };
 
       const isEdit = Boolean(editingId);
@@ -209,6 +263,10 @@ export default function PackagesPage() {
           inclusions: "",
           deliveryTime: "",
         });
+
+        setCategoryEntries([]);
+        setTempCategory("");
+        setTempDescription("");
 
         fetchPackages();
 
@@ -290,21 +348,100 @@ export default function PackagesPage() {
               className="vv-input"
             />
 
-            {/* Category select */}
-            <select
-              name="category"
-              value={newPackage.category}
-              onChange={handleChange}
-              className="vv-input"
-            >
-              <option value="">Select Category</option>
+            <fieldset className="p-5 border rounded-2xl md:col-span-2" style={{ borderColor: "var(--border-gold)" }}>
+              <legend className="px-2 text-lg font-semibold text-white">
+                Category
+              </legend>
 
-              {vendorCategories.map((cat) => (
-                <option key={cat} value={cat}>
-                  {cat}
-                </option>
-              ))}
-            </select>
+              {/* Row: category select + description + add button */}
+              <div className="grid items-start gap-4 md:grid-cols-[1fr_2fr_auto]">
+
+                {/* Category select */}
+                <select
+                  name="tempCategory"
+                  value={tempCategory}
+                  onChange={(e) => setTempCategory(e.target.value)}
+                  className="vv-input"
+                >
+                  <option value="">Select Category</option>
+
+                  {vendorCategories.map((cat) => (
+                    <option key={cat} value={cat}>
+                      {cat}
+                    </option>
+                  ))}
+                </select>
+
+                <textarea
+                  name="tempDescription"
+                  placeholder="Description"
+                  value={tempDescription}
+                  onChange={(e) => setTempDescription(e.target.value)}
+                  rows="1"
+                  className="vv-input"
+                />
+
+                <button
+                  type="button"
+                  onClick={addCategoryEntry}
+                  className="vv-btn-gold !py-2 whitespace-nowrap"
+                >
+                  ADD
+                </button>
+
+              </div>
+
+              {/* Inner table listing added category/description rows */}
+              <table className="w-full mt-5 border border-collapse" style={{ borderColor: "var(--border-gold)" }}>
+                <thead>
+                  <tr>
+                    <th className="p-2 text-left border" style={{ borderColor: "var(--border-gold)" }}>
+                      Category
+                    </th>
+                    <th className="p-2 text-left border" style={{ borderColor: "var(--border-gold)" }}>
+                      Description
+                    </th>
+                    <th className="p-2 text-left border" style={{ borderColor: "var(--border-gold)" }}>
+                      Action
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {categoryEntries.length === 0 ? (
+                    <tr>
+                      <td
+                        colSpan={3}
+                        className="p-3 text-center border vv-text-muted"
+                        style={{ borderColor: "var(--border-gold)" }}
+                      >
+                        No categories added yet
+                      </td>
+                    </tr>
+                  ) : (
+                    categoryEntries.map((entry) => (
+                      <tr key={entry.id}>
+                        <td className="p-2 align-top border" style={{ borderColor: "var(--border-gold)" }}>
+                          {entry.category}
+                        </td>
+                        <td className="p-2 align-top border" style={{ borderColor: "var(--border-gold)" }}>
+                          {entry.description}
+                        </td>
+                        <td className="p-2 align-top border" style={{ borderColor: "var(--border-gold)" }}>
+                          <button
+                            type="button"
+                            onClick={() => removeCategoryEntry(entry.id)}
+                            className="vv-btn-danger text-xs !py-1"
+                          >
+                            Delete
+                          </button>
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+
+            </fieldset>
 
             <input
               type="number"

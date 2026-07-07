@@ -41,6 +41,7 @@ class ServiceAgent(models.Model):
     )
 
     category = models.CharField(
+        max_length=500,
         blank = True,
         default = ""
     )
@@ -91,15 +92,24 @@ class ServiceAgent(models.Model):
 # ----------------------------
 
 class ServicePackage(models.Model):
-
+    
     agent = models.ForeignKey(
         ServiceAgent,
         on_delete=models.CASCADE,
         related_name="packages"
     )
 
-    name = models.CharField(
-        max_length=200
+    name = models.CharField(max_length=200)
+
+    category = models.CharField(
+        max_length=500,
+        blank=True,
+        default=""
+    )
+
+    category_details = models.TextField(
+        blank=True,
+        default=""
     )
 
     price = models.DecimalField(
