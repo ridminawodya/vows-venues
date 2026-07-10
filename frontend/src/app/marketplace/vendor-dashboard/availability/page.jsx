@@ -13,9 +13,20 @@ export default function Availability() {
   const [blockedDates, setBlockedDates] = useState([]);
   const [availabilityData, setAvailabilityData] = useState([]);
 
-  // New states
-  const [bookingReason, setBookingReason] = useState("");
-  const [cancelReasons, setCancelReasons] = useState({});
+  // --- Cart (per-date bookings) ---
+  // The cart only appears once the vendor clicks a date on the
+  // calendar. It shows every booking already saved for that date and
+  // lets the vendor add more, edit, or remove them — without blocking
+  // the date. The date can be fully blocked either by adding bookings
+  // to the cart first ("Block This Date (using cart)") or instantly
+  // using the red "Quick Block" button below.
+  const [cartVisible, setCartVisible] = useState(false);
+  const [cartRecord, setCartRecord] = useState(null); // matching availability record, if any
+  const [cartBookings, setCartBookings] = useState([]); // [{ id, reason }]
+  const [newCartReason, setNewCartReason] = useState("");
+  const [editingCartId, setEditingCartId] = useState(null);
+  const [editingCartValue, setEditingCartValue] = useState("");
+  const [savingCart, setSavingCart] = useState(false);
 
   // Format date as YYYY-MM-DD
   const formatDate = (date) => {
@@ -27,11 +38,54 @@ export default function Availability() {
   };
 
   // Dashboard summary
-  const totalBlockedDates = availabilityData.length;
+  const totalBlockedDates = availabilityData.filter((item) => item.is_blocked).length;
 
   const selectedDate = formatDate(date);
 
   const isBlocked = blockedDates.includes(selectedDate);
+
+  // Parse the bookings list stored on a record. Falls back to a single
+  // legacy entry built from booking_reason if bookings_json isn't set.
+  const parseBookings = (record) => {
+    if (!record) return [];
+
+    if (record.bookings_json) {
+      try {
+        const parsed = JSON.parse(record.bookings_json);
+        return Array.isArray(parsed) ? parsed : [];
+      } catch (error) {
+        return [];
+      }
+    }
+
+    if (record.booking_reason) {
+      return record.booking_reason
+        .split(";")
+        .map((r) => r.trim())
+        .filter((r) => r.length > 0)
+        .map((reason, index) => ({ id: `legacy-${index}`, reason }));
+    }
+
+    return [];
+  };
+
+  // Only keep blocked dates that fall within the next 7 days
+  // (today included) for the list at the bottom of the page.
+  const isWithinNext7Days = (dateStr) => {
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+
+    const target = new Date(dateStr);
+    target.setHours(0, 0, 0, 0);
+
+    const diffDays = Math.round((target - today) / (1000 * 60 * 60 * 24));
+
+    return diffDays >= 0 && diffDays <= 6;
+  };
+
+  const upcomingBlockedDates = availabilityData.filter(
+    (item) => item.is_blocked && isWithinNext7Days(item.date)
+  );
 
   // Load availability data
   const fetchAvailability = async () => {
@@ -39,13 +93,18 @@ export default function Availability() {
       const response = await fetch("http://127.0.0.1:8000/api/availability/");
       const data = await response.json();
 
-      setAvailabilityData(data.results ?? data);
+      const list = data.results ?? data;
+
+      setAvailabilityData(list);
 
       setBlockedDates(
-        (data.results ?? data).filter((item) => item.is_blocked).map((item) => item.date)
+        list.filter((item) => item.is_blocked).map((item) => item.date)
       );
+
+      return list;
     } catch (error) {
       console.error("Failed to fetch availability:", error);
+      return [];
     }
   };
 
@@ -53,8 +112,152 @@ export default function Availability() {
     fetchAvailability();
   }, []);
 
-  // Block selected date
-  const blockDate = async () => {
+  // Load the cart for whichever date was clicked
+  const loadCartForDate = (clickedDate, list = availabilityData) => {
+    const formatted = formatDate(clickedDate);
+
+    const record = list.find((item) => item.date === formatted) || null;
+
+    setCartRecord(record);
+    setCartBookings(parseBookings(record));
+    setCartVisible(true);
+    setEditingCartId(null);
+    setEditingCartValue("");
+    setNewCartReason("");
+  };
+
+  // Fired whenever the vendor clicks a day on the calendar
+  const handleDayClick = (clickedDate) => {
+    setDate(clickedDate);
+    loadCartForDate(clickedDate);
+  };
+
+  // Save the current cart (add / edit / delete / block) back to the
+  // backend. Creates a new availability record if one doesn't exist
+  // yet for this date, otherwise updates the existing one.
+  const persistCart = async (bookingsArr, blocked) => {
+    const formattedDate = formatDate(date);
+
+    const payload = {
+      agent: 1,
+      date: formattedDate,
+      is_blocked: blocked,
+      booking_reason: bookingsArr.map((b) => b.reason).join("; "),
+      cancel_reason: cartRecord?.cancel_reason || "",
+      bookings_json: JSON.stringify(bookingsArr),
+    };
+
+    setSavingCart(true);
+
+    try {
+      const response = await fetch(
+        cartRecord
+          ? `http://127.0.0.1:8000/api/availability/${cartRecord.id}/`
+          : "http://127.0.0.1:8000/api/availability/",
+        {
+          method: cartRecord ? "PUT" : "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify(payload),
+        }
+      );
+
+      if (response.ok) {
+        const savedRecord = await response.json();
+
+        // Update the cart directly from what the server just saved,
+        // instead of re-fetching the whole list and trying to match it
+        // back to the selected date. That match could silently fail
+        // (e.g. date formatting/timezone differences between what we
+        // send and what the backend stores) and made it look like
+        // "Add to Cart" wasn't doing anything even though it saved fine.
+        setCartRecord(savedRecord);
+        setCartBookings(parseBookings(savedRecord));
+        setNewCartReason("");
+        setEditingCartId(null);
+        setEditingCartValue("");
+
+        // Still refresh the full list, so the calendar highlighting and
+        // the "Blocked Dates — Next 7 Days" section stay in sync.
+        await fetchAvailability();
+      } else {
+        const errorText = await response.text();
+        console.error("Save failed:", response.status, errorText);
+        alert("Failed to save booking.");
+      }
+    } catch (error) {
+      console.error(error);
+      alert("Something went wrong.");
+    } finally {
+      setSavingCart(false);
+    }
+  };
+
+  // Add a new booking to the cart (date stays unblocked)
+  const addCartBooking = () => {
+    if (cartRecord?.is_blocked) {
+      alert("This date is already fully blocked — no more bookings can be added.");
+      return;
+    }
+
+    if (newCartReason.trim() === "") {
+      alert("Please enter a booking reason.");
+      return;
+    }
+
+    const updated = [
+      ...cartBookings,
+      { id: Date.now(), reason: newCartReason.trim() },
+    ];
+
+    // Don't clear the input here — it only clears once the save
+    // actually succeeds (handled inside persistCart). Otherwise the box
+    // empties out immediately and, if anything goes wrong or the user
+    // clicks again quickly, they'd be told to "enter a reason" even
+    // though they already typed one.
+    persistCart(updated, false);
+  };
+
+  const startEditCartBooking = (item) => {
+    setEditingCartId(item.id);
+    setEditingCartValue(item.reason);
+  };
+
+  const saveEditCartBooking = () => {
+    if (editingCartValue.trim() === "") {
+      alert("Booking reason can't be empty.");
+      return;
+    }
+
+    const updated = cartBookings.map((b) =>
+      b.id === editingCartId ? { ...b, reason: editingCartValue.trim() } : b
+    );
+
+    persistCart(updated, cartRecord?.is_blocked || false);
+  };
+
+  const deleteCartBooking = (id) => {
+    const updated = cartBookings.filter((b) => b.id !== id);
+    persistCart(updated, cartRecord?.is_blocked || false);
+  };
+
+  // Fully block the selected date using whatever is already in the cart.
+  // Requires at least one booking in the cart.
+  const blockDateFromCart = () => {
+    if (cartBookings.length === 0) {
+      alert("Add at least one booking to the cart first, or use Quick Block below.");
+      return;
+    }
+
+    persistCart(cartBookings, true);
+  };
+
+  // Quick Block — lives inside the cart now. Blocks the selected date
+  // immediately. If a reason has been typed into the cart's input it
+  // gets added as a booking first; otherwise it just blocks using
+  // whatever bookings are already sitting in the cart.
+  const quickBlockDate = () => {
     const formattedDate = formatDate(date);
 
     if (blockedDates.includes(formattedDate)) {
@@ -62,73 +265,20 @@ export default function Availability() {
       return;
     }
 
-    if (bookingReason.trim() === "") {
-      alert("Please enter a booking reason.");
+    const reason = newCartReason.trim();
+
+    if (cartBookings.length === 0 && reason === "") {
+      alert("Please enter a booking reason to quick block this date.");
       return;
     }
 
-    try {
-      const response = await fetch("http://127.0.0.1:8000/api/availability/", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          agent: 1,
-          date: formattedDate,
-          is_blocked: true,
-          booking_reason: bookingReason,
-          cancel_reason: "",
-        }),
-      });
+    const updated = reason
+      ? [...cartBookings, { id: Date.now(), reason }]
+      : cartBookings;
 
-      if (response.ok) {
-        alert("Date blocked successfully.");
-        setBookingReason("");
-        fetchAvailability();
-      } else {
-        alert("Failed to block date.");
-      }
-    } catch (error) {
-      console.error(error);
-      alert("Something went wrong.");
-    }
-  };
-
-  // Cancel blocked date
-  const deleteBlockedDate = async (item) => {
-    const reason = cancelReasons[item.id] || "";
-
-    if (reason.trim() === "") {
-      alert("Please enter a cancel reason.");
-      return;
-    }
-
-    try {
-      // Save cancel reason first
-      await fetch(`http://127.0.0.1:8000/api/availability/${item.id}/`, {
-        method: "PUT",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          ...item,
-          is_blocked: false,
-          cancel_reason: reason,
-        }),
-      });
-
-      alert("Booking cancelled successfully.");
-      setCancelReasons((prev) => {
-        const updated = { ...prev };
-        delete updated[item.id];
-        return updated;
-      });
-      fetchAvailability();
-    } catch (error) {
-      console.error(error);
-      alert("Failed to cancel booking.");
-    }
+    // Same as addCartBooking — don't clear the box until the save
+    // actually succeeds.
+    persistCart(updated, true);
   };
 
   return (
@@ -143,7 +293,7 @@ export default function Availability() {
           <h2 className="text-4xl font-bold text-white">
             Availability Management
           </h2>
-          <p className="vv-text-muted mt-2 text-xl">
+          <p className="mt-2 text-xl vv-text-muted">
             Total Blocked Dates:{" "}
             <span className="font-semibold" style={{ color: "var(--gold)" }}>
               {totalBlockedDates}
@@ -152,24 +302,15 @@ export default function Availability() {
         </div>
 
         {/* Main Card */}
-        <div className="vv-card p-8">
-          {/* Booking Reason */}
-          <div className="mb-6">
-            <label className="vv-label text-lg">
-              Booking Reason
-            </label>
-
-            <textarea
-              rows={3}
-              value={bookingReason}
-              onChange={(e) => setBookingReason(e.target.value)}
-              placeholder="Example: Wedding Booking, Private Event, Family Function..."
-              className="vv-input resize-none"
-            />
-          </div>
+        <div className="p-8 vv-card">
+          <p className="text-sm vv-text-muted">
+            Click a date on the calendar below to open its bookings cart,
+            where you can add bookings or block the date instantly.
+          </p>
 
           <Calendar
             onChange={setDate}
+            onClickDay={handleDayClick}
             value={date}
             // Disable past dates
             tileDisabled={({ date }) => {
@@ -199,15 +340,8 @@ export default function Availability() {
             }}
           />
 
-          {/* Action Button */}
-          <div className="flex justify-center mt-8">
-            <button onClick={blockDate} className="vv-btn-gold">
-              📅 Block Date
-            </button>
-          </div>
-
           {/* Legend */}
-          <div className="flex justify-center gap-10 mt-8 flex-wrap vv-text-muted">
+          <div className="flex flex-wrap justify-center gap-10 mt-8 vv-text-muted">
             <div className="flex items-center gap-2">
               <div className="w-5 h-5 rounded-full" style={{ background: "var(--gold)" }}></div>
               <span>Blocked</span>
@@ -223,7 +357,7 @@ export default function Availability() {
 
             <div className="flex items-center gap-2">
               <div
-                className="w-5 h-5 rounded-full border"
+                className="w-5 h-5 border rounded-full"
                 style={{ background: "rgba(255,255,255,0.06)", borderColor: "var(--border-gold)" }}
               ></div>
               <span>Available</span>
@@ -231,12 +365,12 @@ export default function Availability() {
           </div>
 
           {/* Selected Date */}
-          <div className="mt-8 rounded-2xl p-5" style={{ background: "var(--bg-input)", border: "1px solid var(--border-gold)" }}>
+          <div className="p-5 mt-8 rounded-2xl" style={{ background: "var(--bg-input)", border: "1px solid var(--border-gold)" }}>
             <h3 className="font-semibold text-white">Selected Date</h3>
 
             <p className="mt-2 text-lg font-medium text-white">{date.toDateString()}</p>
 
-            <p className="text-sm vv-text-muted mt-2">
+            <p className="mt-2 text-sm vv-text-muted">
               Status :
               <span
                 className={`font-bold ml-2 ${
@@ -248,56 +382,153 @@ export default function Availability() {
             </p>
           </div>
 
-          {/* Blocked Dates List + Cancel */}
-          <div className="mt-8">
-            <h3 className="font-semibold text-white mb-3">
-              Blocked Dates
-            </h3>
+          {/* Bookings Cart for the clicked date */}
+          {cartVisible && (
+            <div
+              className="p-5 mt-8 rounded-2xl"
+              style={{ background: "var(--bg-input)", border: "1px solid var(--border-gold)" }}
+            >
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <h3 className="font-semibold text-white">
+                  Bookings Cart — {date.toDateString()}
+                </h3>
 
-            {availabilityData.filter((item) => item.is_blocked).length === 0 ? (
-              <p className="vv-text-muted text-sm">No blocked dates yet.</p>
-            ) : (
-              <div className="space-y-3">
-                {availabilityData
-                  .filter((item) => item.is_blocked)
-                  .map((item) => (
+                {cartRecord?.is_blocked && (
+                  <span className="text-xs font-bold text-red-400">
+                    This date is fully blocked
+                  </span>
+                )}
+              </div>
+
+              {/* Existing bookings for this date */}
+              {cartBookings.length === 0 ? (
+                <p className="mt-3 text-sm vv-text-muted">
+                  No bookings added for this date yet.
+                </p>
+              ) : (
+                <div className="mt-4 space-y-2">
+                  {cartBookings.map((item) => (
                     <div
                       key={item.id}
-                      className="flex flex-col md:flex-row md:items-center md:justify-between rounded-2xl p-4 gap-3"
-                      style={{ background: "var(--bg-input)", border: "1px solid var(--border-gold)" }}
+                      className="flex flex-col gap-2 p-3 md:flex-row md:items-center md:justify-between rounded-xl"
+                      style={{ background: "rgba(255,255,255,0.04)" }}
                     >
-                      <div>
-                        <p className="font-medium text-white">
-                          {item.date}
-                        </p>
-                        <p className="text-sm vv-text-muted">
-                          Reason: {item.booking_reason || "—"}
-                        </p>
-                      </div>
-
-                      <div className="flex flex-col md:flex-row gap-2 md:items-center">
+                      {editingCartId === item.id ? (
                         <input
                           type="text"
-                          placeholder="Cancel reason"
-                          value={cancelReasons[item.id] || ""}
-                          onChange={(e) =>
-                            setCancelReasons((prev) => ({
-                              ...prev,
-                              [item.id]: e.target.value,
-                            }))
-                          }
-                          className="vv-input text-sm !py-2"
+                          value={editingCartValue}
+                          onChange={(e) => setEditingCartValue(e.target.value)}
+                          className="vv-input text-sm !py-2 flex-1"
                         />
+                      ) : (
+                        <p className="flex-1 text-sm text-white">{item.reason}</p>
+                      )}
+
+                      <div className="flex gap-2">
+                        {editingCartId === item.id ? (
+                          <button
+                            onClick={saveEditCartBooking}
+                            disabled={savingCart}
+                            className="vv-btn-gold text-xs !py-1"
+                          >
+                            Save
+                          </button>
+                        ) : (
+                          <button
+                            onClick={() => startEditCartBooking(item)}
+                            disabled={cartRecord?.is_blocked || savingCart}
+                            className="vv-btn-outline text-xs !py-1"
+                          >
+                            Update
+                          </button>
+                        )}
 
                         <button
-                          onClick={() => deleteBlockedDate(item)}
-                          className="vv-btn-danger text-sm"
+                          onClick={() => deleteCartBooking(item.id)}
+                          disabled={cartRecord?.is_blocked || savingCart}
+                          className="vv-btn-danger text-xs !py-1"
                         >
-                          Cancel Booking
+                          Remove
                         </button>
                       </div>
                     </div>
                   ))}
+                </div>
+              )}
+
+              {/* Add a new booking / quick block reason input */}
+              {!cartRecord?.is_blocked && (
+                <div className="flex gap-3 mt-4">
+                  <input
+                    type="text"
+                    placeholder="Booking reason"
+                    value={newCartReason}
+                    onChange={(e) => setNewCartReason(e.target.value)}
+                    className="vv-input flex-1 !py-2 text-sm"
+                  />
+
+                  <button
+                    onClick={addCartBooking}
+                    disabled={savingCart}
+                    className="vv-btn-outline text-sm !py-2"
+                  >
+                    Add to Cart
+                  </button>
+                </div>
+              )}
+
+              {/* Block buttons */}
+              {!cartRecord?.is_blocked && (
+                <div className="flex flex-wrap justify-end gap-3 mt-5">
+                  <button
+                    onClick={blockDateFromCart}
+                    disabled={savingCart || cartBookings.length === 0}
+                    className="vv-btn-gold"
+                  >
+                    🔒 Block This Date (using cart)
+                  </button>
+
+                  <button
+                    onClick={quickBlockDate}
+                    disabled={savingCart}
+                    className="font-semibold text-white rounded-xl px-5 py-2.5 transition-colors"
+                    style={{ background: "#dc2626" }}
+                    onMouseEnter={(e) => (e.currentTarget.style.background = "#b91c1c")}
+                    onMouseLeave={(e) => (e.currentTarget.style.background = "#dc2626")}
+                  >
+                    ⚡ Quick Block
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Blocked Dates List (next 7 days only) */}
+          <div className="mt-8">
+            <h3 className="mb-3 font-semibold text-white">
+              Blocked Dates — Next 7 Days
+            </h3>
+
+            {upcomingBlockedDates.length === 0 ? (
+              <p className="text-sm vv-text-muted">No blocked dates in the next 7 days.</p>
+            ) : (
+              <div className="space-y-3">
+                {upcomingBlockedDates.map((item) => (
+                  <div
+                    key={item.id}
+                    className="flex flex-col gap-3 p-4 md:flex-row md:items-center md:justify-between rounded-2xl"
+                    style={{ background: "var(--bg-input)", border: "1px solid var(--border-gold)" }}
+                  >
+                    <div>
+                      <p className="font-medium text-white">
+                        {item.date}
+                      </p>
+                      <p className="text-sm vv-text-muted">
+                        Reason: {item.booking_reason || "—"}
+                      </p>
+                    </div>
+                  </div>
+                ))}
               </div>
             )}
           </div>
