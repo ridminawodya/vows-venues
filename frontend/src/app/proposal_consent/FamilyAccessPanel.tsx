@@ -72,10 +72,10 @@ export default function FamilyAccessPanel({ ownerEmail }: { ownerEmail: string }
 
   return (
     <div className="bg-white border border-zinc-200/80 rounded-3xl shadow-sm overflow-hidden">
-      <div className="bg-gradient-to-r from-[#6B21A8]/6 to-transparent px-6 py-5 border-b border-zinc-100">
+      <div className="bg-gradient-to-r from-[#a93c49]/6 to-transparent px-6 py-5 border-b border-zinc-100">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-[#6B21A8]/8 flex items-center justify-center">
-            <Users className="w-5 h-5 text-[#6B21A8]" />
+          <div className="w-10 h-10 rounded-xl bg-[#a93c49]/8 flex items-center justify-center">
+            <Users className="w-5 h-5 text-[#a93c49]" />
           </div>
           <div>
             <h3 className="text-sm font-black text-zinc-800 uppercase tracking-wider">Family Access</h3>
@@ -94,7 +94,7 @@ export default function FamilyAccessPanel({ ownerEmail }: { ownerEmail: string }
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="e.g. Mala Perera"
-              className="w-full px-4 py-2.5 bg-zinc-50 border border-zinc-200 rounded-xl text-sm font-medium text-zinc-800 focus:outline-none focus:border-[#6B21A8] focus:ring-2 focus:ring-[#6B21A8]/10 transition-all placeholder:text-zinc-300"
+              className="w-full px-4 py-2.5 bg-zinc-50 border border-zinc-200 rounded-xl text-sm font-medium text-zinc-800 focus:outline-none focus:border-[#a93c49] focus:ring-2 focus:ring-[#a93c49]/10 transition-all placeholder:text-zinc-300"
             />
           </div>
           <div>
@@ -104,7 +104,7 @@ export default function FamilyAccessPanel({ ownerEmail }: { ownerEmail: string }
               onChange={(e) => setEmail(e.target.value)}
               placeholder="family@example.com"
               type="email"
-              className="w-full px-4 py-2.5 bg-zinc-50 border border-zinc-200 rounded-xl text-sm font-medium text-zinc-800 focus:outline-none focus:border-[#6B21A8] focus:ring-2 focus:ring-[#6B21A8]/10 transition-all placeholder:text-zinc-300"
+              className="w-full px-4 py-2.5 bg-zinc-50 border border-zinc-200 rounded-xl text-sm font-medium text-zinc-800 focus:outline-none focus:border-[#a93c49] focus:ring-2 focus:ring-[#a93c49]/10 transition-all placeholder:text-zinc-300"
             />
           </div>
           <div>
@@ -112,7 +112,7 @@ export default function FamilyAccessPanel({ ownerEmail }: { ownerEmail: string }
             <select
               value={relation}
               onChange={(e) => setRelation(e.target.value)}
-              className="w-full px-4 py-2.5 bg-zinc-50 border border-zinc-200 rounded-xl text-sm font-medium text-zinc-800 focus:outline-none focus:border-[#6B21A8] focus:ring-2 focus:ring-[#6B21A8]/10 transition-all"
+              className="w-full px-4 py-2.5 bg-zinc-50 border border-zinc-200 rounded-xl text-sm font-medium text-zinc-800 focus:outline-none focus:border-[#a93c49] focus:ring-2 focus:ring-[#a93c49]/10 transition-all"
             >
               {["Parent", "Sibling", "Guardian", "Relative"].map((r) => (
                 <option key={r} value={r}>{r}</option>
@@ -122,7 +122,7 @@ export default function FamilyAccessPanel({ ownerEmail }: { ownerEmail: string }
           <button
             onClick={handleAdd}
             disabled={!name.trim() || !email.trim()}
-            className="h-[42px] px-5 bg-gradient-to-r from-[#6B21A8] to-[#7d1f3f] text-white text-sm font-bold rounded-xl shadow hover:shadow-lg hover:shadow-[#6B21A8]/25 transition-all disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-2 justify-center"
+            className="h-[42px] px-5 bg-gradient-to-r from-[#a93c49] to-[#a93c49] text-white text-sm font-bold rounded-xl shadow hover:shadow-lg hover:shadow-[#a93c49]/25 transition-all disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-2 justify-center"
           >
             <UserPlus className="w-4 h-4" /> Add
           </button>
@@ -143,8 +143,8 @@ export default function FamilyAccessPanel({ ownerEmail }: { ownerEmail: string }
               className="flex items-center justify-between gap-4 bg-white border border-zinc-200/80 rounded-2xl px-5 py-3.5 hover:shadow-sm transition-all"
             >
               <div className="flex items-center gap-3 min-w-0">
-                <div className="w-10 h-10 rounded-xl bg-[#6B21A8]/8 flex items-center justify-center flex-shrink-0">
-                  <ShieldCheck className="w-4 h-4 text-[#6B21A8]" />
+                <div className="w-10 h-10 rounded-xl bg-[#a93c49]/8 flex items-center justify-center flex-shrink-0">
+                  <ShieldCheck className="w-4 h-4 text-[#a93c49]" />
                 </div>
                 <div className="min-w-0">
                   <p className="text-sm font-bold text-zinc-800 truncate">{m.name}</p>

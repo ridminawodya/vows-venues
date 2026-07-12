@@ -26,10 +26,10 @@ export default function SendProposalForm({ onSend, onCancel }: SendProposalFormP
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
-        className="bg-white rounded-2xl border-2 border-[#d4af37] shadow-xl overflow-hidden"
+        className="bg-white rounded-2xl border-2 border-[#eaa488] shadow-xl overflow-hidden"
       >
         {/* Header */}
-        <div className="bg-gradient-to-r from-[#7d1f3f] to-[#9c5050] p-6 text-white">
+        <div className="bg-gradient-to-r from-[#a93c49] to-[#a93c49] p-6 text-white">
           <div className="flex items-center gap-3 mb-2">
             <Heart className="w-8 h-8 text-white" />
             <h2 className="text-2xl font-bold text-white">Send Proposal</h2>
@@ -42,9 +42,9 @@ export default function SendProposalForm({ onSend, onCancel }: SendProposalFormP
           <div className="space-y-6">
             {/* Receiver Name */}
             <div>
-              <label className="block text-sm font-medium text-[#7d1f3f] mb-2">
+              <label className="block text-sm font-medium text-[#a93c49] mb-2">
                 <div className="flex items-center gap-2 font-semibold">
-                  <User className="w-4 h-4 text-[#7d1f3f]" />
+                  <User className="w-4 h-4 text-[#a93c49]" />
                   Recipient Profile ID or Name
                 </div>
               </label>
@@ -53,16 +53,16 @@ export default function SendProposalForm({ onSend, onCancel }: SendProposalFormP
                 value={receiverName}
                 onChange={(e) => setReceiverName(e.target.value)}
                 placeholder="Enter profile ID or name"
-                className="w-full px-4 py-3 border-2 border-[#d4af37]/30 rounded-xl focus:border-[#7d1f3f] focus:outline-none focus:ring-2 focus:ring-[#7d1f3f]/20 transition-all bg-[#fef9f3]"
+                className="w-full px-4 py-3 border-2 border-[#eaa488]/30 rounded-xl focus:border-[#a93c49] focus:outline-none focus:ring-2 focus:ring-[#a93c49]/20 transition-all bg-[#feeec5]"
                 required
               />
             </div>
 
             {/* Message */}
             <div>
-              <label className="block text-sm font-medium text-[#7d1f3f] mb-2">
+              <label className="block text-sm font-medium text-[#a93c49] mb-2">
                 <div className="flex items-center gap-2 font-semibold">
-                  <MessageSquare className="w-4 h-4 text-[#7d1f3f]" />
+                  <MessageSquare className="w-4 h-4 text-[#a93c49]" />
                   Personal Message (Optional)
                 </div>
               </label>
@@ -71,7 +71,7 @@ export default function SendProposalForm({ onSend, onCancel }: SendProposalFormP
                 onChange={(e) => setMessage(e.target.value)}
                 placeholder="Write a thoughtful message to introduce yourself..."
                 rows={5}
-                className="w-full px-4 py-3 border-2 border-[#d4af37]/30 rounded-xl focus:border-[#7d1f3f] focus:outline-none focus:ring-2 focus:ring-[#7d1f3f]/20 transition-all bg-[#fef9f3] resize-none"
+                className="w-full px-4 py-3 border-2 border-[#eaa488]/30 rounded-xl focus:border-[#a93c49] focus:outline-none focus:ring-2 focus:ring-[#a93c49]/20 transition-all bg-[#feeec5] resize-none"
               />
               <p className="text-xs text-gray-500 mt-2">
                 Tip: Share your values, interests, or what drew you to their profile
@@ -106,7 +106,7 @@ export default function SendProposalForm({ onSend, onCancel }: SendProposalFormP
               </button>
               <button
                 type="submit"
-                className="flex-1 px-6 py-3 bg-gradient-to-r from-[#7d1f3f] to-[#9c5050] text-white rounded-xl hover:shadow-lg transition-all font-bold flex items-center justify-center gap-2"
+                className="flex-1 px-6 py-3 bg-gradient-to-r from-[#a93c49] to-[#a93c49] text-white rounded-xl hover:shadow-lg transition-all font-bold flex items-center justify-center gap-2"
               >
                 <Send className="w-5 h-5 text-white" />
                 Send Proposal

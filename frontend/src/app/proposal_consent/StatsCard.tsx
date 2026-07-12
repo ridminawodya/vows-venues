@@ -26,16 +26,16 @@ const iconMap = {
 export default function StatsCard({ icon, value, label, color, onClick, delay = 0 }: StatsCardProps) {
   const colorClasses = {
     maroon: {
-      gradient: 'from-[#7d1f3f] to-[#9c5050]',
-      text: 'text-[#7d1f3f]',
-      border: 'border-[#7d1f3f]/20',
-      bg: 'bg-[#7d1f3f]/5',
+      gradient: 'from-[#a93c49] to-[#a93c49]',
+      text: 'text-[#a93c49]',
+      border: 'border-[#a93c49]/20',
+      bg: 'bg-[#a93c49]/5',
     },
     gold: {
-      gradient: 'from-[#d4af37] to-[#b8932f]',
-      text: 'text-[#d4af37]',
-      border: 'border-[#d4af37]/20',
-      bg: 'bg-[#d4af37]/5',
+      gradient: 'from-[#eaa488] to-[#c97d5f]',
+      text: 'text-[#eaa488]',
+      border: 'border-[#eaa488]/20',
+      bg: 'bg-[#eaa488]/5',
     },
     green: {
       gradient: 'from-green-500 to-green-600',

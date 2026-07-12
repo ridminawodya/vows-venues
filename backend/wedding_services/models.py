@@ -1,34 +1,186 @@
-# backend/wedding/models.py
+from django.conf import settings
 from django.db import models
+from django.core.validators import MinValueValidator
 
-class WeddingServiceRequest(models.Model):
-    # Customer Details
-    full_name = models.CharField(max_length=255)
-    email = models.EmailField()
-    phone = models.CharField(max_length=50)
-    wedding_date = models.DateField()
-    location = models.CharField(max_length=255, blank=True, null=True)
-    guest_count = models.IntegerField(blank=True, null=True)
-    budget = models.DecimalField(max_digits=12, decimal_places=2, blank=True, null=True)
-    wedding_style = models.CharField(max_length=100, blank=True, null=True)
-    meal_type = models.CharField(max_length=100, blank=True, null=True)
-    notes = models.TextField(blank=True, null=True)
 
-    # Boolean Services Checkboxes
-    photography = models.BooleanField(default=False)
-    catering = models.BooleanField(default=False)
-    decoration = models.BooleanField(default=False)
-    music = models.BooleanField(default=False)
-    makeup = models.BooleanField(default=False)
-    venue = models.BooleanField(default=False)
-    transport = models.BooleanField(default=False)
-    cake = models.BooleanField(default=False)
-    dress = models.BooleanField(default=False)
-    jewellery = models.BooleanField(default=False)
-    planner = models.BooleanField(default=False)
-    hall = models.BooleanField(default=False)
+User = settings.AUTH_USER_MODEL
 
-    created_at = models.DateTimeField(auto_now_add=True)
+
+# ──────────────────────────────────────────────────────────────────────────
+# Service catalog — NOT hardcoded on the frontend. Seeded by a data
+# migration (0002_seed_categories.py) and editable from Django Admin.
+# ──────────────────────────────────────────────────────────────────────────
+class ServiceCategory(models.Model):
+    key = models.SlugField(max_length=40, unique=True)   # e.g. "photography"
+    label = models.CharField(max_length=80)               # e.g. "Photography"
+    icon = models.CharField(max_length=10, default="💍")   # emoji shown as card icon
+    description = models.CharField(max_length=255, blank=True)
+    order = models.PositiveIntegerField(default=0)
+    is_active = models.BooleanField(default=True)
+
+    class Meta:
+        ordering = ["order", "label"]
+        verbose_name_plural = "Service categories"
 
     def __str__(self):
-        return f"Request by {self.full_name} for {self.wedding_date}"
+        return self.label
+
+
+# ──────────────────────────────────────────────────────────────────────────
+# Couple — created once two marriage-seeker accounts mutually match.
+# If you already have a Match/Connection model elsewhere in your
+# matchmaking app, replace this with a FK/OneToOne to that model instead
+# of duplicating the relationship — see README for the swap instructions.
+# ──────────────────────────────────────────────────────────────────────────
+class Couple(models.Model):
+    user_one = models.ForeignKey(User, related_name="couple_as_one", on_delete=models.CASCADE)
+    user_two = models.ForeignKey(User, related_name="couple_as_two", on_delete=models.CASCADE)
+    matched_at = models.DateTimeField(auto_now_add=True)
+    is_active = models.BooleanField(default=True)
+
+    class Meta:
+        unique_together = ("user_one", "user_two")
+
+    def __str__(self):
+        return f"Couple #{self.pk}: {self.user_one} & {self.user_two}"
+
+    def other_user(self, user):
+        return self.user_two if user_id_matches(self.user_one, user) else self.user_one
+
+    def has_user(self, user):
+        return user.pk in (self.user_one_id, self.user_two_id)
+
+
+def user_id_matches(user_field, user):
+    return user_field.pk == user.pk
+
+
+# ──────────────────────────────────────────────────────────────────────────
+# Wedding requirement form submission
+# ──────────────────────────────────────────────────────────────────────────
+class WeddingServiceRequest(models.Model):
+    STATUS_CHOICES = [
+        ("pending", "Pending Review"),
+        ("approved", "Approved"),
+        ("rejected", "Rejected"),
+    ]
+    STYLE_CHOICES = [
+        ("Traditional", "Traditional"),
+        ("Modern", "Modern"),
+        ("Contemporary", "Contemporary"),
+        ("Fusion", "Fusion"),
+        ("Minimalist", "Minimalist"),
+    ]
+    MEAL_CHOICES = [
+        ("Buffet", "Buffet"),
+        ("Plated", "Plated Service"),
+        ("Family Style", "Family Style"),
+        ("Cocktail", "Cocktail Reception"),
+        ("Vegetarian", "Vegetarian"),
+    ]
+
+    submitted_by = models.ForeignKey(User, related_name="wedding_requests", on_delete=models.CASCADE)
+    couple = models.ForeignKey(Couple, related_name="wedding_requests", on_delete=models.SET_NULL, null=True, blank=True)
+
+    full_name = models.CharField(max_length=150)
+    email = models.EmailField()
+    phone = models.CharField(max_length=30)
+    wedding_date = models.DateField()
+    location = models.CharField(max_length=150)
+    guest_count = models.PositiveIntegerField(validators=[MinValueValidator(1)])
+    budget = models.DecimalField(max_digits=12, decimal_places=2, validators=[MinValueValidator(1)])
+    wedding_style = models.CharField(max_length=20, choices=STYLE_CHOICES, default="Traditional")
+    meal_type = models.CharField(max_length=20, choices=MEAL_CHOICES, default="Buffet")
+    notes = models.TextField(blank=True)
+
+    services = models.ManyToManyField(ServiceCategory, related_name="requests", blank=True)
+
+    status = models.CharField(max_length=10, choices=STATUS_CHOICES, default="pending")
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return f"WeddingServiceRequest #{self.pk} — {self.full_name}"
+
+
+# ──────────────────────────────────────────────────────────────────────────
+# Unlock state — Wedding Services stay locked until BOTH partners in the
+# couple have consented (mirrors "mutual consent" used elsewhere in the app).
+# A single seeker without a matched partner yet can submit the form, but
+# cards stay locked until a Couple exists and both sides consent.
+# ──────────────────────────────────────────────────────────────────────────
+class ServiceUnlock(models.Model):
+    couple = models.OneToOneField(Couple, related_name="service_unlock", on_delete=models.CASCADE)
+    wedding_request = models.ForeignKey(
+        WeddingServiceRequest, related_name="unlocks", on_delete=models.SET_NULL, null=True, blank=True
+    )
+    user_one_consent = models.BooleanField(default=False)
+    user_two_consent = models.BooleanField(default=False)
+    unlocked_at = models.DateTimeField(null=True, blank=True)
+
+    @property
+    def is_unlocked(self):
+        return self.user_one_consent and self.user_two_consent
+
+    def __str__(self):
+        return f"ServiceUnlock for {self.couple}"
+
+
+# ──────────────────────────────────────────────────────────────────────────
+# Chat — kept locked until the recipient accepts a chat request.
+# ──────────────────────────────────────────────────────────────────────────
+class ChatRequest(models.Model):
+    STATUS_CHOICES = [
+        ("pending", "Pending"),
+        ("accepted", "Accepted"),
+        ("declined", "Declined"),
+    ]
+    from_user = models.ForeignKey(User, related_name="chat_requests_sent", on_delete=models.CASCADE)
+    to_user = models.ForeignKey(User, related_name="chat_requests_received", on_delete=models.CASCADE)
+    message = models.CharField(max_length=300, blank=True)
+    status = models.CharField(max_length=10, choices=STATUS_CHOICES, default="pending")
+    created_at = models.DateTimeField(auto_now_add=True)
+    responded_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return f"ChatRequest {self.from_user} -> {self.to_user} ({self.status})"
+
+
+# ──────────────────────────────────────────────────────────────────────────
+# Family members — visible to the account owner only.
+# ──────────────────────────────────────────────────────────────────────────
+class FamilyMember(models.Model):
+    owner = models.ForeignKey(User, related_name="family_members", on_delete=models.CASCADE)
+    name = models.CharField(max_length=120)
+    email = models.EmailField()
+    relation = models.CharField(max_length=60, default="Parent")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return f"{self.name} ({self.relation}) for {self.owner}"
+
+
+# ──────────────────────────────────────────────────────────────────────────
+# Blocked profiles
+# ──────────────────────────────────────────────────────────────────────────
+class BlockedProfile(models.Model):
+    owner = models.ForeignKey(User, related_name="blocked_profiles", on_delete=models.CASCADE)
+    blocked_user = models.ForeignKey(User, related_name="blocked_by", on_delete=models.CASCADE)
+    reason = models.CharField(max_length=255, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        unique_together = ("owner", "blocked_user")
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return f"{self.owner} blocked {self.blocked_user}"

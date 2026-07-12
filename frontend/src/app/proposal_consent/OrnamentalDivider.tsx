@@ -12,13 +12,13 @@ export default function OrnamentalDivider() {
         transition={{ duration: 0.8, ease: 'easeOut' }}
         className="flex items-center gap-3 origin-center"
       >
-        <div className="w-16 h-[2px] bg-gradient-to-r from-transparent via-[#d4af37] to-[#d4af37]" />
+        <div className="w-16 h-[2px] bg-gradient-to-r from-transparent via-[#eaa488] to-[#eaa488]" />
         <div className="flex items-center gap-1">
-          <div className="w-2 h-2 rotate-45 bg-[#7d1f3f]" />
-          <div className="w-3 h-3 rotate-45 bg-gradient-to-br from-[#7d1f3f] to-[#d4af37]" />
-          <div className="w-2 h-2 rotate-45 bg-[#d4af37]" />
+          <div className="w-2 h-2 rotate-45 bg-[#a93c49]" />
+          <div className="w-3 h-3 rotate-45 bg-gradient-to-br from-[#a93c49] to-[#eaa488]" />
+          <div className="w-2 h-2 rotate-45 bg-[#eaa488]" />
         </div>
-        <div className="w-16 h-[2px] bg-gradient-to-l from-transparent via-[#d4af37] to-[#d4af37]" />
+        <div className="w-16 h-[2px] bg-gradient-to-l from-transparent via-[#eaa488] to-[#eaa488]" />
       </motion.div>
     </div>
   );

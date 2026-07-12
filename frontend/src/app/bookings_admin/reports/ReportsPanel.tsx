@@ -1,517 +1,550 @@
 'use client';
 
-
-import { useEffect, useState } from "react";
-
+import { useEffect, useMemo, useState } from "react";
 import {
   DollarSign,
   Download,
   Calendar,
-  Users
+  Users,
+  Store,
+  ClipboardList,
+  FileText,
+  History,
 } from "lucide-react";
-
 
 import jsPDF from "jspdf";
 
-
 import api from "@/lib/api";
 
-
 import { ViewType } from "../NavigationMenu";
+import {
+  DUMMY_SUMMARY,
+  DUMMY_BOOKINGS,
+  DUMMY_VENDORS,
+  DUMMY_CUSTOMERS,
+  DUMMY_MONTHLY_REVENUE,
+  BookingRecord,
+} from "../reportsData";
 
+type ReportTab = "overview" | "revenue" | "bookings" | "vendors" | "customers";
 
+const TABS: { key: ReportTab; label: string; icon: JSX.Element }[] = [
+  { key: "overview", label: "Overview", icon: <FileText size={15} /> },
+  { key: "revenue", label: "Revenue", icon: <DollarSign size={15} /> },
+  { key: "bookings", label: "Bookings", icon: <Calendar size={15} /> },
+  { key: "vendors", label: "Vendors", icon: <Store size={15} /> },
+  { key: "customers", label: "Customers", icon: <Users size={15} /> },
+];
 
+interface GeneratedReportLogEntry {
+  id: number;
+  type: ReportTab;
+  label: string;
+  fileName: string;
+  generatedAt: string;
+  generatedBy: string;
+}
 
+const HISTORY_KEY = "vv_admin_generated_reports";
 
 export default function ReportsPanel({
-
-onNavigate
-
-}:{
-
-onNavigate:(view:ViewType)=>void;
-
+  onNavigate,
+}: {
+  onNavigate: (view: ViewType) => void;
 }) {
-
-
-
-const [report,setReport] = useState({
-
-total_users:0,
-
-total_bookings:0,
-
-pending_bookings:0,
-
-confirmed_bookings:0,
-
-revenue:0
-
-});
-
-
-
-const [loading,setLoading] = useState(true);
-
-
-
-
-
-useEffect(()=>{
-
-
-const loadReport = async()=>{
-
-
-try{
-
-
-const response = await api.get("/dashboard/");
-
-
-setReport(response.data);
-
-
-
-}
-
-catch(error){
-
-
-console.log(
-"Report Error",
-error
-);
-
-
-}
-
-finally{
-
-
-setLoading(false);
-
-
-}
-
-
-
-};
-
-
-
-loadReport();
-
-
-
-},[]);
-
-
-
-
-
-
-
-
-const exportPDF = ()=>{
-
-
-const doc = new jsPDF();
-
-
-
-doc.setFontSize(20);
-
-
-doc.text(
-
-"Vows & Venues - Performance Report",
-
-20,
-
-30
-
-);
-
-
-
-doc.setFontSize(12);
-
-
-
-doc.text(
-
-`Generated Date: ${new Date().toDateString()}`,
-
-20,
-
-45
-
-);
-
-
-
-
-
-doc.text(
-
-`Total Revenue: LKR ${report.revenue}`,
-
-20,
-
-65
-
-);
-
-
-
-
-doc.text(
-
-`Total Users: ${report.total_users}`,
-
-20,
-
-80
-
-);
-
-
-
-
-
-doc.text(
-
-`Total Bookings: ${report.total_bookings}`,
-
-20,
-
-95
-
-);
-
-
-
-
-
-doc.text(
-
-`Pending Bookings: ${report.pending_bookings}`,
-
-20,
-
-110
-
-);
-
-
-
-
-doc.text(
-
-`Confirmed Bookings: ${report.confirmed_bookings}`,
-
-20,
-
-125
-
-);
-
-
-
-
-
-doc.save(
-
-"VowsVenues_Performance_Report.pdf"
-
-);
-
-
-
-};
-
-
-
-
-
-
-
-
-return (
-
-
-
-<div className="p-8">
-
-
-
-<h1 className="text-4xl font-bold text-[#3B0764] mb-8">
-
-
-Performance Reports
-
-
-</h1>
-
-
-
-
-
-
-
-<section className="grid grid-cols-1 md:grid-cols-3 gap-6">
-
-
-
-
-
-<div className="bg-white p-6 rounded-3xl border shadow-sm">
-
-
-<div className="flex items-center gap-3">
-
-
-<DollarSign
-
-className="text-[#991B1B]"
-
-/>
-
-
-<div>
-
-
-<p className="text-gray-500">
-
-Revenue
-
-</p>
-
-
-
-<h2 className="text-2xl font-bold">
-
-
-LKR {
-
-loading
-
-?
-
-"..."
-
-:
-
-report.revenue
-
-}
-
-
-</h2>
-
-
-
-</div>
-
-
-</div>
-
-
-</div>
-
-
-
-
-
-
-
-
-
-<div className="bg-white p-6 rounded-3xl border shadow-sm">
-
-
-<div className="flex items-center gap-3">
-
-
-<Users
-
-className="text-[#991B1B]"
-
-/>
-
-
-<div>
-
-
-<p className="text-gray-500">
-
-Users
-
-</p>
-
-
-
-<h2 className="text-2xl font-bold">
-
-
-{
-
-loading
-
-?
-
-"..."
-
-:
-
-report.total_users
-
-}
-
-
-</h2>
-
-
-
-</div>
-
-
-</div>
-
-
-</div>
-
-
-
-
-
-
-
-
-<div className="bg-white p-6 rounded-3xl border shadow-sm">
-
-
-<div className="flex items-center gap-3">
-
-
-<Calendar
-
-className="text-[#991B1B]"
-
-/>
-
-
-<div>
-
-
-<p className="text-gray-500">
-
-Bookings
-
-</p>
-
-
-
-<h2 className="text-2xl font-bold">
-
-
-{
-
-loading
-
-?
-
-"..."
-
-:
-
-report.total_bookings
-
-}
-
-
-</h2>
-
-
-
-</div>
-
-
-</div>
-
-
-</div>
-
-
-
-
-
-
-
-</section>
-
-
-
-
-
-
-
-<button
-
-
-onClick={exportPDF}
-
-
-className="mt-8 flex items-center gap-2 bg-red-900 text-white px-6 py-3 rounded-xl"
-
-
->
-
-
-
-<Download size={20}/>
-
-
-Export PDF
-
-
-</button>
-
-
-
-
-
-
-
-
-<button
-
-
-onClick={()=>onNavigate("admin")}
-
-
-className="mt-8 block text-gray-500 hover:text-red-900"
-
-
->
-
-
-← Back to Dashboard
-
-
-</button>
-
-
-
-
-
-</div>
-
-
-
-);
-
-
-
+  const [summary, setSummary] = useState(DUMMY_SUMMARY);
+  const [loading, setLoading] = useState(true);
+  const [activeTab, setActiveTab] = useState<ReportTab>("overview");
+  const [dateFrom, setDateFrom] = useState("");
+  const [dateTo, setDateTo] = useState("");
+  const [history, setHistory] = useState<GeneratedReportLogEntry[]>([]);
+
+  // ── Load platform summary (real backend first, dummy data as fallback) ──
+  useEffect(() => {
+    const loadReport = async () => {
+      try {
+        const response = await api.get("/dashboard/");
+        setSummary((prev) => ({ ...prev, ...response.data }));
+      } catch (error) {
+        console.log("Falling back to dummy report data:", error);
+      } finally {
+        setLoading(false);
+      }
+    };
+    loadReport();
+  }, []);
+
+  // ── Load report generation history (documentation trail) ──
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    try {
+      const stored = window.localStorage.getItem(HISTORY_KEY);
+      if (stored) setHistory(JSON.parse(stored));
+    } catch {
+      setHistory([]);
+    }
+  }, []);
+
+  const persistHistory = (entries: GeneratedReportLogEntry[]) => {
+    setHistory(entries);
+    if (typeof window !== "undefined") {
+      window.localStorage.setItem(HISTORY_KEY, JSON.stringify(entries));
+    }
+  };
+
+  // ── Date-filtered bookings (used by Bookings / Revenue tabs) ──
+  const filteredBookings: BookingRecord[] = useMemo(() => {
+    return DUMMY_BOOKINGS.filter((b) => {
+      if (dateFrom && b.createdAt < dateFrom) return false;
+      if (dateTo && b.createdAt > dateTo) return false;
+      return true;
+    });
+  }, [dateFrom, dateTo]);
+
+  // ─────────────────────────── PDF generation ───────────────────────────
+
+  const addReportHeader = (doc: jsPDF, title: string) => {
+    doc.setFontSize(20);
+    doc.text("Vows & Venues", 20, 20);
+    doc.setFontSize(14);
+    doc.text(title, 20, 30);
+    doc.setFontSize(10);
+    doc.setTextColor(120);
+    doc.text(`Generated: ${new Date().toLocaleString()} · By: Admin`, 20, 37);
+    if (dateFrom || dateTo) {
+      doc.text(`Date range: ${dateFrom || "—"} to ${dateTo || "—"}`, 20, 43);
+    }
+    doc.setTextColor(0);
+    doc.setLineWidth(0.5);
+    doc.line(20, 47, 190, 47);
+  };
+
+  const addTable = (doc: jsPDF, startY: number, headers: string[], rows: (string | number)[][]) => {
+    const colWidth = 170 / headers.length;
+    let y = startY;
+
+    doc.setFontSize(9);
+    doc.setFont("helvetica", "bold");
+    headers.forEach((h, i) => doc.text(String(h), 20 + i * colWidth, y));
+    y += 5;
+    doc.setLineWidth(0.2);
+    doc.line(20, y - 3, 190, y - 3);
+    doc.setFont("helvetica", "normal");
+
+    rows.forEach((row) => {
+      if (y > 280) {
+        doc.addPage();
+        y = 20;
+      }
+      row.forEach((cell, i) => {
+        const text = String(cell);
+        doc.text(text.length > 22 ? text.slice(0, 20) + "…" : text, 20 + i * colWidth, y);
+      });
+      y += 7;
+    });
+
+    return y;
+  };
+
+  const logGeneratedReport = (type: ReportTab, label: string, fileName: string) => {
+    const entry: GeneratedReportLogEntry = {
+      id: Date.now(),
+      type,
+      label,
+      fileName,
+      generatedAt: new Date().toLocaleString(),
+      generatedBy: "Admin",
+    };
+    persistHistory([entry, ...history].slice(0, 25));
+  };
+
+  const generateOverviewPDF = () => {
+    const doc = new jsPDF();
+    addReportHeader(doc, "Performance Overview Report");
+
+    let y = 60;
+    doc.setFontSize(12);
+    const lines = [
+      `Total Revenue: LKR ${summary.revenue.toLocaleString()}`,
+      `Total Users: ${summary.total_users}`,
+      `Total Vendors: ${summary.total_vendors}`,
+      `Total Bookings: ${summary.total_bookings}`,
+      `Pending Bookings: ${summary.pending_bookings}`,
+      `Confirmed Bookings: ${summary.confirmed_bookings}`,
+      `Completed Bookings: ${summary.completed_bookings}`,
+      `Cancelled Bookings: ${summary.cancelled_bookings}`,
+      `Customer Requests: ${summary.customer_requests}`,
+    ];
+    lines.forEach((line) => {
+      doc.text(line, 20, y);
+      y += 10;
+    });
+
+    y += 5;
+    doc.setFontSize(13);
+    doc.text("Monthly Revenue Trend", 20, y);
+    y += 8;
+    y = addTable(
+      doc,
+      y,
+      ["Month", "Revenue (LKR)", "Bookings"],
+      DUMMY_MONTHLY_REVENUE.map((m) => [m.month, m.revenue.toLocaleString(), m.bookings])
+    );
+
+    const fileName = `VowsVenues_Overview_Report_${Date.now()}.pdf`;
+    doc.save(fileName);
+    logGeneratedReport("overview", "Performance Overview", fileName);
+  };
+
+  const generateRevenuePDF = () => {
+    const doc = new jsPDF();
+    addReportHeader(doc, "Revenue Report");
+    let y = 60;
+    doc.setFontSize(12);
+    doc.text(`Total Revenue: LKR ${summary.revenue.toLocaleString()}`, 20, y);
+    y += 12;
+    y = addTable(
+      doc,
+      y,
+      ["Month", "Revenue (LKR)", "Bookings"],
+      DUMMY_MONTHLY_REVENUE.map((m) => [m.month, m.revenue.toLocaleString(), m.bookings])
+    );
+
+    const fileName = `VowsVenues_Revenue_Report_${Date.now()}.pdf`;
+    doc.save(fileName);
+    logGeneratedReport("revenue", "Revenue Report", fileName);
+  };
+
+  const generateBookingsPDF = () => {
+    const doc = new jsPDF();
+    addReportHeader(doc, "Bookings Report");
+    let y = 60;
+    y = addTable(
+      doc,
+      y,
+      ["Customer", "Vendor", "Location", "Date", "Amount", "Status"],
+      filteredBookings.map((b) => [b.customerName, b.vendorName, b.location, b.weddingDate, b.amount.toLocaleString(), b.status])
+    );
+
+    const fileName = `VowsVenues_Bookings_Report_${Date.now()}.pdf`;
+    doc.save(fileName);
+    logGeneratedReport("bookings", "Bookings Report", fileName);
+  };
+
+  const generateVendorsPDF = () => {
+    const doc = new jsPDF();
+    addReportHeader(doc, "Vendor Performance Report");
+    let y = 60;
+    y = addTable(
+      doc,
+      y,
+      ["Vendor", "Category", "Location", "Bookings", "Revenue", "Rating"],
+      DUMMY_VENDORS.map((v) => [v.vendorName, v.category, v.location, v.totalBookings, v.totalRevenue.toLocaleString(), v.rating])
+    );
+
+    const fileName = `VowsVenues_Vendor_Report_${Date.now()}.pdf`;
+    doc.save(fileName);
+    logGeneratedReport("vendors", "Vendor Performance Report", fileName);
+  };
+
+  const generateCustomersPDF = () => {
+    const doc = new jsPDF();
+    addReportHeader(doc, "Customer Requests Report");
+    let y = 60;
+    y = addTable(
+      doc,
+      y,
+      ["Name", "Email", "Location", "Requests", "Total Spend"],
+      DUMMY_CUSTOMERS.map((c) => [c.fullName, c.email, c.location, c.requestsSubmitted, c.totalSpend.toLocaleString()])
+    );
+
+    const fileName = `VowsVenues_Customer_Report_${Date.now()}.pdf`;
+    doc.save(fileName);
+    logGeneratedReport("customers", "Customer Requests Report", fileName);
+  };
+
+  const generateActiveReport = () => {
+    switch (activeTab) {
+      case "overview": return generateOverviewPDF();
+      case "revenue": return generateRevenuePDF();
+      case "bookings": return generateBookingsPDF();
+      case "vendors": return generateVendorsPDF();
+      case "customers": return generateCustomersPDF();
+    }
+  };
+
+  const maxRevenue = Math.max(...DUMMY_MONTHLY_REVENUE.map((m) => m.revenue));
+
+  return (
+    <div className="p-6 md:p-8 max-w-6xl mx-auto">
+      <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-4 mb-6">
+        <div>
+          <h1 className="text-4xl font-bold text-[#3B0764]">Reports Center</h1>
+          <p className="text-gray-500 mt-1">
+            All report generation and documentation for the platform — generate, review, and download.
+          </p>
+        </div>
+        <button
+          onClick={() => onNavigate("admin")}
+          className="text-gray-500 hover:text-red-900 text-sm font-semibold"
+        >
+          ← Back to Dashboard
+        </button>
+      </div>
+
+      {/* KPI summary */}
+      <section className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4 mb-8">
+        {[
+          { label: "Revenue", value: `LKR ${summary.revenue.toLocaleString()}`, icon: <DollarSign className="text-[#991B1B]" /> },
+          { label: "Users", value: summary.total_users, icon: <Users className="text-[#991B1B]" /> },
+          { label: "Bookings", value: summary.total_bookings, icon: <Calendar className="text-[#991B1B]" /> },
+          { label: "Vendors", value: summary.total_vendors, icon: <Store className="text-[#991B1B]" /> },
+        ].map(({ label, value, icon }) => (
+          <div key={label} className="bg-white p-5 rounded-3xl border shadow-sm">
+            <div className="flex items-center gap-3">
+              {icon}
+              <div>
+                <p className="text-gray-500 text-sm">{label}</p>
+                <h2 className="text-xl font-bold">{loading ? "…" : value}</h2>
+              </div>
+            </div>
+          </div>
+        ))}
+      </section>
+
+      {/* Tabs */}
+      <div className="flex gap-2 mb-4 flex-wrap">
+        {TABS.map((tab) => (
+          <button
+            key={tab.key}
+            onClick={() => setActiveTab(tab.key)}
+            className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold border transition-all ${
+              activeTab === tab.key
+                ? "bg-gradient-to-r from-[#8b5cf6] to-[#D4AF37] text-[#0F051A] border-transparent"
+                : "bg-white text-gray-600 border-gray-200 hover:bg-gray-50"
+            }`}
+          >
+            {tab.icon}
+            {tab.label}
+          </button>
+        ))}
+      </div>
+
+      {/* Date filter — applies to Bookings & Revenue tabs */}
+      {(activeTab === "bookings" || activeTab === "revenue") && (
+        <div className="flex flex-wrap items-end gap-3 mb-4 bg-white border rounded-2xl p-4">
+          <div>
+            <label className="block text-xs font-semibold text-gray-500 mb-1">From</label>
+            <input
+              type="date"
+              value={dateFrom}
+              onChange={(e) => setDateFrom(e.target.value)}
+              className="border rounded-lg px-3 py-1.5 text-sm"
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-semibold text-gray-500 mb-1">To</label>
+            <input
+              type="date"
+              value={dateTo}
+              onChange={(e) => setDateTo(e.target.value)}
+              className="border rounded-lg px-3 py-1.5 text-sm"
+            />
+          </div>
+          {(dateFrom || dateTo) && (
+            <button
+              onClick={() => { setDateFrom(""); setDateTo(""); }}
+              className="text-xs font-semibold text-gray-400 hover:text-gray-600"
+            >
+              Clear
+            </button>
+          )}
+        </div>
+      )}
+
+      {/* Report content */}
+      <div className="bg-white border rounded-3xl p-6 shadow-sm mb-6">
+        {activeTab === "overview" && (
+          <div>
+            <h3 className="text-lg font-bold text-[#3B0764] mb-4 flex items-center gap-2">
+              <ClipboardList size={18} /> Monthly Revenue Trend
+            </h3>
+            <div className="flex items-end gap-3 h-40 mb-2">
+              {DUMMY_MONTHLY_REVENUE.map((m) => (
+                <div key={m.month} className="flex-1 flex flex-col items-center gap-1">
+                  <div
+                    className="w-full bg-gradient-to-t from-[#6B21A8] to-[#D4AF37] rounded-t-lg"
+                    style={{ height: `${(m.revenue / maxRevenue) * 100}%` }}
+                    title={`LKR ${m.revenue.toLocaleString()}`}
+                  />
+                  <span className="text-[10px] text-gray-500">{m.month}</span>
+                </div>
+              ))}
+            </div>
+            <p className="text-xs text-gray-400 mt-2">
+              Hover a bar for the exact monthly figure. Full breakdown available in the Revenue tab.
+            </p>
+          </div>
+        )}
+
+        {activeTab === "revenue" && (
+          <div className="overflow-x-auto">
+            <h3 className="text-lg font-bold text-[#3B0764] mb-4">Revenue by Month</h3>
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="text-left text-gray-400 text-xs uppercase border-b">
+                  <th className="pb-2">Month</th>
+                  <th className="pb-2">Revenue (LKR)</th>
+                  <th className="pb-2">Bookings</th>
+                </tr>
+              </thead>
+              <tbody>
+                {DUMMY_MONTHLY_REVENUE.map((m) => (
+                  <tr key={m.month} className="border-b last:border-0">
+                    <td className="py-2 font-semibold text-[#3B0764]">{m.month}</td>
+                    <td className="py-2">LKR {m.revenue.toLocaleString()}</td>
+                    <td className="py-2">{m.bookings}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+
+        {activeTab === "bookings" && (
+          <div className="overflow-x-auto">
+            <h3 className="text-lg font-bold text-[#3B0764] mb-4">
+              Bookings {(dateFrom || dateTo) && <span className="text-xs text-gray-400 font-normal">(filtered)</span>}
+            </h3>
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="text-left text-gray-400 text-xs uppercase border-b">
+                  <th className="pb-2">Customer</th>
+                  <th className="pb-2">Vendor</th>
+                  <th className="pb-2">Location</th>
+                  <th className="pb-2">Date</th>
+                  <th className="pb-2">Amount</th>
+                  <th className="pb-2">Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                {filteredBookings.map((b) => (
+                  <tr key={b.id} className="border-b last:border-0">
+                    <td className="py-2 font-semibold text-[#3B0764]">{b.customerName}</td>
+                    <td className="py-2">{b.vendorName}</td>
+                    <td className="py-2">{b.location}</td>
+                    <td className="py-2">{b.weddingDate}</td>
+                    <td className="py-2">LKR {b.amount.toLocaleString()}</td>
+                    <td className="py-2">{b.status}</td>
+                  </tr>
+                ))}
+                {filteredBookings.length === 0 && (
+                  <tr><td colSpan={6} className="py-6 text-center text-gray-400">No bookings in this range.</td></tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+        )}
+
+        {activeTab === "vendors" && (
+          <div className="overflow-x-auto">
+            <h3 className="text-lg font-bold text-[#3B0764] mb-4">Vendor Performance</h3>
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="text-left text-gray-400 text-xs uppercase border-b">
+                  <th className="pb-2">Vendor</th>
+                  <th className="pb-2">Category</th>
+                  <th className="pb-2">Location</th>
+                  <th className="pb-2">Bookings</th>
+                  <th className="pb-2">Revenue</th>
+                  <th className="pb-2">Rating</th>
+                </tr>
+              </thead>
+              <tbody>
+                {DUMMY_VENDORS.map((v) => (
+                  <tr key={v.id} className="border-b last:border-0">
+                    <td className="py-2 font-semibold text-[#3B0764]">{v.vendorName}</td>
+                    <td className="py-2">{v.category}</td>
+                    <td className="py-2">{v.location}</td>
+                    <td className="py-2">{v.totalBookings}</td>
+                    <td className="py-2">LKR {v.totalRevenue.toLocaleString()}</td>
+                    <td className="py-2">⭐ {v.rating}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+
+        {activeTab === "customers" && (
+          <div className="overflow-x-auto">
+            <h3 className="text-lg font-bold text-[#3B0764] mb-4">Customer Requests</h3>
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="text-left text-gray-400 text-xs uppercase border-b">
+                  <th className="pb-2">Name</th>
+                  <th className="pb-2">Contact</th>
+                  <th className="pb-2">Location</th>
+                  <th className="pb-2">Requests</th>
+                  <th className="pb-2">Total Spend</th>
+                </tr>
+              </thead>
+              <tbody>
+                {DUMMY_CUSTOMERS.map((c) => (
+                  <tr key={c.id} className="border-b last:border-0">
+                    <td className="py-2 font-semibold text-[#3B0764]">{c.fullName}</td>
+                    <td className="py-2">{c.email} · {c.phone}</td>
+                    <td className="py-2">{c.location}</td>
+                    <td className="py-2">{c.requestsSubmitted}</td>
+                    <td className="py-2">LKR {c.totalSpend.toLocaleString()}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+
+      <button
+        onClick={generateActiveReport}
+        className="flex items-center gap-2 bg-red-900 text-white px-6 py-3 rounded-xl font-semibold hover:bg-red-800 transition-colors mb-8"
+      >
+        <Download size={20} />
+        Generate &amp; Download {TABS.find((t) => t.key === activeTab)?.label} PDF
+      </button>
+
+      {/* Documentation trail — every generated report is logged here */}
+      <section className="bg-white border rounded-3xl p-6 shadow-sm">
+        <h3 className="text-lg font-bold text-[#3B0764] mb-4 flex items-center gap-2">
+          <History size={18} /> Report Generation History
+        </h3>
+        {history.length === 0 ? (
+          <p className="text-sm text-gray-400">No reports generated yet this session. Generated PDFs are logged here for documentation purposes.</p>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="text-left text-gray-400 text-xs uppercase border-b">
+                  <th className="pb-2">Report</th>
+                  <th className="pb-2">File</th>
+                  <th className="pb-2">Generated At</th>
+                  <th className="pb-2">By</th>
+                </tr>
+              </thead>
+              <tbody>
+                {history.map((h) => (
+                  <tr key={h.id} className="border-b last:border-0">
+                    <td className="py-2 font-semibold text-[#3B0764]">{h.label}</td>
+                    <td className="py-2 text-gray-500">{h.fileName}</td>
+                    <td className="py-2">{h.generatedAt}</td>
+                    <td className="py-2">{h.generatedBy}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+    </div>
+  );
 }
