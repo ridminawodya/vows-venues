@@ -49,7 +49,7 @@ export default function HomePage() {
       </div>
 
       <button
-        onClick={() => router.push("/matchmaking/preferences")}
+        onClick={() => router.push("/matchmaking/matches")}
         className="bg-gradient-to-r from-brand-700 to-brand-500 text-white px-8 py-3 rounded-lg font-medium"
       >
         Continue

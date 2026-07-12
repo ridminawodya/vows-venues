@@ -1,16 +1,15 @@
-import "../globals.css";
-import Navbar from "./Navbar3";
+import type { Metadata } from 'next';
 
-export const metadata = {
-  title: "Matchmaking Platform",
-  description: "Practical, logic-driven matchmaking",
+export const metadata: Metadata = {
+  title: 'Vows & Venues | Matchmaking',
+  description:
+    'Find your perfect life partner. Vows & Venues uses intelligent matching to connect Sri Lankan singles with cultural compatibility and horoscope insights.',
 };
 
 export default function MatchmakingLayout({ children }: { children: React.ReactNode }) {
   return (
-    <>
-      <Navbar />
-      <main className="max-w-6xl mx-auto px-6 py-8">{children}</main>
-    </>
+    <div className="min-h-screen flex flex-col">
+      {children}
+    </div>
   );
 }

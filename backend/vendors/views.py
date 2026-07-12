@@ -3,13 +3,15 @@ from rest_framework.generics import (
     RetrieveUpdateDestroyAPIView,
     ListCreateAPIView
 )
+from rest_framework import generics
 
 from .models import (
     ServiceAgent,
     ServicePackage,
     Availability,
     PortfolioImage,
-    Review
+    Review,
+    Notification
 )
 
 from .serializers import (
@@ -17,12 +19,9 @@ from .serializers import (
     ServicePackageSerializer,
     AvailabilitySerializer,
     PortfolioImageSerializer,
-    ReviewSerializer
+    ReviewSerializer,
+    NotificationSerializer
 )
-from .models import Notification
-from .serializers import NotificationSerializer
-from rest_framework import generics
-
 
 # =========================
 # Vendor APIs
@@ -33,12 +32,9 @@ class VendorListView(ListAPIView):
 
     def get_queryset(self):
         queryset = ServiceAgent.objects.all()
-
         category = self.request.query_params.get("category")
-
         if category:
             queryset = queryset.filter(category=category)
-
         return queryset
 
 
@@ -103,12 +99,15 @@ class ReviewDetailView(RetrieveUpdateDestroyAPIView):
     serializer_class = ReviewSerializer
 
 
-class NotificationListCreateView(generics.ListCreateAPIView):
+# =========================
+# Notification APIs
+# =========================
 
+class NotificationListCreateView(generics.ListCreateAPIView):
     queryset = Notification.objects.all().order_by("-created_at")
     serializer_class = NotificationSerializer
 
+
 class NotificationDetailView(generics.RetrieveUpdateDestroyAPIView):
-    
     queryset = Notification.objects.all()
     serializer_class = NotificationSerializer
