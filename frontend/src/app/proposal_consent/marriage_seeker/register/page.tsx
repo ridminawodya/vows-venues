@@ -82,13 +82,13 @@ export default function RegisterPage() {
 
       {/* Title */}
       <div className="anim-fade-up mb-7">
-        <div className="text-xs tracking-[0.2em] uppercase mb-2" style={{color:'rgba(212,175,55,0.5)'}}>
+        <div className="text-xs tracking-[0.2em] uppercase mb-2" style={{color:'rgba(234,164,136,0.5)'}}>
           {mode === 'choose' ? 'Step 1 of 2' : 'Step 1 of 2 — Email'}
         </div>
         <h1 className="display-title text-4xl cream-text mb-2">
           Create your <span className="gold-text italic">account</span>
         </h1>
-        <p className="text-sm font-light" style={{color:'rgba(253,248,240,0.4)'}}>
+        <p className="text-sm font-light" style={{color:'rgba(254,238,197,0.4)'}}>
           Join Sri Lanka's most trusted wedding platform
         </p>
       </div>
@@ -102,7 +102,7 @@ export default function RegisterPage() {
             onClick={() => handleGoogle()}
             disabled={loading}
             className="w-full flex items-center justify-center gap-3 py-3 px-4 rounded-xl font-medium text-sm transition-all"
-            style={{background:'rgba(255,255,255,0.95)', color:'#1f1f1f', border:'1px solid rgba(255,255,255,0.2)', cursor:'pointer'}}
+            style={{background:'rgba(255,255,255,0.95)', color:'#240a0b', border:'1px solid rgba(255,255,255,0.2)', cursor:'pointer'}}
           >
             <svg width="18" height="18" viewBox="0 0 48 48">
               <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
@@ -116,7 +116,7 @@ export default function RegisterPage() {
           {/* Divider */}
           <div className="flex items-center gap-3">
             <div className="gold-rule flex-1" />
-            <span className="text-xs" style={{color:'rgba(212,175,55,0.4)'}}>or</span>
+            <span className="text-xs" style={{color:'rgba(234,164,136,0.4)'}}>or</span>
             <div className="gold-rule flex-1" />
           </div>
 
@@ -140,7 +140,7 @@ export default function RegisterPage() {
           {/* Back button */}
           <button type="button" onClick={() => { setError(''); setMode('choose') }}
             className="text-xs mb-5 flex items-center gap-1 hover:underline"
-            style={{color:'rgba(212,175,55,0.5)', background:'none', border:'none', cursor:'pointer'}}>
+            style={{color:'rgba(234,164,136,0.5)', background:'none', border:'none', cursor:'pointer'}}>
             ← Back
           </button>
 

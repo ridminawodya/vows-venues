@@ -9,15 +9,19 @@ import {
   Clock,
   CreditCard,
   Eye,
-  RefreshCcw,
   UserCog,
+  UserCheck,
 } from "lucide-react";
 import { useAppState } from "./AppStateContext";
+import apiInstance from "@/lib/api";
+import PaymentGatewayModal from "./PaymentGatewayModal";
 import {
   DEMO_ACCOUNTS,
   getActiveDemoEmail,
   setActiveDemoEmail,
   getOtherAccounts,
+  getDisplayName,
+  cacheDisplayName,
   getIncomingRequests,
   getOutgoingRequests,
   sendRequest,
@@ -28,9 +32,16 @@ import {
   type ProfileViewRequest,
 } from "./profileRequestStore";
 
+interface ProfileRequestsPanelProps {
+  /** Real logged-in user's email, if already known by the parent page (e.g. from /auth/me/). */
+  currentUserEmail?: string;
+  /** Real logged-in user's display name, if already known by the parent page. */
+  currentUserName?: string;
+}
+
 const statusStyles: Record<string, string> = {
   pending: "bg-amber-50 text-amber-700 border-amber-200",
-  accepted: "bg-violet-50 text-[#6B21A8] border-violet-200",
+  accepted: "bg-violet-50 text-[#a93c49] border-violet-200",
   declined: "bg-rose-50 text-rose-700 border-rose-200",
   paid: "bg-emerald-50 text-emerald-700 border-emerald-200",
 };
@@ -42,18 +53,66 @@ const statusLabel: Record<string, string> = {
   paid: "Paid — profile unlocked",
 };
 
-export default function ProfileRequestsPanel() {
+export default function ProfileRequestsPanel({ currentUserEmail, currentUserName }: ProfileRequestsPanelProps) {
   const { triggerNotification } = useAppState();
-  const [activeEmail, setActiveEmailState] = useState(getActiveDemoEmail());
+
+  // If the parent page already resolved the real logged-in user (e.g. via
+  // /auth/me/), we use that identity directly and never show the demo
+  // account switcher. Otherwise we try to resolve it ourselves, and only
+  // fall back to the manual switcher if no real session can be found.
+  const [realEmail, setRealEmail] = useState<string | null>(currentUserEmail || null);
+  const [resolvingIdentity, setResolvingIdentity] = useState(!currentUserEmail);
+  const [activeEmail, setActiveEmailState] = useState(currentUserEmail || getActiveDemoEmail());
   const [incoming, setIncoming] = useState<ProfileViewRequest[]>([]);
   const [outgoing, setOutgoing] = useState<ProfileViewRequest[]>([]);
   const [message, setMessage] = useState("Hi, I'd like to view your profile.");
   const [payingId, setPayingId] = useState<string | null>(null);
 
+  const isRealIdentity = !!realEmail;
+
   const refresh = (email = activeEmail) => {
     setIncoming(getIncomingRequests(email));
     setOutgoing(getOutgoingRequests(email));
   };
+
+  // Cache/apply the identity passed down from the parent page.
+  useEffect(() => {
+    if (!currentUserEmail) return;
+    setRealEmail(currentUserEmail);
+    setActiveEmailState(currentUserEmail);
+    setActiveDemoEmail(currentUserEmail);
+    if (currentUserName) cacheDisplayName(currentUserEmail, currentUserName);
+    setResolvingIdentity(false);
+  }, [currentUserEmail, currentUserName]);
+
+  // If the parent didn't already resolve identity, try ourselves so this
+  // panel works whether or not the host page fetched /auth/me/.
+  useEffect(() => {
+    if (currentUserEmail) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await apiInstance.get("/auth/me/");
+        const me = res.data;
+        const email: string | undefined = me?.email;
+        const name: string | undefined = me?.full_name || me?.name || me?.username;
+        if (!cancelled && email) {
+          setRealEmail(email);
+          setActiveEmailState(email);
+          setActiveDemoEmail(email);
+          if (name) cacheDisplayName(email, name);
+        }
+      } catch (error) {
+        console.warn("Could not resolve logged-in identity from /auth/me/, using demo switcher.", error);
+      } finally {
+        if (!cancelled) setResolvingIdentity(false);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   useEffect(() => {
     refresh(activeEmail);
@@ -74,7 +133,7 @@ export default function ProfileRequestsPanel() {
   const handleSend = () => {
     if (!otherAccount) return;
     sendRequest(activeEmail, otherAccount.email, message);
-    triggerNotification("Request Sent", `Profile view request sent to ${otherAccount.fullName}.`, "proposal");
+    triggerNotification("Request Sent", `Profile view request sent to ${otherDisplayName}.`, "proposal");
     refresh();
   };
 
@@ -94,52 +153,72 @@ export default function ProfileRequestsPanel() {
     setPayingId(r.id);
   };
 
-  const confirmPayment = (r: ProfileViewRequest) => {
+  const confirmPayment = () => {
+    const r = outgoing.find((x) => x.id === payingId);
+    if (!r) return;
     payForRequest(r.id);
     setPayingId(null);
     triggerNotification("Payment Successful", `${r.toName}'s profile is now unlocked.`, "consent");
     refresh();
   };
 
-  const activeAccount = DEMO_ACCOUNTS.find((a) => a.email === activeEmail) ?? DEMO_ACCOUNTS[0];
+  const activeDisplayName = getDisplayName(activeEmail);
+  const otherDisplayName = otherAccount ? getDisplayName(otherAccount.email) : "";
+
+  if (resolvingIdentity) {
+    return (
+      <div className="bg-white border border-zinc-200/80 rounded-3xl shadow-sm p-6 text-sm font-medium text-zinc-400">
+        Checking your session…
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-5">
-      {/* Demo account switcher — for testing both sides of the flow in one browser.
-          Remove this once real per-account login is wired to the backend. */}
-      <div className="flex flex-wrap items-center gap-3 bg-[#6B21A8]/5 border border-[#6B21A8]/10 rounded-2xl px-5 py-3.5">
-        <div className="flex items-center gap-2 text-xs font-bold text-[#6B21A8]">
-          <UserCog className="w-4 h-4" /> Demo: viewing as
+      {isRealIdentity ? (
+        <div className="flex flex-wrap items-center gap-3 bg-emerald-50 border border-emerald-100 rounded-2xl px-5 py-3.5">
+          <div className="flex items-center gap-2 text-xs font-bold text-emerald-700">
+            <UserCheck className="w-4 h-4" /> Logged in as {activeDisplayName}
+          </div>
+          <span className="text-[11px] text-zinc-400 ml-auto">{activeEmail}</span>
         </div>
-        <div className="flex items-center gap-2">
-          {DEMO_ACCOUNTS.map((acc) => (
-            <button
-              key={acc.email}
-              onClick={() => handleSwitchAccount(acc.email)}
-              className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-all ${
-                acc.email === activeEmail
-                  ? "bg-[#6B21A8] text-white shadow"
-                  : "bg-white text-zinc-500 border border-zinc-200 hover:text-[#6B21A8]"
-              }`}
-            >
-              {acc.fullName}
-            </button>
-          ))}
+      ) : (
+        /* Fallback account switcher — only shown if a real session couldn't
+            be resolved from /auth/me/, e.g. when previewing without a backend. */
+        <div className="flex flex-wrap items-center gap-3 bg-[#a93c49]/5 border border-[#a93c49]/10 rounded-2xl px-5 py-3.5">
+          <div className="flex items-center gap-2 text-xs font-bold text-[#a93c49]">
+            <UserCog className="w-4 h-4" /> Preview: viewing as
+          </div>
+          <div className="flex items-center gap-2">
+            {DEMO_ACCOUNTS.map((acc) => (
+              <button
+                key={acc.email}
+                onClick={() => handleSwitchAccount(acc.email)}
+                className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-all ${
+                  acc.email === activeEmail
+                    ? "bg-[#a93c49] text-white shadow"
+                    : "bg-white text-zinc-500 border border-zinc-200 hover:text-[#a93c49]"
+                }`}
+              >
+                {getDisplayName(acc.email)}
+              </button>
+            ))}
+          </div>
+          <span className="text-[11px] text-zinc-400 ml-auto">{activeEmail}</span>
         </div>
-        <span className="text-[11px] text-zinc-400 ml-auto">{activeAccount.email}</span>
-      </div>
+      )}
 
       {/* Send a request */}
       {otherAccount && (
         <div className="bg-white border border-zinc-200/80 rounded-3xl shadow-sm overflow-hidden">
-          <div className="bg-gradient-to-r from-[#6B21A8]/6 to-transparent px-6 py-5 border-b border-zinc-100">
+          <div className="bg-gradient-to-r from-[#a93c49]/6 to-transparent px-6 py-5 border-b border-zinc-100">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-[#6B21A8]/8 flex items-center justify-center">
-                <Send className="w-5 h-5 text-[#6B21A8]" />
+              <div className="w-10 h-10 rounded-xl bg-[#a93c49]/8 flex items-center justify-center">
+                <Send className="w-5 h-5 text-[#a93c49]" />
               </div>
               <div>
                 <h3 className="text-sm font-black text-zinc-800 uppercase tracking-wider">
-                  Request to view {otherAccount.fullName}'s profile
+                  Request to view {otherDisplayName}'s profile
                 </h3>
                 <p className="text-xs text-zinc-400 font-medium mt-0.5">
                   They'll see this in their dashboard and can accept or decline.
@@ -152,11 +231,11 @@ export default function ProfileRequestsPanel() {
               value={message}
               onChange={(e) => setMessage(e.target.value)}
               rows={2}
-              className="w-full px-4 py-3 bg-zinc-50 border border-zinc-200 rounded-xl text-sm font-medium text-zinc-700 focus:outline-none focus:border-[#6B21A8] focus:ring-2 focus:ring-[#6B21A8]/10 transition-all resize-none"
+              className="w-full px-4 py-3 bg-zinc-50 border border-zinc-200 rounded-xl text-sm font-medium text-zinc-700 focus:outline-none focus:border-[#a93c49] focus:ring-2 focus:ring-[#a93c49]/10 transition-all resize-none"
             />
             <button
               onClick={handleSend}
-              className="px-5 py-2.5 bg-gradient-to-r from-[#6B21A8] to-[#7d1f3f] text-white text-sm font-bold rounded-xl shadow hover:shadow-lg hover:shadow-[#6B21A8]/25 transition-all flex items-center gap-2"
+              className="px-5 py-2.5 bg-gradient-to-r from-[#a93c49] to-[#a93c49] text-white text-sm font-bold rounded-xl shadow hover:shadow-lg hover:shadow-[#a93c49]/25 transition-all flex items-center gap-2"
             >
               <Send className="w-4 h-4" /> Send Request
             </button>
@@ -167,7 +246,7 @@ export default function ProfileRequestsPanel() {
       {/* Incoming requests */}
       <div className="bg-white border border-zinc-200/80 rounded-3xl shadow-sm overflow-hidden">
         <div className="px-6 py-4 border-b border-zinc-100 flex items-center gap-3">
-          <Inbox className="w-4 h-4 text-[#6B21A8]" />
+          <Inbox className="w-4 h-4 text-[#a93c49]" />
           <h3 className="text-sm font-black text-zinc-800 uppercase tracking-wider">
             Incoming Requests {incoming.length > 0 && `(${incoming.length})`}
           </h3>
@@ -208,7 +287,7 @@ export default function ProfileRequestsPanel() {
       {/* Outgoing requests */}
       <div className="bg-white border border-zinc-200/80 rounded-3xl shadow-sm overflow-hidden">
         <div className="px-6 py-4 border-b border-zinc-100 flex items-center gap-3">
-          <Clock className="w-4 h-4 text-[#6B21A8]" />
+          <Clock className="w-4 h-4 text-[#a93c49]" />
           <h3 className="text-sm font-black text-zinc-800 uppercase tracking-wider">
             Your Sent Requests {outgoing.length > 0 && `(${outgoing.length})`}
           </h3>
@@ -229,7 +308,7 @@ export default function ProfileRequestsPanel() {
               {r.status === "accepted" && payingId !== r.id && (
                 <button
                   onClick={() => handlePay(r)}
-                  className="px-4 py-2 bg-gradient-to-r from-[#D4AF37] to-[#b8912a] text-[#3B0764] text-xs font-black rounded-xl hover:shadow-lg transition-all flex items-center gap-1.5 flex-shrink-0"
+                  className="px-4 py-2 bg-gradient-to-r from-[#eaa488] to-[#c97d5f] text-[#3b1012] text-xs font-black rounded-xl hover:shadow-lg transition-all flex items-center gap-1.5 flex-shrink-0"
                 >
                   <CreditCard className="w-3.5 h-3.5" /> Pay to View
                 </button>
@@ -245,39 +324,15 @@ export default function ProfileRequestsPanel() {
         </div>
       </div>
 
-      {/* Payment modal */}
-      {payingId && (
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-[110] p-4">
-          <div className="bg-white p-8 rounded-2xl w-[420px] shadow-2xl border border-zinc-100">
-            <div className="flex items-center gap-3 mb-5">
-              <div className="w-11 h-11 rounded-xl bg-[#D4AF37]/15 flex items-center justify-center">
-                <CreditCard className="w-5 h-5 text-[#7d1f3f]" />
-              </div>
-              <div>
-                <h3 className="font-black text-lg text-zinc-900">Unlock Profile</h3>
-                <p className="text-xs text-zinc-400">One-time payment</p>
-              </div>
-            </div>
-            <div className="p-4 bg-[#D4AF37]/10 rounded-xl border border-[#D4AF37]/30 mb-6">
-              <p className="text-2xl font-black text-[#7d1f3f]">Rs. 750</p>
-            </div>
-            <div className="flex gap-2">
-              <button onClick={() => setPayingId(null)} className="flex-1 px-4 py-2.5 text-sm font-bold text-zinc-400 border border-zinc-200 rounded-xl hover:bg-zinc-50 transition-colors">
-                Cancel
-              </button>
-              <button
-                onClick={() => {
-                  const r = outgoing.find((x) => x.id === payingId);
-                  if (r) confirmPayment(r);
-                }}
-                className="flex-1 px-4 py-2.5 bg-emerald-600 text-white text-sm font-bold rounded-xl shadow hover:bg-emerald-700 transition-colors flex items-center justify-center gap-1.5"
-              >
-                <RefreshCcw className="w-4 h-4" /> Pay Now
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      {/* Payment gateway */}
+      <PaymentGatewayModal
+        open={!!payingId}
+        title="Unlock Profile"
+        subtitle="One-time payment"
+        amountLabel="Rs. 750"
+        onCancel={() => setPayingId(null)}
+        onSuccess={confirmPayment}
+      />
     </div>
   );
 }

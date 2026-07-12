@@ -17,7 +17,7 @@ export default function FloatingParticles() {
   const [particles, setParticles] = useState<Particle[]>([]);
 
   useEffect(() => {
-    const colors = ['#7d1f3f', '#d4af37', '#9c5050', '#b8932f'];
+    const colors = ['#a93c49', '#eaa488', '#a93c49', '#c97d5f'];
     const newParticles: Particle[] = [];
 
     for (let i = 0; i < 15; i++) {

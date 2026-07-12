@@ -25,7 +25,7 @@ const typeConfig = {
   proposal: {
     icon: Heart,
     bg: "bg-rose-50",
-    iconColor: "text-[#6B21A8]",
+    iconColor: "text-[#a93c49]",
     fill: true,
   },
   consent: {
@@ -57,7 +57,7 @@ export default function NotificationBell({
         onClick={() => setIsOpen(!isOpen)}
         className={`group relative w-10 h-10 flex items-center justify-center rounded-xl border cursor-pointer transition-all duration-200 ${
           isOpen
-            ? "bg-white text-[#6B21A8] border-[#d4af37] shadow-md scale-95"
+            ? "bg-white text-[#a93c49] border-[#eaa488] shadow-md scale-95"
             : "bg-white/10 border-white/10 text-white/80 hover:bg-white/20 hover:scale-105"
         }`}
         aria-label="Notifications"
@@ -71,7 +71,7 @@ export default function NotificationBell({
           } : undefined}
         />
         {unreadCount > 0 && (
-          <span className="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] bg-[#d4af37] text-[#6B21A8] rounded-full flex items-center justify-center text-[9px] font-black shadow-md border-2 border-[#6B21A8] px-0.5">
+          <span className="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] bg-[#eaa488] text-[#a93c49] rounded-full flex items-center justify-center text-[9px] font-black shadow-md border-2 border-[#a93c49] px-0.5">
             {unreadCount > 9 ? "9+" : unreadCount}
           </span>
         )}
@@ -81,14 +81,14 @@ export default function NotificationBell({
       {isOpen && (
         <div className="absolute right-0 top-full mt-3 w-[340px] bg-white border border-zinc-200/80 rounded-2xl shadow-2xl z-50 overflow-hidden origin-top-right animate-in fade-in slide-in-from-top-2 duration-150">
           {/* Header */}
-          <div className="px-4 py-3.5 border-b border-zinc-100 bg-gradient-to-r from-[#6B21A8] to-[#3B0764] flex items-center justify-between">
+          <div className="px-4 py-3.5 border-b border-zinc-100 bg-gradient-to-r from-[#a93c49] to-[#3b1012] flex items-center justify-between">
             <div className="flex items-center gap-2.5">
-              <Bell className="w-4 h-4 text-[#d4af37]" />
+              <Bell className="w-4 h-4 text-[#eaa488]" />
               <span className="text-xs font-black uppercase tracking-wider text-white">
                 Notifications
               </span>
               {unreadCount > 0 && (
-                <span className="px-2 py-0.5 bg-[#d4af37] text-[#6B21A8] rounded-full text-[10px] font-black">
+                <span className="px-2 py-0.5 bg-[#eaa488] text-[#a93c49] rounded-full text-[10px] font-black">
                   {unreadCount} new
                 </span>
               )}
@@ -133,7 +133,7 @@ export default function NotificationBell({
                   >
                     {/* Unread dot */}
                     {!notif.read && (
-                      <div className="w-1.5 h-1.5 rounded-full bg-[#d4af37] flex-shrink-0 mt-1.5" />
+                      <div className="w-1.5 h-1.5 rounded-full bg-[#eaa488] flex-shrink-0 mt-1.5" />
                     )}
                     {notif.read && <div className="w-1.5 flex-shrink-0" />}
 
