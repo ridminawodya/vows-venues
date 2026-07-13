@@ -5,6 +5,26 @@ import VendorSidebar from "../../VendorSidebar";
 export default function VendorProfile() {
   const vendorId = 1;
 
+  const allCategories = [
+    "Photography",
+    "Catering",
+    "Decoration",
+    "Music",
+    "Makeup",
+    "Venue",
+    "Transport",
+    "Cake",
+    "Dress",
+    "Jewellery",
+    "Planning",
+  ];
+
+  // Highlighted (clicked) item in each list
+  const [highlightAvailable, setHighlightAvailable] = useState(null);
+  const [highlightSelected, setHighlightSelected] = useState(null);
+
+  const [selectedCategories, setSelectedCategories] = useState([]);
+
   const [vendor, setVendor] = useState({
     business_id: "",
     name: "",
@@ -31,6 +51,12 @@ export default function VendorProfile() {
         }
         const data = await response.json();
         setVendor(data);
+
+        if (data.category) {
+          setSelectedCategories(
+            data.category.split(",").map((item) => item.trim())
+          );
+        }
       } catch (error) {
         console.error(error);
       }
@@ -60,14 +86,45 @@ export default function VendorProfile() {
     }
   };
 
+  const availableCategories = allCategories.filter(
+    (item) => !selectedCategories.includes(item)
+  );
+
+  const moveToSelected = (item) => {
+    const updated = [...selectedCategories, item];
+    setSelectedCategories(updated);
+    setVendor({ ...vendor, category: updated.join(", ") });
+    setHighlightAvailable(null);
+  };
+
+  const moveToAvailable = (item) => {
+    const updated = selectedCategories.filter((c) => c !== item);
+    setSelectedCategories(updated);
+    setVendor({ ...vendor, category: updated.join(", ") });
+    setHighlightSelected(null);
+  };
+
+  const moveAllToSelected = () => {
+    const updated = [...allCategories];
+    setSelectedCategories(updated);
+    setVendor({ ...vendor, category: updated.join(", ") });
+    setHighlightAvailable(null);
+  };
+
+  const moveAllToAvailable = () => {
+    setSelectedCategories([]);
+    setVendor({ ...vendor, category: "" });
+    setHighlightSelected(null);
+  };
+
   return (
     <div className="flex">
       <VendorSidebar />
-      <div className="ml-72 p-10 w-full min-h-screen vv-page">
+      <div className="w-full min-h-screen p-10 ml-72 vv-page">
         <h1 className="text-4xl font-bold text-white">Vendor Profile</h1>
 
-        <div className="vv-card p-8 mt-8">
-          <div className="grid md:grid-cols-2 gap-6">
+        <div className="p-8 mt-8 vv-card">
+          <div className="grid gap-6 md:grid-cols-2">
             {/* Business ID */}
             <div>
               <label className="vv-label">Business ID</label>
@@ -101,38 +158,196 @@ export default function VendorProfile() {
               />
             </div>
 
-            {/* Category */}
-            <div>
+            {/* ================= CATEGORIES TRANSFER LIST ================= */}
+            <div className="md:col-span-2">
               <label className="vv-label">Categories</label>
 
-              <select
-                multiple
-                value={vendor.category}
-                onChange={(e) => {
-                  const selectedOptions = Array.from(
-                    e.target.selectedOptions,
-                    (option) => option.value
-                  );
-
-                  setVendor({
-                    ...vendor,
-                    category: selectedOptions,
-                  });
-                }}
-                className="vv-input h-56"
+              <div
+                className="grid grid-cols-[1fr_auto_1fr] gap-4 mt-3 items-center"
               >
-                <option value="Photography">Photography</option>
-                <option value="Catering">Catering</option>
-                <option value="Decoration">Decoration</option>
-                <option value="Music">Music</option>
-                <option value="Makeup">Makeup</option>
-                <option value="Venue">Venue</option>
-                <option value="Transport">Transport</option>
-                <option value="Cake">Cake</option>
-                <option value="Dress">Dress</option>
-                <option value="Jewellery">Jewellery</option>
-                <option value="Planning">Planning</option>
-              </select>
+                {/* Available List */}
+                <div
+                  className="overflow-hidden border rounded-2xl"
+                  style={{ borderColor: "var(--border-gold)" }}
+                >
+                  <div
+                    className="flex items-center justify-between px-4 py-2.5"
+                    style={{
+                      background:
+                        "linear-gradient(135deg, #B8860B, #8B6508)",
+                    }}
+                  >
+                    <span className="text-sm font-semibold tracking-wide text-white">
+                      AVAILABLE
+                    </span>
+                    <span className="px-2 py-0.5 text-xs text-white rounded-full bg-white/20">
+                      {availableCategories.length}
+                    </span>
+                  </div>
+
+                  <div
+                    className="overflow-y-auto h-60"
+                    style={{ background: "rgba(255,255,255,0.03)" }}
+                  >
+                    {availableCategories.length === 0 ? (
+                      <p className="mt-6 text-sm italic text-center text-gray-400">
+                        All categories selected
+                      </p>
+                    ) : (
+                      availableCategories.map((item) => (
+                        <div
+                          key={item}
+                          onClick={() => setHighlightAvailable(item)}
+                          onDoubleClick={() => moveToSelected(item)}
+                          className="px-4 py-2.5 text-sm cursor-pointer select-none border-b transition-colors"
+                          style={{
+                            borderColor: "rgba(184,134,11,0.15)",
+                            background:
+                              highlightAvailable === item
+                                ? "linear-gradient(135deg, #B8860B, #8B6508)"
+                                : "transparent",
+                            color:
+                              highlightAvailable === item
+                                ? "#fff"
+                                : "#e5e5e5",
+                          }}
+                        >
+                          {item}
+                        </div>
+                      ))
+                    )}
+                  </div>
+                </div>
+
+                {/* Buttons */}
+                <div className="flex flex-col items-center gap-3">
+                  <button
+                    type="button"
+                    disabled={!highlightAvailable}
+                    onClick={() => {
+                      moveToSelected(highlightAvailable);
+                    }}
+                    className="text-lg font-bold text-white transition-all rounded-full shadow-md w-11 h-11 disabled:opacity-30 disabled:cursor-not-allowed"
+                    style={{
+                      background:
+                        "linear-gradient(135deg, #B8860B, #8B6508)",
+                    }}
+                    title="Move to Selected"
+                  >
+                    &gt;
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={moveAllToSelected}
+                    disabled={availableCategories.length === 0}
+                    className="text-sm font-bold text-white transition-all rounded-full shadow-md w-11 h-11 disabled:opacity-30 disabled:cursor-not-allowed opacity-80"
+                    style={{
+                      background:
+                        "linear-gradient(135deg, #B8860B, #8B6508)",
+                    }}
+                    title="Move All to Selected"
+                  >
+                    &raquo;
+                  </button>
+
+                  <div
+                    className="w-8 my-1 border-t"
+                    style={{ borderColor: "var(--border-gold)" }}
+                  />
+
+                  <button
+                    type="button"
+                    onClick={moveAllToAvailable}
+                    disabled={selectedCategories.length === 0}
+                    className="text-sm font-bold text-white transition-all rounded-full shadow-md w-11 h-11 bg-red-500/80 hover:bg-red-600 disabled:opacity-30 disabled:cursor-not-allowed"
+                    title="Move All to Available"
+                  >
+                    &laquo;
+                  </button>
+
+                  <button
+                    type="button"
+                    disabled={!highlightSelected}
+                    onClick={() => {
+                      moveToAvailable(highlightSelected);
+                    }}
+                    className="text-lg font-bold text-white transition-all bg-red-600 rounded-full shadow-md w-11 h-11 hover:bg-red-700 disabled:opacity-30 disabled:cursor-not-allowed"
+                    title="Move to Available"
+                  >
+                    &lt;
+                  </button>
+                </div>
+
+                {/* Selected List */}
+                <div
+                  className="overflow-hidden border rounded-2xl"
+                  style={{ borderColor: "var(--border-gold)" }}
+                >
+                  <div
+                    className="flex items-center justify-between px-4 py-2.5"
+                    style={{
+                      background:
+                        "linear-gradient(135deg, #B8860B, #8B6508)",
+                    }}
+                  >
+                    <span className="text-sm font-semibold tracking-wide text-white">
+                      SELECTED
+                    </span>
+                    <span className="px-2 py-0.5 text-xs text-white rounded-full bg-white/20">
+                      {selectedCategories.length}
+                    </span>
+                  </div>
+
+                  <div
+                    className="overflow-y-auto h-60"
+                    style={{ background: "rgba(255,255,255,0.03)" }}
+                  >
+                    {selectedCategories.length === 0 ? (
+                      <p className="mt-6 text-sm italic text-center text-gray-400">
+                        No categories selected yet
+                      </p>
+                    ) : (
+                      selectedCategories.map((item) => (
+                        <div
+                          key={item}
+                          onClick={() => setHighlightSelected(item)}
+                          onDoubleClick={() => moveToAvailable(item)}
+                          className="flex items-center justify-between px-4 py-2.5 text-sm cursor-pointer select-none border-b transition-colors"
+                          style={{
+                            borderColor: "rgba(184,134,11,0.15)",
+                            background:
+                              highlightSelected === item
+                                ? "linear-gradient(135deg, #B8860B, #8B6508)"
+                                : "transparent",
+                            color:
+                              highlightSelected === item
+                                ? "#fff"
+                                : "#e5e5e5",
+                          }}
+                        >
+                          <span>{item}</span>
+                          <span
+                            style={{
+                              color:
+                                highlightSelected === item
+                                  ? "#fff"
+                                  : "#4ade80",
+                            }}
+                          >
+                            ✓
+                          </span>
+                        </div>
+                      ))
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              <p className="mt-2 text-xs text-gray-400">
+                Click an item to select it, then use the arrows — or just
+                double-click an item to move it instantly.
+              </p>
             </div>
 
             {/* Contact */}
@@ -185,11 +400,11 @@ export default function VendorProfile() {
           </div>
 
           {/* ================= BANK DETAILS ================= */}
-          <div className="mt-10 border-t pt-8" style={{ borderColor: "var(--border-gold)" }}>
-            <h2 className="text-2xl font-bold text-white mb-6">
+          <div className="pt-8 mt-10 border-t" style={{ borderColor: "var(--border-gold)" }}>
+            <h2 className="mb-6 text-2xl font-bold text-white">
               Bank Details
             </h2>
-            <div className="grid md:grid-cols-2 gap-6">
+            <div className="grid gap-6 md:grid-cols-2">
               {/* Bank Name */}
               <div>
                 <label className="vv-label">Bank Name</label>
@@ -270,7 +485,7 @@ export default function VendorProfile() {
           )}
 
           {/* Save Button */}
-          <button onClick={handleSave} className="vv-btn-gold mt-10">
+          <button onClick={handleSave} className="mt-10 vv-btn-gold">
             Save Profile
           </button>
         </div>

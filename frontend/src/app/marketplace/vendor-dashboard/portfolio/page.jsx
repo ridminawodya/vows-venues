@@ -6,7 +6,12 @@ import VendorSidebar from "../../VendorSidebar";
 export default function Portfolio() {
 
   const [gallery, setGallery] = useState([]);
-  const [imageUrl, setImageUrl] = useState("");
+
+  // Images picked but not yet uploaded. Each item is
+  // { id, preview } where preview is a base64 data URL.
+  const [selectedImages, setSelectedImages] = useState([]);
+
+  const [uploading, setUploading] = useState(false);
 
   // Load Images
   const fetchImages = async () => {
@@ -29,41 +34,98 @@ export default function Portfolio() {
     fetchImages();
   }, []);
 
-  // Add Image
-  const addImage = async () => {
+  // Handle picking one or more PNG/JPG files. Converts each file to a
+  // base64 data URL and adds it to the pending "selectedImages" list
+  // so the vendor can preview (and remove) before uploading.
+  const handleFilesChange = (e) => {
 
-    if (!imageUrl) {
-      alert("Please enter image URL");
+    const files = Array.from(e.target.files || []);
+
+    if (files.length === 0) return;
+
+    const allowedTypes = ["image/png", "image/jpeg", "image/jpg"];
+
+    const invalidFiles = files.filter(
+      (file) => !allowedTypes.includes(file.type)
+    );
+
+    if (invalidFiles.length > 0) {
+      alert("Only PNG or JPG images are allowed");
+    }
+
+    const validFiles = files.filter((file) =>
+      allowedTypes.includes(file.type)
+    );
+
+    validFiles.forEach((file) => {
+
+      const reader = new FileReader();
+
+      reader.onload = () => {
+        setSelectedImages((prev) => [
+          ...prev,
+          { id: `${Date.now()}-${Math.random()}`, preview: reader.result },
+        ]);
+      };
+
+      reader.onerror = () => {
+        console.error("Failed to read", file.name);
+      };
+
+      reader.readAsDataURL(file);
+    });
+
+    // Allow re-selecting the same file again later
+    e.target.value = "";
+  };
+
+  const removeSelectedImage = (id) => {
+    setSelectedImages((prev) => prev.filter((img) => img.id !== id));
+  };
+
+  // Add Images — uploads every pending image one by one
+  const addImages = async () => {
+
+    if (selectedImages.length === 0) {
+      alert("Please choose at least one PNG or JPG image");
       return;
     }
 
+    setUploading(true);
+
     try {
 
-      const response = await fetch(
-        "http://127.0.0.1:8000/api/portfolio/",
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            agent: 1,
-            image_url: imageUrl,
-          }),
+      for (const img of selectedImages) {
+
+        const response = await fetch(
+          "http://127.0.0.1:8000/api/portfolio/",
+          {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({
+              agent: 1,
+              image_url: img.preview,
+            }),
+          }
+        );
+
+        if (!response.ok) {
+          console.error("Failed to upload one of the images");
         }
-      );
-
-      if (response.ok) {
-
-        alert("Image Added");
-
-        setImageUrl("");
-
-        fetchImages();
       }
+
+      alert("Images Added");
+
+      setSelectedImages([]);
+
+      fetchImages();
 
     } catch (error) {
       console.error(error);
+    } finally {
+      setUploading(false);
     }
   };
 
@@ -99,9 +161,9 @@ export default function Portfolio() {
 
       <VendorSidebar />
 
-      <div className="ml-72 p-10 min-h-screen w-full vv-page">
+      <div className="w-full min-h-screen p-10 ml-72 vv-page">
 
-        <div className="flex justify-between items-center">
+        <div className="flex items-center justify-between">
 
           <div>
 
@@ -109,7 +171,7 @@ export default function Portfolio() {
               Portfolio Gallery
             </h1>
 
-            <p className="vv-text-muted mt-2">
+            <p className="mt-2 vv-text-muted">
               Showcase your best wedding work
             </p>
 
@@ -119,57 +181,75 @@ export default function Portfolio() {
 
         {/* Add Image */}
 
-        <div className="vv-card p-8 mt-8">
+        <div className="p-8 mt-8 vv-card">
 
-          <h2 className="text-2xl font-semibold text-white mb-5">
+          <h2 className="mb-5 text-2xl font-semibold text-white">
             Add Portfolio Image
           </h2>
 
           <div className="flex gap-4">
 
             <input
-              type="text"
-              placeholder="Paste Image URL"
-              value={imageUrl}
-              onChange={(e) =>
-                setImageUrl(e.target.value)
-              }
-              className="vv-input flex-1"
+              type="file"
+              accept="image/png, image/jpeg"
+              multiple
+              onChange={handleFilesChange}
+              className="flex-1 vv-input"
             />
 
-            <button onClick={addImage} className="vv-btn-gold">
-              Add
+            <button
+              onClick={addImages}
+              disabled={uploading}
+              className="vv-btn-gold"
+            >
+              {uploading ? "Uploading..." : "Add"}
             </button>
 
           </div>
+
+          {/* Preview of images picked but not uploaded yet */}
+          {selectedImages.length > 0 && (
+            <div className="grid grid-cols-4 gap-3 mt-5 sm:grid-cols-6 md:grid-cols-8">
+
+              {selectedImages.map((img) => (
+                <div key={img.id} className="relative">
+
+                  <img
+                    src={img.preview}
+                    alt="preview"
+                    className="object-cover w-16 h-16 rounded-lg"
+                  />
+
+                  <button
+                    type="button"
+                    onClick={() => removeSelectedImage(img.id)}
+                    className="absolute flex items-center justify-center w-5 h-5 text-xs text-white bg-red-600 rounded-full -top-2 -right-2"
+                  >
+                    ×
+                  </button>
+
+                </div>
+              ))}
+
+            </div>
+          )}
 
         </div>
 
         {/* Gallery */}
 
         <div
-          className="
-          grid
-          md:grid-cols-2
-          lg:grid-cols-3
-          xl:grid-cols-4
-          gap-8
-          mt-10
-        "
+          className="grid gap-8 mt-10  md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
         >
 
           {gallery.map((image) => (
 
-            <div key={image.id} className="vv-card overflow-hidden">
+            <div key={image.id} className="overflow-hidden vv-card">
 
               <img
                 src={image.image_url}
                 alt="portfolio"
-                className="
-                w-full
-                h-64
-                object-cover
-              "
+                className="object-cover w-full h-64 "
               />
 
               <div className="p-4">
@@ -178,7 +258,7 @@ export default function Portfolio() {
                   onClick={() =>
                     deleteImage(image.id)
                   }
-                  className="vv-btn-danger w-full"
+                  className="w-full vv-btn-danger"
                 >
                   Delete
                 </button>
@@ -193,13 +273,13 @@ export default function Portfolio() {
 
         {gallery.length === 0 && (
 
-          <div className="vv-card p-16 text-center mt-10">
+          <div className="p-16 mt-10 text-center vv-card">
 
             <h2 className="text-2xl text-white">
               No Images Yet
             </h2>
 
-            <p className="vv-text-muted mt-2">
+            <p className="mt-2 vv-text-muted">
               Upload your first portfolio image.
             </p>
 

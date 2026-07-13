@@ -41,8 +41,9 @@ class ServiceAgent(models.Model):
     )
 
     category = models.CharField(
-        max_length=50,
-        choices=CATEGORY_CHOICES
+        max_length=500,
+        blank = True,
+        default = ""
     )
 
     contact = models.CharField(max_length=20)
@@ -91,15 +92,24 @@ class ServiceAgent(models.Model):
 # ----------------------------
 
 class ServicePackage(models.Model):
-
+    
     agent = models.ForeignKey(
         ServiceAgent,
         on_delete=models.CASCADE,
         related_name="packages"
     )
 
-    name = models.CharField(
-        max_length=200
+    name = models.CharField(max_length=200)
+
+    category = models.CharField(
+        max_length=500,
+        blank=True,
+        default=""
+    )
+
+    category_details = models.TextField(
+        blank=True,
+        default=""
     )
 
     price = models.DecimalField(
@@ -107,9 +117,9 @@ class ServicePackage(models.Model):
         decimal_places=2
     )
 
-    image = models.URLField(
-        blank=True,
-        null=True
+    image = models.TextField(
+    blank=True,
+    default=""
     )
 
     description = models.TextField()
@@ -124,7 +134,7 @@ class ServicePackage(models.Model):
     )
 
     STATUS_CHOICES = (
-        ("Pending", "Pending"),
+        ("pending", "Pending"),
         ("Approved", "Approved"),
         ("Rejected", "Rejected"),
     )
@@ -179,21 +189,24 @@ class Availability(models.Model):
 # ----------------------------
 
 class PortfolioImage(models.Model):
-
+    
     agent = models.ForeignKey(
         ServiceAgent,
         on_delete=models.CASCADE,
         related_name="portfolio_images"
     )
 
-    image_url = models.URLField()
+    image_url = models.TextField(
+        blank=True,
+        default=""
+    )
 
     created_at = models.DateTimeField(
         auto_now_add=True
     )
 
     def __str__(self):
-        return self.image_url
+        return f"Portfolio Image {self.id}"
 
 
 # ----------------------------
