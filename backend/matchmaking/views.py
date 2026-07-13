@@ -1,127 +1,158 @@
-from rest_framework import viewsets, status
-from rest_framework.decorators import action
-from rest_framework.permissions import IsAuthenticated
+from rest_framework import generics, status, serializers
+from rest_framework.views import APIView
 from rest_framework.response import Response
-from .models import SeekerProfile, MatchResult, HardConstraints, SoftConstraints, HoroscopeDetails
-from .serializers import SeekerProfileSerializer, MatchSuggestionSerializer
-from .matching import (
-    compute_and_save_matches_for_seeker,
-    get_seeker_missing_warnings,
-    validate_constraint_completeness
-)
+from rest_framework.parsers import MultiPartParser, FormParser
+from rest_framework.permissions import AllowAny
 
-class SeekerProfileViewSet(viewsets.ModelViewSet):
-    queryset = SeekerProfile.objects.all().order_by('-created_at')
-    serializer_class = SeekerProfileSerializer
-    permission_classes = [IsAuthenticated]
+from .models import PersonalInfo, PartnerPreference
 
-    @action(detail=False, methods=['get', 'patch'], url_path='me')
-    def me(self, request):
-        """
-        GET: returns the logged-in user's own SeekerProfile.
-             404s if none exists yet (frontend should show the create form).
-        PATCH: updates the logged-in user's own SeekerProfile.
-               If none exists yet, creates one instead (first-time setup).
-        """
-        seeker = SeekerProfile.objects.filter(user=request.user).first()
+# ==========================================
+# REST FRAMEWORK SERIALIZERS
+# ==========================================
 
-        if request.method == 'GET':
-            if not seeker:
-                return Response({'error': 'No seeker profile found for this user'}, status=status.HTTP_404_NOT_FOUND)
-            serializer = self.get_serializer(seeker)
-            return Response(serializer.data)
+class PersonalInfoSerializer(serializers.ModelSerializer):
+    """
+    Serializer to map the PersonalInfo model into clean JSON structures
+    for frontend dashboard consumption.
+    """
+    class Meta:
+        model = PersonalInfo
+        fields = '__all__'
 
-        # PATCH: update existing profile, or create a new one on first save
-        if seeker:
-            serializer = self.get_serializer(seeker, data=request.data, partial=True)
-        else:
-            serializer = self.get_serializer(data=request.data)
 
-        serializer.is_valid(raise_exception=True)
+# ==========================================
+# API CONTROLLER VIEWS
+# ==========================================
 
-        if seeker:
-            serializer.save()
-        else:
-            serializer.save(user=request.user)
+class SaveProfileAndPreferencesView(APIView):
+    """
+    Open API View handling multi-part complex payloads, parsing array list selections
+    and true file streams safely into local storage fields without authorization blocks.
+    """
+    parser_classes = (MultiPartParser, FormParser)
+    permission_classes = [AllowAny]
 
-        return Response(serializer.data, status=status.HTTP_200_OK if seeker else status.HTTP_201_CREATED)
+    def post(self, request, *args, **kwargs):
+        data = request.data
+        email_identifier = data.get('email', '').strip()
 
-    @action(detail=True, methods=['get'])
-    def suggestions(self, request, pk=None):
-        """
-        Calculates and returns the top 10 compatible matches for the profile.
-        """
-        try:
-            seeker = self.get_object()
-        except SeekerProfile.DoesNotExist:
-            return Response({'error': 'Profile not found'}, status=status.HTTP_404_NOT_FOUND)
-
-        matches = compute_and_save_matches_for_seeker(seeker)
-        serializer = MatchSuggestionSerializer(matches, many=True)
-        return Response(serializer.data)
-
-    @action(detail=True, methods=['get'])
-    def warnings(self, request, pk=None):
-        """
-        Identifies missing profile information and constraint warnings.
-        """
-        try:
-            seeker = self.get_object()
-        except SeekerProfile.DoesNotExist:
-            return Response({'error': 'Profile not found'}, status=status.HTTP_404_NOT_FOUND)
-
-        warnings_list = get_seeker_missing_warnings(seeker)
-        return Response({'warnings': warnings_list})
-
-    @action(detail=True, methods=['get'])
-    def check_completeness(self, request, pk=None):
-        """
-        WORKFLOW: Check if seeker profile has all required information for matching.
-        Returns {
-            'is_complete': bool,
-            'missing_fields': list of field names
-        }
-        If incomplete, frontend should prompt user to fill missing info before generating proposals.
-        """
-        try:
-            seeker = self.get_object()
-        except SeekerProfile.DoesNotExist:
-            return Response({'error': 'Profile not found'}, status=status.HTTP_404_NOT_FOUND)
-
-        completeness = validate_constraint_completeness(seeker)
-        return Response(completeness)
-
-    @action(detail=True, methods=['post'], url_path='match-status')
-    def update_match_status(self, request, pk=None):
-        """
-        Updates the status of a match (e.g. Accepted, Rejected, Pending).
-        Expects:
-        {
-            "match_id": "<uuid>",
-            "status": "Accepted" / "Rejected" / "Pending"
-        }
-        """
-        try:
-            seeker = self.get_object()
-        except SeekerProfile.DoesNotExist:
-            return Response({'error': 'Profile not found'}, status=status.HTTP_404_NOT_FOUND)
-
-        match_id = request.data.get('match_id')
-        new_status = request.data.get('status')
-
-        if not match_id or not new_status:
-            return Response({'error': 'match_id and status are required'}, status=status.HTTP_400_BAD_REQUEST)
-
-        if new_status not in ['Pending', 'Accepted', 'Rejected']:
-            return Response({'error': 'Invalid status. Must be Pending, Accepted, or Rejected'}, status=status.HTTP_400_BAD_REQUEST)
+        if not email_identifier:
+            return Response(
+                {"error": "An email identifier key is required to compile this profile entry."},
+                status=status.HTTP_400_BAD_REQUEST
+            )
 
         try:
-            match_obj = MatchResult.objects.get(id=match_id)
-            if match_obj.seeker_a != seeker and match_obj.seeker_b != seeker:
-                return Response({'error': 'Unauthorized to update this match'}, status=status.HTTP_403_FORBIDDEN)
+            # Internal key converters mapping verbose names to model criteria
+            gender_map = {'Male': 'M', 'Female': 'F'}
+            role_map = {'Groom': 'G', 'Bride': 'B'}
 
-            match_obj.status = new_status
-            match_obj.save()
-            return Response({'success': True, 'status': match_obj.status})
-        except MatchResult.DoesNotExist:
-            return Response({'error': 'Match not found'}, status=status.HTTP_404_NOT_FOUND)
+            # Safely capture array lists out of FormData entries using getlist()
+            qualifications_array = request.POST.getlist('highest_qualifications[]')
+            target_religions_array = request.POST.getlist('pref_religions[]')
+            target_districts_array = request.POST.getlist('pref_districts[]')
+
+            # Determine whether horoscope metrics are provided
+            has_horoscope = 'horoscope_image' in request.FILES or bool(data.get('nakatha'))
+
+            # Safe conversion helpers to prevent faults from empty frontend inputs
+            def safe_int(val, fallback=0):
+                if not val:
+                    return fallback
+                try:
+                    return int(str(val).replace(",", "").strip())
+                except:
+                    return fallback
+
+            def safe_float(val, fallback=0.0):
+                if not val:
+                    return fallback
+                try:
+                    return float(str(val).replace(",", "").strip())
+                except:
+                    return fallback
+
+            # 1. Store or update Personal Information dataset
+            profile, _ = PersonalInfo.objects.update_or_create(
+                email=email_identifier,
+                defaults={
+                    'preferred_name': data.get('preferred_name', ''),
+                    'gender': gender_map.get(data.get('gender'), 'M'),
+                    'bride_or_groom': role_map.get(data.get('role'), 'G'),
+                    'date_of_birth': data.get('date_of_birth', '1998-05-12'),
+                    'age': safe_int(data.get('age'), 28),
+                    'nic': data.get('nic', 'TEMPNIC1234'),
+                    'whatsapp': data.get('phone', ''),
+                    'address': data.get('address', 'Not Provided'),
+                    'province': data.get('province', 'Western'),
+                    'district': data.get('district', 'Colombo'),
+                    'city': data.get('city', 'Colombo'),
+                    'height': safe_int(data.get('height'), 170),
+                    'weight': safe_int(data.get('weight'), 60),
+                    'body_type': data.get('body_type', 'Average'),
+                    'skin_tone': data.get('skin_tone', 'Tan'),
+                    'occupation': data.get('occupation', ''),
+                    'monthly_income': safe_float(data.get('monthly_income'), 0.0),
+                    
+                    # Core multi-select fields
+                    'highest_qualifications': qualifications_array,
+                    
+                    # Religious & Astrology parameters
+                    'religion': data.get('religion', 'Buddhist'),
+                    'caste': data.get('caste', 'Govi'),
+                    'nakatha': data.get('nakatha', ''),
+                    'birth_time': data.get('birth_time', ''),
+                    'birth_place': data.get('birth_place', ''),
+                    'horoscope_available': has_horoscope,
+
+                    # Read binary objects safely out of request file buffers
+                    'profile_picture': request.FILES.get('profile_picture'),
+                    'horoscope_image': request.FILES.get('horoscope_image'),
+                    
+                    'family_income': safe_float(data.get('family_income'), 0.0),
+                    'family_background': data.get('family_background', 'Moderate')[:20],
+                }
+            )
+
+            # 2. Store or update Target Preferences dataset linked to the above record
+            PartnerPreference.objects.update_or_create(
+                personal_info=profile,
+                defaults={
+                    'min_age': safe_int(data.get('pref_min_age'), 18),
+                    'max_age': safe_int(data.get('pref_max_age'), 60),
+                    'min_height': safe_int(data.get('pref_min_height'), 120),
+                    'max_height': safe_int(data.get('pref_max_height'), 220),
+                    'min_income': safe_float(data.get('pref_min_income'), 0.0),
+                    
+                    # Core preference multi-select mappings
+                    'preferred_religions': target_religions_array,
+                    'preferred_districts': target_districts_array,
+                }
+            )
+
+            return Response(
+                {
+                    "status": "success",
+                    "message": "Matchmaking record compiled smoothly.",
+                    "profile_id": profile.id
+                },
+                status=status.HTTP_200_OK
+            )
+
+        except Exception as e:
+            print("!!! WIZARD RUNTIME EXCEPTION FAULT LOG:", str(e))
+            return Response(
+                {"status": "error", "message": f"Data process error: {str(e)}"},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+
+class MatchFeedAndAdvancedFilterView(generics.ListAPIView):
+    """
+    Handles returning lists of processed profile candidates to the dashboard feed
+    """
+    permission_classes = [AllowAny]
+    serializer_class = PersonalInfoSerializer
+
+    def get_queryset(self):
+        return PersonalInfo.objects.all()

@@ -1,19 +1,30 @@
+// src/components/QuickMatchTeaser.tsx
 "use client";
 
-import Link from "next/link";
+import { useState } from "react";
+import { useRouter } from "next/navigation";
 
 export default function QuickMatchTeaser() {
-  return (
-    <section className="relative py-20 px-6 md:px-16 overflow-hidden bg-[#0f0620]">
-      {/* Decorative luxury radial background flares */}
-      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[70%] h-[60%] rounded-full bg-[#6d28d9]/15 blur-[120px] pointer-events-none" />
-      <div className="absolute top-10 right-10 w-[250px] h-[250px] rounded-full bg-[#C5A059]/5 blur-[90px] pointer-events-none" />
+  const router = useRouter();
+  const [isLoading, setIsLoading] = useState<boolean>(false);
 
-      <div className="max-w-5xl mx-auto relative z-10">
+  const handleQuickEvaluation = (e: React.FormEvent) => {
+    e.preventDefault();
+    setIsLoading(true);
+
+    // Direct clean routing straight to the progressive multi-step onboarding form
+    setTimeout(() => {
+      router.push("/matchmaking/profile-form");
+    }, 500);
+  };
+
+  return (
+    <section className="relative min-h-screen flex items-center justify-center py-20 px-6 md:px-16 overflow-hidden bg-[#0f0620]">
+      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[70%] h-[60%] rounded-full bg-[#6d28d9]/15 blur-[120px] pointer-events-none" />
+      <div className="max-w-5xl w-full mx-auto relative z-10">
         <div className="bg-[#1e0f38]/50 backdrop-blur-md border border-[#C5A059]/20 rounded-sm p-8 md:p-12 shadow-[0_20px_50px_rgba(0,0,0,0.5)]">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+          <form onSubmit={handleQuickEvaluation} className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
             
-            {/* Left Content Column */}
             <div className="lg:col-span-7 space-y-5 text-center lg:text-left">
               <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#C5A059]/10 border border-[#C5A059]/20">
                 <span className="relative flex h-2 w-2">
@@ -24,50 +35,23 @@ export default function QuickMatchTeaser() {
                   Instant Heritage Matchmaker
                 </span>
               </div>
-
-              <h2 className="font-cormorant font-light text-[#fdf8f0] text-3xl sm:text-4xl leading-tight">
-                See How Many Elite Matches <br />
-                Are Waiting For You
+              <h2 className="font-serif font-light text-[#fdf8f0] text-3xl sm:text-4xl leading-tight">
+                See How Many Elite Matches <br /> Are Waiting For You
               </h2>
-
-              <p className="text-xs md:text-sm font-light text-[#fdf8f0]/60 leading-relaxed max-w-xl mx-auto lg:mx-0">
-                Filter instantly by upcountry lineage, family background, and preferred professional diaspora metrics. Run our smart discovery check to gauge matching profiles before committing.
-              </p>
-
-              {/* Small Detail Highlights */}
-              <div className="grid grid-cols-3 gap-4 pt-2 text-center lg:text-left">
-                <div className="border-r border-[#C5A059]/10 last:border-0 pr-2">
-                  <p className="text-lg font-cormorant text-[#C5A059]">1,400+</p>
-                  <p className="text-[10px] uppercase tracking-wider text-[#fdf8f0]/40 font-light">Verified Profiles</p>
-                </div>
-                <div className="border-r border-[#C5A059]/10 last:border-0 pr-2">
-                  <p className="text-lg font-cormorant text-[#C5A059]">100%</p>
-                  <p className="text-[10px] uppercase tracking-wider text-[#fdf8f0]/40 font-light">Confidential</p>
-                </div>
-                <div>
-                  <p className="text-lg font-cormorant text-[#D4AF37]">No-Cost</p>
-                  <p className="text-[10px] uppercase tracking-wider text-[#F8F6F1]/40 font-light">Initial Run</p>
-                </div>
-              </div>
             </div>
 
-            {/* Right Interactive Button Column */}
             <div className="lg:col-span-5 flex flex-col items-center justify-center lg:items-end">
-              <Link
-                href="/matchmaking/matchmaking" 
-                className="group relative w-full sm:w-auto min-w-[240px] px-8 py-5 bg-gradient-to-r from-[#8b5cf6] via-[#a78bfa] to-[#D4AF37] text-[#0F051A] text-xs font-bold tracking-widest uppercase rounded-sm transition-all duration-300 hover:brightness-110 active:scale-[0.99] shadow-[0_4px_30px_rgba(139,92,246,0.25)] text-center"
+              <button
+                type="submit"
+                disabled={isLoading}
+                className="group relative w-full sm:w-auto min-w-[240px] px-8 py-5 bg-gradient-to-r from-[#8b5cf6] via-[#a78bfa] to-[#D4AF37] text-[#0F051A] text-xs font-bold tracking-widest uppercase rounded-sm transition-all duration-300 hover:brightness-110 active:scale-[0.99] shadow-[0_4px_30px_rgba(139,92,246,0.25)] text-center disabled:opacity-50"
               >
-                Proceed to Matchmaking
-                <span className="inline-block transition-transform duration-300 group-hover:translate-x-1 ml-2">
-                  →
-                </span>
-              </Link>
-              <p className="text-[11px] text-[#F8F6F1]/30 font-light mt-3 text-center lg:text-right">
-                Takes less than 60 seconds • Secure
-              </p>
+                {isLoading ? "Redirecting..." : "Proceed to Matchmaking"}
+                <span className="inline-block transition-transform duration-300 group-hover:translate-x-1 ml-2">→</span>
+              </button>
             </div>
 
-          </div>
+          </form>
         </div>
       </div>
     </section>

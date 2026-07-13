@@ -1,74 +1,123 @@
-"use client";
-import { useEffect, useState } from "react";
-import api from "@/lib/api";
-import MatchCard from "@/app/matchmaking/MatchCard";
+'use client';
+
+import AuthGuard from '@/components/layout/AuthGuard';
+import AppLayout from '@/components/layout/AppLayout';
+import MatchResultsScreen from '../MatchResultsScreen';
+import { useAuthStore } from '@/lib/auth';
+import { matchApi, profileApi } from '@/lib/api';
+import { useState, useEffect, useCallback } from 'react';
+import type { UserProfile } from '@/lib/types';
 
 export default function MatchesPage() {
-  const [matches, setMatches] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [recomputing, setRecomputing] = useState(false);
-  const [minScore, setMinScore] = useState(0);
+  return (
+    <AuthGuard>
+      <AppLayout>
+        <MatchesContent />
+      </AppLayout>
+    </AuthGuard>
+  );
+}
 
-  async function load() {
-    setLoading(true);
-    const res = await api.getMatches(minScore);
-    setMatches(res.results ?? res);
-    setLoading(false);
-  }
+function MatchesContent() {
+  const { user } = useAuthStore();
+  const [matches, setMatches] = useState<any[]>([]);
+  const [warnings, setWarnings] = useState<string[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  const fetchMatches = useCallback(async () => {
+    try {
+      setLoading(true);
+      // Fetch completeness warnings
+      const comp = await profileApi.getCompletion();
+      const wrns: string[] = [];
+      if (comp.sections.photos === 0) wrns.push('You have not uploaded any photos. Seekers prefer profiles with photos.');
+      if (comp.sections.preferences === 0) wrns.push('You have not set your partner preferences. Default parameters are being applied.');
+      if (comp.sections.religion === 0) wrns.push('Horoscope details (Nakshatra, Rasi) are missing. Vedic Porondam calculations are disabled.');
+      setWarnings(wrns);
+
+      // Fetch suggestion scores
+      const data = await matchApi.suggestions();
+      
+      // Map to Seeker Match format expected by MatchResultsScreen
+      const mapped = data.map((item: any) => {
+        const cand = item.candidate || {};
+        const prof = (cand.profile || {}) as UserProfile;
+        const rel = cand.religious_details || {};
+        // TODO: Add sent_interactions to User type when backend serializes it
+        const isLiked = false; // user?.sent_interactions?.some(
+          // (i: any) => i.receiver === cand.id && i.interaction_type === 'like'
+        // );
+
+        return {
+          id: cand.id,
+          seeker_code: cand.username ? cand.username.toUpperCase() : 'SEEKER',
+          gender: prof.gender || 'Not specified',
+          age: prof.age || 25,
+          height: prof.height || 160,
+          education: prof.education || 'Not specified',
+          profession: prof.profession || 'Not specified',
+          location: prof.district || 'Not specified',
+          religion: prof.religion || 'Not specified',
+          caste: prof.caste || 'Not specified',
+          bio: prof.bio || '',
+          score: item.overall_score || 50,
+          soft_score: item.overall_score,
+          match_id: cand.id, // we pass candidate ID as match_id so we can update interactions easily
+          status: isLiked ? 'Accepted' : 'Pending',
+          porondam: rel.horoscope_matching_enabled && rel.nakshatra ? {
+            total_score: item.sub_scores?.horoscope || 50,
+            points_earned: Math.round((item.sub_scores?.horoscope || 50) * 0.1),
+            points_max: 10,
+            warnings: item.suggestions?.filter((s: string) => s.toLowerCase().includes('horoscope') || s.toLowerCase().includes('dosha')) || []
+          } : null,
+          proposal_status: 'approved',
+          hard_validation: {
+            passes: true,
+            violations: []
+          }
+        };
+      });
+
+      setMatches(mapped);
+    } catch (err) {
+      console.error('Failed to load matches:', err);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
 
   useEffect(() => {
-    load();
-  }, [minScore]);
+    if (user) {
+      fetchMatches();
+    }
+  }, [user, fetchMatches]);
 
-  async function recompute() {
-    setRecomputing(true);
-    await api.recomputeMatches();
-    setTimeout(load, 1500); // give the Celery task a moment; poll properly in production
-    setRecomputing(false);
-  }
+  const handleUpdateStatus = async (matchId: string, status: 'Accepted' | 'Rejected') => {
+    // Optimistically update local state so the UI responds instantly
+    setMatches((prev) =>
+      prev.map((m) =>
+        m.match_id === matchId ? { ...m, status } : m
+      ).filter((m) => status === 'Rejected' ? m.match_id !== matchId : true)
+    );
+    try {
+      if (status === 'Accepted') {
+        await matchApi.like(matchId);
+      }
+      // Re-fetch matches to sync interaction badges and notification alerts
+      fetchMatches();
+    } catch (err) {
+      console.error('Failed to update match status:', err);
+      // Revert optimistic update on failure
+      fetchMatches();
+    }
+  };
 
   return (
-    <div>
-      <div className="flex items-center justify-between mb-1">
-        <h1 className="font-serif text-2xl">Match Results</h1>
-        <button
-          onClick={recompute}
-          disabled={recomputing}
-          className="text-sm bg-stone-100 hover:bg-stone-200 px-4 py-2 rounded-lg disabled:opacity-50"
-        >
-          {recomputing ? "Recomputing…" : "Refresh Matches"}
-        </button>
-      </div>
-      <p className="text-stone-500 mb-6">Top compatible matches based on your preferences.</p>
-
-      <div className="flex items-center gap-3 mb-6">
-        <span className="text-sm text-stone-500">Minimum score:</span>
-        {[0, 60, 80].map((s) => (
-          <button
-            key={s}
-            onClick={() => setMinScore(s)}
-            className={`text-sm px-3 py-1 rounded-full ${
-              minScore === s ? "bg-brand-700 text-white" : "bg-stone-100 text-stone-600"
-            }`}
-          >
-            {s === 0 ? "All" : `${s}%+`}
-          </button>
-        ))}
-      </div>
-
-      {loading ? (
-        <p className="text-stone-400">Loading matches…</p>
-      ) : matches.length === 0 ? (
-        <p className="text-stone-400">
-          No matches yet. Make sure your constraints aren't too strict, then hit "Refresh Matches".
-        </p>
-      ) : (
-        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
-          {matches.map((m, i) => (
-            <MatchCard key={i} match={m} />
-          ))}
-        </div>
-      )}
-    </div>
+    <MatchResultsScreen
+      matches={matches}
+      warnings={warnings}
+      loading={loading}
+      onUpdateStatus={handleUpdateStatus}
+    />
   );
 }
