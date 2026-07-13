@@ -318,3 +318,82 @@ export const api = {
   getMatches: (minScore = 0) => requestFetch(`/matches/?min_score=${minScore}`),
   recomputeMatches: () => requestFetch("/matches/recompute/", { method: "POST" }),
 };
+
+export const profileApi = {
+  getPersonal: () => api.get<UserProfile>('/auth/me/profile/').then(data),
+  patchPersonal: (d: Partial<UserProfile>) =>
+    api.patch<UserProfile>('/auth/me/profile/', d).then(data),
+
+  getFamily: () => api.get<FamilyDetails>('/auth/me/family/').then(data),
+  patchFamily: (d: Partial<FamilyDetails>) =>
+    api.patch<FamilyDetails>('/auth/me/family/', d).then(data),
+
+  getReligion: () => api.get<ReligiousDetails>('/auth/me/religion/').then(data),
+  patchReligion: (d: Partial<ReligiousDetails>) =>
+    api.patch<ReligiousDetails>('/auth/me/religion/', d).then(data),
+
+  getLifestyle: () => api.get<LifestyleDetails>('/auth/me/lifestyle/').then(data),
+  patchLifestyle: (d: Partial<LifestyleDetails>) =>
+    api.patch<LifestyleDetails>('/auth/me/lifestyle/', d).then(data),
+
+  getPreferences: () => api.get<PartnerPreferences>('/auth/me/preferences/').then(data),
+  patchPreferences: (d: Partial<PartnerPreferences>) =>
+    api.patch<PartnerPreferences>('/auth/me/preferences/', d).then(data),
+
+  getPhotos: () => api.get<{ id: number; image: string; is_primary: boolean; order: number; uploaded_at: string }[]>('/auth/me/photos/').then(data),
+  uploadPhoto: (formData: FormData) =>
+    api.post('/auth/me/photos/', formData, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+    }).then(data),
+  deletePhoto: (id: number) => api.delete(`/auth/me/photos/${id}/`).then(data),
+  patchPhoto: (id: number, d: { is_primary?: boolean }) =>
+    api.patch(`/auth/me/photos/${id}/`, d).then(data),
+
+  getCompletion: () => api.get<ProfileCompletion>('/auth/me/completion/').then(data),
+
+  getPublic: (id: string) => api.get<PublicUser>(`/profiles/${id}/`).then(data),
+};
+
+export const matchApi = {
+  suggestions: () => api.get<MatchScore[]>('/matches/suggestions/').then(data),
+  compatibility: (id: string) =>
+    api.get<MatchScore>(`/matches/${id}/compatibility/`).then(data),
+  like: (id: string) => api.post(`/matches/${id}/like/`).then(data),
+  shortlist: (id: string) => api.post(`/matches/${id}/shortlist/`).then(data),
+  removeShortlist: (id: string) => api.delete(`/matches/${id}/shortlist/`).then(data),
+  shortlisted: () => api.get<PublicUser[]>('/matches/shortlisted/').then(data),
+  search: (params: SearchParams) =>
+    api.get<PublicUser[]>('/search/', { params }).then(data),
+};
+
+// ─── MESSAGING ────────────────────────────────────────────────────────────────
+export const msgApi = {
+  list: () => api.get<Conversation[]>('/messages/').then(data),
+  start: (userId: string) =>
+    api.post<{ conversation_id: string }>('/messages/', { user_id: userId }).then(data),
+  messages: (convoId: string) =>
+    api.get<Message[]>(`/messages/${convoId}/`).then(data),
+  send: (convoId: string, content: string) =>
+    api.post<Message>(`/messages/${convoId}/`, { content }).then(data),
+};
+
+// ─── NOTIFICATIONS ────────────────────────────────────────────────────────────
+export const notifApi = {
+  list: () => api.get<{ unread_count: number; notifications: Notification[] }>('/notifications/').then(data),
+  markRead: (id: string) =>
+    api.post(`/notifications/${id}/read/`).then(data),
+  markAllRead: () => api.post('/notifications/read-all/').then(data),
+};
+
+// ─── ADMIN ────────────────────────────────────────────────────────────────────
+export const adminApi = {
+  stats: () => api.get<AdminStats>('/admin-panel/stats/').then(data),
+  users: (status?: string) =>
+    api.get<AdminUser[]>('/admin-panel/users/', { params: { status } }).then(data),
+  userAction: (id: string, action: 'approve' | 'reject' | 'ban' | 'unban') =>
+    api.post(`/admin-panel/users/${id}/action/`, { action }).then(data),
+  weights: () => api.get<SurveyWeight[]>('/admin-panel/weights/').then(data),
+  updateWeights: (weights: { factor: string; weight: number }[]) =>
+    api.patch<SurveyWeight[]>('/admin-panel/weights/', weights).then(data),
+};
+

@@ -1,10 +1,14 @@
-from django.urls import path, include
-from rest_framework.routers import DefaultRouter
-from .views import SeekerProfileViewSet
-
-router = DefaultRouter()
-router.register(r'profiles', SeekerProfileViewSet, basename='profile')
+# backend/matchmaking/urls.py
+from django.urls import path
+from .views import SaveProfileAndPreferencesView, MatchFeedAndAdvancedFilterView
 
 urlpatterns = [
-    path('', include(router.urls)),
+    # Primary registration endpoint mapped to your Next.js wizard fetch call
+    path('register/', SaveProfileAndPreferencesView.as_view(), name='register'),
+    
+    # Backward compatibility fallback path
+    path('profile-setup/', SaveProfileAndPreferencesView.as_view(), name='profile-setup'),
+    
+    # Dashboard matching feed path
+    path('matches/', MatchFeedAndAdvancedFilterView.as_view(), name='matches-feed'),
 ]

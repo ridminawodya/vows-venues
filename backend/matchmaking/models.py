@@ -1,131 +1,122 @@
-import uuid
-import random
-import string
 from django.db import models
 from django.conf import settings
+from django.contrib.postgres.fields import ArrayField
 
-def generate_seeker_code():
-    length = 6
-    while True:
-        code = 'SEEKER-' + ''.join(random.choices(string.ascii_uppercase + string.digits, k=length))
-        if not SeekerProfile.objects.filter(seeker_code=code).exists():
-            return code
+# ==========================================
+# STANDALONE ANONYMOUS MATCHMAKING MODELS
+# ==========================================
 
-class SeekerProfile(models.Model):
-    GENDER_CHOICES = [
-        ('Male', 'Male'),
-        ('Female', 'Female'),
-        ('Other', 'Other'),
-    ]
+class PersonalInfo(models.Model):
+    GENDER_CHOICES = [('M', 'Male'), ('F', 'Female')]
+    BRIDE_GROOM_CHOICES = [('B', 'Bride'), ('G', 'Groom')]
+    LIFESTYLE_HABIT = [('Yes', 'Yes'), ('No', 'No'), ('Occasional', 'Occasional')]
+    FAMILY_BACKGROUND_CHOICES = [('Conservative', 'Conservative'), ('Moderate', 'Moderate'), ('Liberal', 'Liberal')]
+    FAMILY_TYPE_CHOICES = [('Nuclear', 'Nuclear'), ('Extended', 'Extended')]
 
-    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='seeker_profile', null=True, blank=True)
-    seeker_code = models.CharField(max_length=20, unique=True, blank=True)
-    gender = models.CharField(max_length=10, choices=GENDER_CHOICES)
-    date_of_birth = models.DateField()
-    height = models.PositiveIntegerField(help_text="Height in cm")
-    education = models.CharField(max_length=100)
-    profession = models.CharField(max_length=100)
-    location = models.CharField(max_length=100)
-    religion = models.CharField(max_length=100)
-    caste = models.CharField(max_length=100, default='N/A')
-    bio = models.TextField(blank=True)
-    is_active = models.BooleanField(default=True)
-    created_at = models.DateTimeField(auto_now_add=True)
-    updated_at = models.DateTimeField(auto_now=True)
-
-    def save(self, *args, **kwargs):
-        if not self.seeker_code:
-            self.seeker_code = generate_seeker_code()
-        super().save(*args, **kwargs)
-
-    def __str__(self):
-        return f"{self.seeker_code} ({self.gender})"
-
-    @property
-    def age(self):
-        import datetime
-        today = datetime.date.today()
-        return today.year - self.date_of_birth.year - ((today.month, today.day) < (self.date_of_birth.month, self.date_of_birth.day))
-
-
-class HardConstraints(models.Model):
-    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    seeker = models.OneToOneField(SeekerProfile, on_delete=models.CASCADE, related_name='hard_constraints')
-    min_age = models.PositiveIntegerField(null=True, blank=True)
-    max_age = models.PositiveIntegerField(null=True, blank=True)
-    religions = models.JSONField(default=list, blank=True, help_text="List of acceptable religions")
-    castes = models.JSONField(default=list, blank=True, help_text="List of acceptable castes")
-    locations = models.JSONField(default=list, blank=True, help_text="List of acceptable locations")
-    min_height = models.PositiveIntegerField(null=True, blank=True, help_text="Min height in cm")
-    max_height = models.PositiveIntegerField(null=True, blank=True, help_text="Max height in cm")
-
-    def __str__(self):
-        return f"Hard Constraints for {self.seeker.seeker_code}"
-
-
-class SoftConstraints(models.Model):
-    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    seeker = models.OneToOneField(SeekerProfile, on_delete=models.CASCADE, related_name='soft_constraints')
-
-    preferred_religions = models.JSONField(default=list, blank=True)
-    religion_weight = models.PositiveIntegerField(default=3, help_text="Weight from 1 (low) to 5 (high)")
-
-    preferred_castes = models.JSONField(default=list, blank=True)
-    caste_weight = models.PositiveIntegerField(default=3, help_text="Weight from 1 to 5")
-
-    preferred_locations = models.JSONField(default=list, blank=True)
-    location_weight = models.PositiveIntegerField(default=3, help_text="Weight from 1 to 5")
-
-    preferred_educations = models.JSONField(default=list, blank=True)
-    education_weight = models.PositiveIntegerField(default=3, help_text="Weight from 1 to 5")
-
-    preferred_professions = models.JSONField(default=list, blank=True)
-    profession_weight = models.PositiveIntegerField(default=3, help_text="Weight from 1 to 5")
-
-    preferred_min_height = models.PositiveIntegerField(null=True, blank=True)
-    preferred_max_height = models.PositiveIntegerField(null=True, blank=True)
-    height_weight = models.PositiveIntegerField(default=3, help_text="Weight from 1 to 5")
-
-    def __str__(self):
-        return f"Soft Constraints for {self.seeker.seeker_code}"
-
-
-class HoroscopeDetails(models.Model):
-    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    seeker = models.OneToOneField(SeekerProfile, on_delete=models.CASCADE, related_name='horoscope_details')
-    rasi = models.CharField(max_length=50, blank=True)
-    nakshatra = models.CharField(max_length=50, blank=True)
-    lagnam = models.CharField(max_length=50, blank=True)
-    kuja_dosha = models.CharField(
-        max_length=10,
-        choices=[('Yes', 'Yes'), ('No', 'No'), ('Maybe', 'Maybe')],
-        default='No'
+    # Optional loose binding to auth profile to allow registration without strict authentication blocks
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL, 
+        on_delete=models.SET_NULL, 
+        null=True, 
+        blank=True,
+        related_name='personal_infos'
     )
-    horoscope_chart_data = models.JSONField(null=True, blank=True)
-    is_enabled = models.BooleanField(default=True, help_text="Toggle horoscope compatibility matching")
+    
+    # Core Identification
+    email = models.EmailField(max_length=255, blank=True, null=True)
+    preferred_name = models.CharField(max_length=100, blank=True, null=True)
+    gender = models.CharField(max_length=1, choices=GENDER_CHOICES)
+    bride_or_groom = models.CharField(max_length=1, choices=BRIDE_GROOM_CHOICES)
+    date_of_birth = models.DateField()
+    age = models.PositiveIntegerField()
+    nic = models.CharField(max_length=20, unique=True)
+    whatsapp = models.CharField(max_length=20, blank=True, null=True)
+    address = models.TextField()
+    province = models.CharField(max_length=100)
+    district = models.CharField(max_length=100)
+    city = models.CharField(max_length=100)
+
+    # Physical Details
+    height = models.PositiveIntegerField(help_text="Height in cm", default=160)
+    weight = models.PositiveIntegerField(help_text="Weight in kg", default=60)
+    body_type = models.CharField(max_length=100, blank=True, null=True)
+    skin_tone = models.CharField(max_length=100, blank=True, null=True)
+
+    # Education Tracking (UPGRADED to handle arrays from dropdown tags)
+    highest_qualifications = ArrayField(models.CharField(max_length=100), blank=True, default=list)
+    university = models.CharField(max_length=255, blank=True, null=True)
+    degree = models.CharField(max_length=255, blank=True, null=True)
+
+    # Career
+    occupation = models.CharField(max_length=255, blank=True, null=True)
+    company = models.CharField(max_length=255, blank=True, null=True)
+    monthly_income = models.DecimalField(max_digits=12, decimal_places=2, default=0.0)
+
+    # Religion & Astrology
+    religion = models.CharField(max_length=100)
+    caste = models.CharField(max_length=100)
+    horoscope_available = models.BooleanField(default=False)
+    birth_time = models.CharField(max_length=50, blank=True, null=True)
+    birth_place = models.CharField(max_length=255, blank=True, null=True)
+    nakatha = models.CharField(max_length=255, blank=True, null=True)
+    
+    # UPGRADED: File storage configurations to process raw uploaded media assets instead of basic URLs
+    profile_picture = models.ImageField(upload_to='matchmaking/profiles/', blank=True, null=True)
+    horoscope_image = models.ImageField(upload_to='matchmaking/horoscopes/', blank=True, null=True)
+
+    # Lifestyle
+    smoking = models.CharField(max_length=20, choices=LIFESTYLE_HABIT, default='No')
+    drinking = models.CharField(max_length=20, choices=LIFESTYLE_HABIT, default='No')
+    food_preference = models.CharField(max_length=100, default='Vegetarian')
+    hobbies = ArrayField(models.CharField(max_length=100), blank=True, default=list)
+    languages = ArrayField(models.CharField(max_length=100), blank=True, default=list)
+    personality = models.CharField(max_length=255, blank=True, null=True)
+
+    # Family Status
+    fathers_occupation = models.CharField(max_length=255, blank=True, null=True)
+    mothers_occupation = models.CharField(max_length=255, blank=True, null=True)
+    family_type = models.CharField(max_length=20, choices=FAMILY_TYPE_CHOICES, default='Nuclear')
+    family_background = models.CharField(max_length=20, choices=FAMILY_BACKGROUND_CHOICES, default='Moderate')
+    number_of_siblings = models.PositiveIntegerField(default=0)
+    family_income = models.DecimalField(max_digits=12, decimal_places=2, default=0.0)
+    properties = models.TextField(blank=True, null=True)
+    completion_percentage = models.PositiveIntegerField(default=0)
 
     def __str__(self):
-        return f"Horoscope for {self.seeker.seeker_code}"
+        return f"PersonalInfo Matrix ({self.email})"
 
 
-class MatchResult(models.Model):
-    STATUS_CHOICES = [
-        ('Pending', 'Pending'),
-        ('Accepted', 'Accepted'),
-        ('Rejected', 'Rejected'),
-    ]
+class PartnerPreference(models.Model):
+    personal_info = models.OneToOneField(
+        PersonalInfo,
+        on_delete=models.CASCADE,
+        related_name='preferences',
+        null=True,
+        blank=True
+    )
+    
+    # Age & Height Boundary Metrics
+    min_age = models.PositiveIntegerField(default=18)
+    max_age = models.PositiveIntegerField(default=60)
+    min_height = models.PositiveIntegerField(default=120, help_text="in cm")
+    max_height = models.PositiveIntegerField(default=220, help_text="in cm")
+    min_income = models.DecimalField(max_digits=12, decimal_places=2, default=0.0)
+    max_income = models.DecimalField(max_digits=12, decimal_places=2, default=99999999.0)
+    
+    # Array fields capturing multiselect frontend responses
+    preferred_religions = ArrayField(models.CharField(max_length=100), blank=True, default=list)
+    preferred_castes = ArrayField(models.CharField(max_length=100), blank=True, default=list)
+    preferred_provinces = ArrayField(models.CharField(max_length=100), blank=True, default=list)
+    preferred_districts = ArrayField(models.CharField(max_length=100), blank=True, default=list)
+    preferred_educations = ArrayField(models.CharField(max_length=100), blank=True, default=list)
+    preferred_occupations = ArrayField(models.CharField(max_length=100), blank=True, default=list)
+    preferred_family_backgrounds = ArrayField(models.CharField(max_length=100), blank=True, default=list)
 
-    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    seeker_a = models.ForeignKey(SeekerProfile, on_delete=models.CASCADE, related_name='matches_as_a')
-    seeker_b = models.ForeignKey(SeekerProfile, on_delete=models.CASCADE, related_name='matches_as_b')
-    score = models.DecimalField(max_digits=5, decimal_places=2, help_text="Compatibility score in %")
-    status = models.CharField(max_length=15, choices=STATUS_CHOICES, default='Pending')
-    created_at = models.DateTimeField(auto_now_add=True)
-    updated_at = models.DateTimeField(auto_now=True)
-
-    class Meta:
-        unique_together = ('seeker_a', 'seeker_b')
+    # Habit Constraints
+    smoking_acceptable = ArrayField(models.CharField(max_length=50), blank=True, default=list)
+    drinking_acceptable = ArrayField(models.CharField(max_length=50), blank=True, default=list)
+    accepts_children = models.CharField(max_length=50, default="Doesn't Matter")
+    horoscope_required = models.BooleanField(default=False)
 
     def __str__(self):
-        return f"Match: {self.seeker_a.seeker_code} & {self.seeker_b.seeker_code} - {self.score}%"
+        return f"Preferences Matrix Linked Profile ID: {self.personal_info_id}"

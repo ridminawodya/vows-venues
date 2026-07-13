@@ -11,6 +11,10 @@ load_dotenv(BASE_DIR / '.env', override=True)
 # SECURITY WARNING: keep the secret key used in production secret!
 SECRET_KEY = os.getenv('SECRET_KEY', 'django-insecure-4!1($ldza+tmr!e0nqk96=sigqci70cq)7mntiy*p4ybl(v0_*')
 
+# Media Files Engine Configuration (Handles User Image Upload Binary Buffers)
+MEDIA_URL = '/media/'
+MEDIA_ROOT = os.path.join(BASE_DIR, 'media')
+
 DEBUG = True
 
 ALLOWED_HOSTS = [
@@ -44,6 +48,7 @@ INSTALLED_APPS = [
     'analytics',
     'reports',
     'wedding',
+    'algorithm_engine',
     'matchmaking',
     'profiles',
     'proposals',
@@ -142,8 +147,9 @@ SIMPLE_JWT = {
     'AUTH_HEADER_TYPES': ('Bearer',),
 }
 
-# CORS Origin Controls
+# CORS Origin Controls (UPGRADED for fluid multi-part uploads)
 CORS_ALLOW_CREDENTIALS = True
+CORS_ALLOW_ALL_ORIGINS = True  # Allows fluid local development connections seamlessly
 CORS_ALLOWED_ORIGINS = [
     "http://localhost:3000",
     "http://127.0.0.1:3000",
