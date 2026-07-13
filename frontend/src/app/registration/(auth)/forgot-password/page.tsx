@@ -4,23 +4,34 @@ import Link from 'next/link'
 import AuthLayout from '@/components/layout/AuthLayout'
 import api from '@/lib/api'
 
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+
 export default function ForgotPasswordPage() {
-  const [email, setEmail]     = useState('')
-  const [sent, setSent]       = useState(false)
-  const [loading, setLoading] = useState(false)
+  const [email, setEmail]         = useState('')
+  const [emailError, setEmailError] = useState('')
+  const [sent, setSent]           = useState(false)
+  const [loading, setLoading]     = useState(false)
+
+  const validateEmail = (value: string): boolean => {
+    if (!value.trim()) { setEmailError('Email address is required'); return false }
+    if (!EMAIL_REGEX.test(value.trim())) { setEmailError('Please enter a valid email address'); return false }
+    setEmailError('')
+    return true
+  }
 
   const handleSubmit = async (e: React.FormEvent) => {
-  e.preventDefault()
-  setLoading(true)
-  try {
-    await api.post('/auth/forgot-password/', { email })
-    setSent(true)
-  } catch {
-    setSent(true) // Always show success (don't reveal if email exists)
-  } finally {
-    setLoading(false)
+    e.preventDefault()
+    if (!validateEmail(email)) return
+    setLoading(true)
+    try {
+      await api.post('/auth/forgot-password/', { email: email.trim() })
+      setSent(true)
+    } catch {
+      setSent(true) // Always show success (don't reveal if email exists)
+    } finally {
+      setLoading(false)
+    }
   }
-}
 
   return (
     <AuthLayout quote='"A fresh start is just one step away."'>
@@ -55,7 +66,7 @@ export default function ForgotPasswordPage() {
           </div>
         </div>
       ) : (
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form onSubmit={handleSubmit} className="space-y-4" noValidate>
           <div className="fade-up-1">
             <label className="block text-xs font-body font-medium text-[#D4AF37] mb-1.5 tracking-wide uppercase">
               Email address
@@ -65,15 +76,25 @@ export default function ForgotPasswordPage() {
               className="vv-input"
               placeholder="nimal@email.com"
               value={email}
-              onChange={e => setEmail(e.target.value)}
+              onChange={e => {
+                setEmail(e.target.value)
+                if (emailError) validateEmail(e.target.value)
+              }}
+              onBlur={e => validateEmail(e.target.value)}
               required
               autoFocus
+              aria-invalid={!!emailError}
             />
+            {emailError && (
+              <div className="mt-1.5 text-xs text-[#fca5a5] flex items-center gap-1.5">
+                ⚠️ {emailError}
+              </div>
+            )}
           </div>
           <div className="fade-up-2 pt-2">
             <button
               type="submit"
-              disabled={loading}
+              disabled={loading || !email || !!emailError}
               className="w-full h-12 bg-[#6B21A8] hover:bg-[#8B3FB5] text-[#D4AF37] font-body font-medium tracking-wide rounded-lg transition-all disabled:opacity-60"
             >
               {loading ? 'Sending…' : 'Send reset link'}

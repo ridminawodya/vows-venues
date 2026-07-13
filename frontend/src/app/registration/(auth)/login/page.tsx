@@ -17,10 +17,12 @@ const dashboardMap: Record<string, string> = {
   family: '/proposal_consent/family_member',
 }
 
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+
 export default function LoginPage() {
   const router = useRouter()
   const setAuth = useAuthStore((s) => s.setAuth)
-  
+
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [showPw, setShowPw] = useState(false)
@@ -29,19 +31,60 @@ export default function LoginPage() {
   const [gLoading, setGLoading] = useState(false)
   const [error, setError] = useState('')
 
+  const [fieldErrors, setFieldErrors] = useState<{ email?: string; password?: string }>({})
+  const [touched, setTouched] = useState<{ email?: boolean; password?: boolean }>({})
+
+  const validateEmail = (value: string) => {
+    if (!value.trim()) return 'Email is required'
+    return EMAIL_RE.test(value) ? '' : 'Enter a valid email address'
+  }
+
+  const validatePassword = (value: string) => {
+    return value.length === 0 ? 'Password is required' : ''
+  }
+
+  const handleEmailChange = (value: string) => {
+    setEmail(value)
+    if (touched.email) setFieldErrors(prev => ({ ...prev, email: validateEmail(value) }))
+  }
+
+  const handlePasswordChange = (value: string) => {
+    setPassword(value)
+    if (touched.password) setFieldErrors(prev => ({ ...prev, password: validatePassword(value) }))
+  }
+
+  const handleBlur = (field: 'email' | 'password') => {
+    setTouched(prev => ({ ...prev, [field]: true }))
+    setFieldErrors(prev => ({
+      ...prev,
+      [field]: field === 'email' ? validateEmail(email) : validatePassword(password),
+    }))
+  }
+
   // Email + password login
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    setLoading(true)
     setError('')
+
+    const emailErr = validateEmail(email)
+    const passwordErr = validatePassword(password)
+    setFieldErrors({ email: emailErr, password: passwordErr })
+    setTouched({ email: true, password: true })
+
+    if (emailErr || passwordErr) {
+      setError('Please fix the highlighted fields before continuing.')
+      return
+    }
+
+    setLoading(true)
     try {
       const res = await api.post('auth/login/', { email, password })
       console.log('LOGIN ROLE:', res.data.role)
-      
+
       // Save tokens and user session inside Zustand Auth Store
       setAuth(res.data.user, res.data.access, res.data.refresh)
       localStorage.setItem('user_role', res.data.role)
-      
+
       // Changed fallback to check for role, otherwise default to a general dashboard route
       const targetRoute = dashboardMap[res.data.role] || '/dashboard'
       console.log('TARGET ROUTE:', targetRoute)
@@ -62,18 +105,18 @@ export default function LoginPage() {
         const userInfo = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
           headers: { Authorization: `Bearer ${tokenResponse.access_token}` },
         }).then(r => r.json())
-        
+
         const res = await api.post('auth/google/', { userinfo: userInfo })
-        
+
         // Save tokens and user session inside Zustand Auth Store
         setAuth(res.data.user, res.data.access, res.data.refresh)
         localStorage.setItem('user_role', res.data.role)
-        
+
         if (!res.data.profile_complete) {
           router.push('/registration/complete-profile')
           return
         }
-        
+
         // Changed fallback to check for role, otherwise default to a general dashboard route
         const targetRoute = dashboardMap[res.data.role] || '/dashboard'
         router.push(targetRoute)
@@ -85,6 +128,8 @@ export default function LoginPage() {
     },
     onError: () => setError('Google sign-in was cancelled or failed.'),
   })
+
+  const errStyle: React.CSSProperties = { color: '#fca5a5', fontSize: '11px', marginTop: '4px' }
 
   return (
     <AuthLayout quote="Thousands of Sri Lankan families trust us to find their perfect match.">
@@ -100,18 +145,21 @@ export default function LoginPage() {
         </p>
       </div>
 
-      <form onSubmit={handleSubmit}>
+      <form onSubmit={handleSubmit} noValidate>
         <div className="anim-fade-up-1" style={{ marginBottom: '16px' }}>
           <label className="field-label">Email address</label>
-          <input 
-            type="email" 
-            className="vv-input" 
+          <input
+            type="email"
+            className="vv-input"
+            style={fieldErrors.email ? { borderColor: '#dc2626' } : undefined}
             placeholder="nimal@email.com"
-            value={email} 
-            onChange={e => setEmail(e.target.value)} 
+            value={email}
+            onChange={e => handleEmailChange(e.target.value)}
+            onBlur={() => handleBlur('email')}
             required
             autoFocus
           />
+          {fieldErrors.email && <p style={errStyle}>{fieldErrors.email}</p>}
         </div>
 
         <div className="anim-fade-up-2" style={{ marginBottom: '8px' }}>
@@ -122,29 +170,31 @@ export default function LoginPage() {
             </Link>
           </div>
           <div style={{ position: 'relative' }}>
-            <input 
-              type={showPw ? 'text' : 'password'} 
-              className="vv-input" 
+            <input
+              type={showPw ? 'text' : 'password'}
+              className="vv-input"
               placeholder="........"
-              style={{ paddingRight: '48px' }} 
+              style={{ paddingRight: '48px', ...(fieldErrors.password ? { borderColor: '#dc2626' } : {}) }}
               value={password}
-              onChange={e => setPassword(e.target.value)} 
+              onChange={e => handlePasswordChange(e.target.value)}
+              onBlur={() => handleBlur('password')}
               required
             />
-            <button 
-              type="button" 
+            <button
+              type="button"
               onClick={() => setShowPw(!showPw)}
               style={{ position: 'absolute', right: '14px', top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', cursor: 'pointer', color: 'rgba(197,160,89,0.4)', fontSize: '16px' }}
             >
               {showPw ? '👁️' : '🙈'}
             </button>
           </div>
+          {fieldErrors.password && <p style={errStyle}>{fieldErrors.password}</p>}
         </div>
 
         <div className="anim-fade-up-2" style={{ marginBottom: '24px', display: 'flex', alignItems: 'center', gap: '8px' }}>
-          <input 
-            type="checkbox" 
-            id="rem" 
+          <input
+            type="checkbox"
+            id="rem"
             checked={remember}
             onChange={e => setRemember(e.target.checked)}
             style={{ accentColor: '#C5A059', width: '14px', height: '14px', cursor: 'pointer' }}
