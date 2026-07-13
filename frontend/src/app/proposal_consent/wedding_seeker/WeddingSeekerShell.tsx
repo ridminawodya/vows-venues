@@ -9,7 +9,7 @@ const navItems = [
   { key: "home", href: "/proposal_consent/wedding_seeker/home", label: "Home", icon: Heart },
   { key: "proposal", href: "/proposal_consent/wedding_seeker/proposal", label: "My Proposal", icon: ClipboardList },
   { key: "payment", href: "/proposal_consent/wedding_seeker/payment", label: "Payments", icon: Wallet },
-  { key: "vendor", href: "/proposal_consent/wedding_seeker/vendor", label: "Vendors", icon: Store },
+  { key: "vendor", href: "/proposal_consent/wedding_seeker/vendor", label: "Packages", icon: Store },
   { key: "profile", href: "/proposal_consent/wedding_seeker/profile", label: "Profile", icon: UserCircle2 },
 ] as const;
 
@@ -31,6 +31,7 @@ export default function WeddingSeekerShell({ children }: { children: React.React
           <div>
             <div className="pt-10 pb-6 border-b p-7 border-white/10">
               <p className="text-[13px] uppercase font-black tracking-[0.2em] text-[#eaa488] leading-none">
+              <p className="text-[13px] uppercase font-black tracking-[0.2em] text-[#D4AF37] leading-none">
                 Matrimonial Portal
               </p>
               <p className="text-[10px] text-white/30 font-medium mt-1 tracking-widest uppercase">
@@ -76,6 +77,7 @@ export default function WeddingSeekerShell({ children }: { children: React.React
 
       <div className="relative z-10 flex flex-col flex-1 w-full h-full overflow-hidden">
         <header className="w-full h-[72px] px-6 flex items-center justify-between bg-[#240a0b] border-b border-[#eaa488]/15 relative z-40 flex-shrink-0 shadow-sm">
+        <header className="w-full h-[72px] px-6 flex items-center justify-between bg-[#1A0F2E] border-b border-[#D4AF37]/15 relative z-40 flex-shrink-0 shadow-sm">
           <div className="flex items-center gap-4">
             <button
               onClick={() => setIsSidebarOpen(!isSidebarOpen)}

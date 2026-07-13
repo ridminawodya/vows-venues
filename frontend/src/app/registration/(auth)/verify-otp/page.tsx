@@ -5,15 +5,20 @@ import AuthLayout from '@/components/layout/AuthLayout'
 import api from '@/lib/api'
 import { Suspense } from 'react'
 
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+
 // 1. Move all form behavior into an inner component so hooks evaluate inside Suspense
 function VerifyOTPContent() {
   const router = useRouter()
   const params = useSearchParams()
-  const email  = params.get('email') || 'your email'
+  const rawEmail = params.get('email') || ''
+  const emailIsValid = EMAIL_REGEX.test(rawEmail)
+  const email  = emailIsValid ? rawEmail : ''
   const [otp, setOtp]         = useState(['','','','','',''])
   const [seconds, setSeconds] = useState(300)
   const [loading, setLoading] = useState(false)
   const [error, setError]     = useState('')
+  const [resendLoading, setResendLoading] = useState(false)
   const [success, setSuccess] = useState(false)
   const refs = useRef<(HTMLInputElement|null)[]>([])
 
@@ -40,8 +45,13 @@ function VerifyOTPContent() {
 
   const handleSubmit=async(e:React.FormEvent)=>{
     e.preventDefault()
+    if (!emailIsValid) {
+      setError('We could not find a valid email for this verification. Please go back and try again.')
+      return
+    }
     const code=otp.join('')
-    if(code.length<6){setError('Please enter the complete 6-digit code');return}
+    if(code.length<6 || !/^\d{6}$/.test(code)){setError('Please enter the complete 6-digit code');return}
+    if(seconds<=0){setError('This code has expired. Please request a new one.');return}
     setLoading(true);setError('')
     try {
       const res = await api.post('/auth/verify-otp/', { email, otp: code })
@@ -52,6 +62,25 @@ function VerifyOTPContent() {
     } catch (err: any) {
       setError(err?.response?.data?.error || 'Invalid or expired code.')
     } finally{setLoading(false)}
+  }
+
+  const handleResend = async () => {
+    if (!emailIsValid) {
+      setError('We could not find a valid email for this verification. Please go back and try again.')
+      return
+    }
+    setResendLoading(true)
+    try {
+      await api.post('/auth/resend-otp/', { email })
+      setSeconds(300)
+      setOtp(['','','','','',''])
+      refs.current[0]?.focus()
+      setError('')
+    } catch {
+      setError('Failed to resend code. Please try again.')
+    } finally {
+      setResendLoading(false)
+    }
   }
 
   return (
@@ -71,8 +100,16 @@ function VerifyOTPContent() {
         <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full text-sm"
           style={{background:'rgba(197,160,89,0.08)',border:'1px solid rgba(197,160,89,0.2)',color:'rgba(197,160,89,0.8)'}}>
           <span>✉</span>
-          <span style={{fontFamily:"'Jost',sans-serif",fontWeight:300}}>{email}</span>
+          <span style={{fontFamily:"'Jost',sans-serif",fontWeight:300}}>{emailIsValid ? email : 'your email'}</span>
         </div>
+
+        {!emailIsValid && (
+          <div className="mt-4 mx-auto max-w-sm px-4 py-3 rounded-xl text-sm text-center"
+            style={{background:'rgba(220,38,38,0.1)',border:'1px solid rgba(220,38,38,0.3)',color:'#fca5a5'}}>
+            We couldn't find a valid email for this verification link.{' '}
+            <a href="/registration/register" className="underline">Go back and register again</a>.
+          </div>
+        )}
       </div>
 
       <form onSubmit={handleSubmit} onPaste={handlePaste}>
@@ -84,6 +121,7 @@ function VerifyOTPContent() {
               maxLength={1} value={digit}
               onChange={e=>handleChange(e.target.value,i)}
               onKeyDown={e=>handleKey(e,i)}
+              disabled={!emailIsValid}
               inputMode="numeric" autoFocus={i===0} />
           ))}
         </div>
@@ -117,23 +155,13 @@ function VerifyOTPContent() {
         )}
 
         <div className="space-y-3 anim-fade-up-3">
-          <button type="submit" disabled={loading||otp.join('').length<6} className="btn-gold">
+          <button type="submit" disabled={loading || !emailIsValid || otp.join('').length<6 || seconds<=0} className="btn-gold">
             {loading?'Verifying…':'Verify & Continue →'}
           </button>
-          <button type="button" disabled={seconds>0}
-            onClick={async()=>{
-              try {
-                await api.post('/auth/resend-otp/', { email })
-                setSeconds(300)
-                setOtp(['','','','','',''])
-                refs.current[0]?.focus()
-                setError('')
-              } catch {
-                setError('Failed to resend code. Please try again.')
-              }
-            }}
+          <button type="button" disabled={seconds>0 || resendLoading || !emailIsValid}
+            onClick={handleResend}
             className="btn-ghost">
-            Resend code
+            {resendLoading ? 'Resending…' : 'Resend code'}
           </button>
         </div>
 
