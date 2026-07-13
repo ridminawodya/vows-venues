@@ -1,22 +1,194 @@
-from rest_framework import status
-from rest_framework.decorators import api_view
+from django.utils import timezone
+from django.contrib.auth import get_user_model
+from rest_framework import viewsets, permissions, status
+from rest_framework.decorators import action
 from rest_framework.response import Response
+from rest_framework.views import APIView
 
-from .models import WeddingServiceRequest
-from .serializers import WeddingServiceRequestSerializer
+from .models import (
+    ServiceCategory,
+    Couple,
+    WeddingServiceRequest,
+    ServiceUnlock,
+    ChatRequest,
+    FamilyMember,
+    BlockedProfile,
+)
+from .serializers import (
+    ServiceCategorySerializer,
+    CoupleSerializer,
+    WeddingServiceRequestSerializer,
+    ServiceUnlockSerializer,
+    ChatRequestSerializer,
+    FamilyMemberSerializer,
+    BlockedProfileSerializer,
+)
+
+User = get_user_model()
 
 
-@api_view(["POST"])
-def submit_wedding_request(request):
-    serializer = WeddingServiceRequestSerializer(data=request.data)
+def get_active_couple(user):
+    return (
+        Couple.objects.filter(user_one=user, is_active=True).first()
+        or Couple.objects.filter(user_two=user, is_active=True).first()
+    )
 
-    if serializer.is_valid():
-        serializer.save()
-        return Response(
-            {
-                "message": "Wedding service request submitted successfully."
-            },
-            status=status.HTTP_201_CREATED,
-        )
 
-    return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+# ──────────────────────────────────────────────────────────────────────────
+# GET /api/wedding-services/categories/
+# Read-only catalog. Never hardcode this list on the frontend — always fetch.
+# ──────────────────────────────────────────────────────────────────────────
+class ServiceCategoryViewSet(viewsets.ReadOnlyModelViewSet):
+    queryset = ServiceCategory.objects.filter(is_active=True)
+    serializer_class = ServiceCategorySerializer
+    permission_classes = [permissions.IsAuthenticated]
+
+
+# ──────────────────────────────────────────────────────────────────────────
+# /api/wedding-services/requests/  (list = "my submissions", create = submit form)
+# ──────────────────────────────────────────────────────────────────────────
+class WeddingServiceRequestViewSet(viewsets.ModelViewSet):
+    serializer_class = WeddingServiceRequestSerializer
+    permission_classes = [permissions.IsAuthenticated]
+    http_method_names = ["get", "post", "head"]
+
+    def get_queryset(self):
+        return WeddingServiceRequest.objects.filter(submitted_by=self.request.user)
+
+    def perform_create(self, serializer):
+        couple = get_active_couple(self.request.user)
+        wedding_request = serializer.save(submitted_by=self.request.user, couple=couple)
+
+        # If the couple already exists, make sure a ServiceUnlock row exists
+        # and record that the submitter has consented (submitting the form
+        # counts as that partner's consent; the other partner still needs
+        # to consent separately before services unlock).
+        if couple:
+            unlock, _ = ServiceUnlock.objects.get_or_create(couple=couple)
+            unlock.wedding_request = wedding_request
+            if couple.user_one_id == self.request.user.id:
+                unlock.user_one_consent = True
+            else:
+                unlock.user_two_consent = True
+            if unlock.is_unlocked and not unlock.unlocked_at:
+                unlock.unlocked_at = timezone.now()
+            unlock.save()
+
+
+# ──────────────────────────────────────────────────────────────────────────
+# GET /api/wedding-services/unlock-status/
+# POST /api/wedding-services/unlock-status/consent/
+# ──────────────────────────────────────────────────────────────────────────
+class ServiceUnlockStatusView(APIView):
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get(self, request):
+        couple = get_active_couple(request.user)
+        if not couple:
+            return Response({
+                "has_couple": False,
+                "is_unlocked": False,
+                "has_submitted_request": WeddingServiceRequest.objects.filter(submitted_by=request.user).exists(),
+                "message": "You don't have a matched partner yet. Wedding Services unlock once you're matched "
+                           "and both of you agree.",
+            })
+
+        unlock, _ = ServiceUnlock.objects.get_or_create(couple=couple)
+        serializer = ServiceUnlockSerializer(unlock, context={"request": request})
+        data = serializer.data
+        data["has_couple"] = True
+        data["partner_name"] = CoupleSerializer(couple, context={"request": request}).data["partner_name"]
+        data["has_submitted_request"] = WeddingServiceRequest.objects.filter(submitted_by=request.user).exists()
+        return Response(data)
+
+
+class ServiceUnlockConsentView(APIView):
+    """Partner explicitly agrees to unlock Wedding Services (used when the
+    other partner already submitted the requirement form)."""
+    permission_classes = [permissions.IsAuthenticated]
+
+    def post(self, request):
+        couple = get_active_couple(request.user)
+        if not couple:
+            return Response({"detail": "No matched partner found."}, status=status.HTTP_400_BAD_REQUEST)
+
+        unlock, _ = ServiceUnlock.objects.get_or_create(couple=couple)
+        if couple.user_one_id == request.user.id:
+            unlock.user_one_consent = True
+        else:
+            unlock.user_two_consent = True
+        if unlock.is_unlocked and not unlock.unlocked_at:
+            unlock.unlocked_at = timezone.now()
+        unlock.save()
+
+        serializer = ServiceUnlockSerializer(unlock, context={"request": request})
+        return Response(serializer.data)
+
+
+# ──────────────────────────────────────────────────────────────────────────
+# Chat requests
+# ──────────────────────────────────────────────────────────────────────────
+class ChatRequestViewSet(viewsets.ModelViewSet):
+    serializer_class = ChatRequestSerializer
+    permission_classes = [permissions.IsAuthenticated]
+    http_method_names = ["get", "post", "head"]
+
+    def get_queryset(self):
+        user = self.request.user
+        from django.db.models import Q
+        return ChatRequest.objects.filter(Q(from_user=user) | Q(to_user=user))
+
+    def perform_create(self, serializer):
+        couple = get_active_couple(self.request.user)
+        if not couple:
+            raise permissions.exceptions.PermissionDenied("You need a matched partner to start a chat request.")
+        to_user = couple.other_user(self.request.user)
+        serializer.save(from_user=self.request.user, to_user=to_user)
+
+    @action(detail=True, methods=["post"])
+    def accept(self, request, pk=None):
+        chat_request = self.get_object()
+        if chat_request.to_user_id != request.user.id:
+            return Response({"detail": "Not allowed."}, status=status.HTTP_403_FORBIDDEN)
+        chat_request.status = "accepted"
+        chat_request.responded_at = timezone.now()
+        chat_request.save()
+        return Response(ChatRequestSerializer(chat_request).data)
+
+    @action(detail=True, methods=["post"])
+    def decline(self, request, pk=None):
+        chat_request = self.get_object()
+        if chat_request.to_user_id != request.user.id:
+            return Response({"detail": "Not allowed."}, status=status.HTTP_403_FORBIDDEN)
+        chat_request.status = "declined"
+        chat_request.responded_at = timezone.now()
+        chat_request.save()
+        return Response(ChatRequestSerializer(chat_request).data)
+
+
+# ──────────────────────────────────────────────────────────────────────────
+# Family members
+# ──────────────────────────────────────────────────────────────────────────
+class FamilyMemberViewSet(viewsets.ModelViewSet):
+    serializer_class = FamilyMemberSerializer
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get_queryset(self):
+        return FamilyMember.objects.filter(owner=self.request.user)
+
+    def perform_create(self, serializer):
+        serializer.save(owner=self.request.user)
+
+
+# ──────────────────────────────────────────────────────────────────────────
+# Blocked profiles
+# ──────────────────────────────────────────────────────────────────────────
+class BlockedProfileViewSet(viewsets.ModelViewSet):
+    serializer_class = BlockedProfileSerializer
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get_queryset(self):
+        return BlockedProfile.objects.filter(owner=self.request.user)
+
+    def perform_create(self, serializer):
+        serializer.save(owner=self.request.user)

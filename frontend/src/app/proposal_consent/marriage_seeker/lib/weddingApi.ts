@@ -1,0 +1,223 @@
+"use client";
+
+/**
+ * API wrapper for the `wedding_services` Django app.
+ * Uses the existing shared `apiInstance` (axios) from "@/lib/api" — the
+ * same instance already used by useMatchInterface.tsx (apiInstance.get("/profiles/"))
+ * so auth headers / base URL are configured in exactly one place.
+ *
+ * Expected apiInstance baseURL example: http://127.0.0.1:8000/api
+ * All calls below are relative to that base, e.g. "/wedding-services/categories/".
+ */
+
+import apiInstance from "@/lib/api";
+
+export interface ServiceCategory {
+  id: number;
+  key: string;
+  label: string;
+  icon: string;
+  description: string;
+  order: number;
+}
+
+export interface WeddingServiceRequestPayload {
+  fullName: string;
+  email: string;
+  phone: string;
+  weddingDate: string;
+  location: string;
+  guestCount: number;
+  budget: number;
+  weddingStyle: string;
+  mealType: string;
+  notes: string;
+  services: string[]; // ServiceCategory.key values
+}
+
+export interface UnlockStatus {
+  has_couple: boolean;
+  is_unlocked: boolean;
+  has_submitted_request: boolean;
+  my_consent?: boolean;
+  partner_consent?: boolean;
+  partner_name?: string;
+  message?: string;
+}
+
+export interface ChatRequestItem {
+  id: number;
+  from_user: number;
+  to_user: number;
+  message: string;
+  status: "pending" | "accepted" | "declined";
+  created_at: string;
+}
+
+export interface FamilyMemberItem {
+  id: number;
+  name: string;
+  email: string;
+  relation: string;
+  created_at: string;
+}
+
+export interface BlockedProfileItem {
+  id: number;
+  blocked_user: number;
+  blocked_user_name: string;
+  reason: string;
+  created_at: string;
+}
+
+/* ─────────────────────────── Service categories ─────────────────────────── */
+
+export async function getServiceCategories(): Promise<ServiceCategory[]> {
+  const res = await apiInstance.get("/wedding-services/categories/");
+  return res.data?.results ?? res.data;
+}
+
+/* ─────────────────────────── Wedding requirement form ─────────────────────────── */
+
+export async function submitWeddingServiceRequest(payload: WeddingServiceRequestPayload) {
+  const res = await apiInstance.post("/wedding-services/requests/", {
+    full_name: payload.fullName,
+    email: payload.email,
+    phone: payload.phone,
+    wedding_date: payload.weddingDate,
+    location: payload.location,
+    guest_count: payload.guestCount,
+    budget: payload.budget,
+    wedding_style: payload.weddingStyle,
+    meal_type: payload.mealType,
+    notes: payload.notes,
+    services: payload.services,
+  });
+  return res.data;
+}
+
+/* ─────────────────────────── Unlock status / consent ─────────────────────────── */
+
+export async function getUnlockStatus(): Promise<UnlockStatus> {
+  const res = await apiInstance.get("/wedding-services/unlock-status/");
+  return res.data;
+}
+
+export async function giveServiceConsent(): Promise<UnlockStatus> {
+  const res = await apiInstance.post("/wedding-services/unlock-status/consent/");
+  return res.data;
+}
+
+/* ─────────────────────────── Chat requests ─────────────────────────── */
+
+export async function listChatRequests(): Promise<ChatRequestItem[]> {
+  const res = await apiInstance.get("/wedding-services/chat-requests/");
+  return res.data?.results ?? res.data;
+}
+
+export async function sendChatRequest(message: string): Promise<ChatRequestItem> {
+  const res = await apiInstance.post("/wedding-services/chat-requests/", { message });
+  return res.data;
+}
+
+export async function acceptChatRequest(id: number): Promise<ChatRequestItem> {
+  const res = await apiInstance.post(`/wedding-services/chat-requests/${id}/accept/`);
+  return res.data;
+}
+
+export async function declineChatRequest(id: number): Promise<ChatRequestItem> {
+  const res = await apiInstance.post(`/wedding-services/chat-requests/${id}/decline/`);
+  return res.data;
+}
+
+/* ─────────────────────────── Family members ─────────────────────────── */
+
+export async function listFamilyMembers(): Promise<FamilyMemberItem[]> {
+  const res = await apiInstance.get("/wedding-services/family-members/");
+  return res.data?.results ?? res.data;
+}
+
+export async function addFamilyMember(data: { name: string; email: string; relation: string }) {
+  const res = await apiInstance.post("/wedding-services/family-members/", data);
+  return res.data;
+}
+
+export async function removeFamilyMember(id: number) {
+  await apiInstance.delete(`/wedding-services/family-members/${id}/`);
+}
+
+/* ─────────────────────────── Blocked profiles ─────────────────────────── */
+
+export async function listBlockedProfiles(): Promise<BlockedProfileItem[]> {
+  const res = await apiInstance.get("/wedding-services/blocked-profiles/");
+  return res.data?.results ?? res.data;
+}
+
+export async function blockProfile(blocked_user: number, reason = "") {
+  const res = await apiInstance.post("/wedding-services/blocked-profiles/", { blocked_user, reason });
+  return res.data;
+}
+
+export async function unblockProfile(id: number) {
+  await apiInstance.delete(`/wedding-services/blocked-profiles/${id}/`);
+}
+
+/* ─────────────────────────── Package suggestion (wedding-only seekers) ─────────────────────────── */
+
+export interface SuggestedPackage {
+  key: "essential" | "signature" | "grand";
+  name: string;
+  tagline: string;
+  priceRange: string;
+  highlights: string[];
+}
+
+/**
+ * Client-side heuristic that recommends a package the moment a "wedding
+ * planning only" seeker submits their requirement form — no partner
+ * consent needed, since there's no matchmaking couple in this flow.
+ */
+export function suggestWeddingPackage(input: {
+  budget: number;
+  guestCount: number;
+  servicesCount: number;
+}): SuggestedPackage {
+  const { budget, guestCount, servicesCount } = input;
+
+  let score = 0;
+  if (budget >= 2_000_000) score += 3;
+  else if (budget >= 750_000) score += 2;
+  else score += 1;
+
+  if (guestCount >= 300) score += 2;
+  else if (guestCount >= 100) score += 1;
+
+  if (servicesCount >= 6) score += 2;
+  else if (servicesCount >= 3) score += 1;
+
+  if (score >= 6) {
+    return {
+      key: "grand",
+      name: "Grand Celebration Package",
+      tagline: "A full-scale, all-inclusive wedding experience with premium vendors at every step.",
+      priceRange: "LKR 2,000,000+",
+      highlights: ["Premium venue & decor", "Full-service catering", "Dedicated wedding planner", "Photography + videography team"],
+    };
+  }
+  if (score >= 3) {
+    return {
+      key: "signature",
+      name: "Signature Wedding Package",
+      tagline: "A well-rounded package balancing quality vendors with sensible budgeting.",
+      priceRange: "LKR 750,000 – 2,000,000",
+      highlights: ["Curated venue shortlist", "Catering with menu tasting", "Photography coverage", "Coordination on the day"],
+    };
+  }
+  return {
+    key: "essential",
+    name: "Essential Celebration Package",
+    tagline: "Everything you need for a beautiful, intimate celebration without the extras.",
+    priceRange: "Up to LKR 750,000",
+    highlights: ["Budget-friendly venues", "Essential catering", "Basic photography", "Simple decor setup"],
+  };
+}

@@ -1,10 +1,12 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
-import { Eye, Heart, Mail, Phone, X, Sparkles, Camera } from "lucide-react";
+import React, { useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import { Eye, Heart, Mail, Phone, X, Sparkles } from "lucide-react";
 
 import MatchProfileCard from "../MatchProfileCard";
 import { useAppState } from "../AppStateContext";
+import PaymentGatewayModal from "../PaymentGatewayModal";
 import apiInstance from "@/lib/api";
 
 export type ProposalStatus =
@@ -14,8 +16,9 @@ export type ProposalStatus =
   | "owner_rejected"
   | "photo_payment_pending"
   | "photo_unlocked"
-  | "contact_payment_pending"
+  | "awaiting_mutual_like"
   | "contact_unlocked"
+  | "chat_unlocked"
   | "not_interested";
 
 export interface MatrimonialProfile {
@@ -70,6 +73,7 @@ const fallbackProfile: MatrimonialProfile = {
 
 export function useMatchInterface() {
   const { setDialog, triggerNotification } = useAppState();
+  const router = useRouter();
 
   const [profile, setProfile] = useState<MatrimonialProfile | null>(null);
   const targetProfile: MatrimonialProfile = profile || fallbackProfile;
@@ -79,8 +83,20 @@ export function useMatchInterface() {
   const [isProfileHidden, setIsProfileHidden] = useState(false);
   const [photoUnlocked, setPhotoUnlocked] = useState(false);
   const [contactUnlocked, setContactUnlocked] = useState(false);
+  const [chatUnlocked, setChatUnlocked] = useState(false);
   const [showPhotoPayment, setShowPhotoPayment] = useState(false);
-  const [showContactPayment, setShowContactPayment] = useState(false);
+
+  // Timers used to simulate the counterpart's side of the flow (owner
+  // accepting the request, then later liking back) until this is wired to
+  // real backend events (e.g. push notifications or polling an endpoint
+  // like GET /matches/:id/status/). Tracked so they can be cleared on
+  // withdraw/unmount instead of firing against stale state.
+  const pendingTimers = useRef<ReturnType<typeof setTimeout>[]>([]);
+  const clearPendingTimers = () => {
+    pendingTimers.current.forEach(clearTimeout);
+    pendingTimers.current = [];
+  };
+  useEffect(() => clearPendingTimers, []);
 
   useEffect(() => {
     async function fetchProfile() {
@@ -150,6 +166,18 @@ export function useMatchInterface() {
             setDialog((prev) => ({ ...prev, isOpen: false }));
             setProposalStatus("request_sent");
             triggerNotification("Request Sent", "Waiting for profile owner's response.", "proposal");
+
+            // TODO: replace with a real notification/poll once the backend
+            // exposes the counterpart's response (e.g. GET /matches/:id/status/).
+            const t = setTimeout(() => {
+              setProposalStatus("owner_accepted");
+              triggerNotification(
+                "Request Accepted",
+                `${targetProfile.fullName || "They"} accepted your interest — unlock their photo to continue.`,
+                "consent"
+              );
+            }, 2200);
+            pendingTimers.current.push(t);
           },
         });
         break;
@@ -162,9 +190,11 @@ export function useMatchInterface() {
           confirmLabel: "Withdraw",
           onConfirm: () => {
             setDialog((prev) => ({ ...prev, isOpen: false }));
+            clearPendingTimers();
             setProposalStatus("pending");
             setPhotoUnlocked(false);
             setContactUnlocked(false);
+            setChatUnlocked(false);
             triggerNotification("Interest Withdrawn", "Your request has been recalled.");
           },
         });
@@ -180,9 +210,9 @@ export function useMatchInterface() {
       return (
         <div className="flex flex-col items-center justify-center min-h-[420px] text-center animate-in fade-in duration-300">
           <div className="relative w-24 h-24 mb-6">
-            <div className="absolute inset-0 rounded-full border-2 border-dashed border-[#d4af37]/30 animate-[spin_12s_linear_infinite]" />
-            <div className="absolute inset-2 rounded-full bg-[#6B21A8]/5 flex items-center justify-center">
-              <Heart className="w-8 h-8 text-[#6B21A8]/30" />
+            <div className="absolute inset-0 rounded-full border-2 border-dashed border-[#eaa488]/30 animate-[spin_12s_linear_infinite]" />
+            <div className="absolute inset-2 rounded-full bg-[#a93c49]/5 flex items-center justify-center">
+              <Heart className="w-8 h-8 text-[#a93c49]/30" />
             </div>
           </div>
           <h2 className="text-2xl font-black text-zinc-800 mb-2">No More Matches, For Now</h2>
@@ -195,8 +225,9 @@ export function useMatchInterface() {
               setProposalStatus("pending");
               setPhotoUnlocked(false);
               setContactUnlocked(false);
+              setChatUnlocked(false);
             }}
-            className="px-8 py-3 bg-gradient-to-r from-[#6B21A8] to-[#7d1f3f] text-white font-bold text-sm rounded-2xl shadow-lg hover:shadow-[#6B21A8]/30 hover:shadow-xl transition-all"
+            className="px-8 py-3 bg-gradient-to-r from-[#a93c49] to-[#a93c49] text-white font-bold text-sm rounded-2xl shadow-lg hover:shadow-[#a93c49]/30 hover:shadow-xl transition-all"
           >
             <span className="flex items-center gap-2">
               <Sparkles className="w-4 h-4" /> Find New Matches
@@ -212,11 +243,12 @@ export function useMatchInterface() {
         proposalStatus={proposalStatus}
         photoUnlocked={photoUnlocked}
         contactUnlocked={contactUnlocked}
+        chatUnlocked={chatUnlocked}
         onNotInterested={() => queueValidatedAction("NOT_INTERESTED")}
         onInterested={() => queueValidatedAction("IM_INTERESTED")}
         onWithdraw={() => queueValidatedAction("WITHDRAW_PROPOSAL")}
         onUnlockPhoto={() => setShowPhotoPayment(true)}
-        onUnlockContact={() => setShowContactPayment(true)}
+        onStartChat={() => router.push("/marriage_seeker/chat")}
         onViewDetails={() => setIsFullProfileModalOpen(true)}
       />
     );
@@ -224,82 +256,45 @@ export function useMatchInterface() {
 
   const matchModals = (
     <>
-      {showPhotoPayment && (
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-[110] animate-in fade-in duration-200">
-          <div className="bg-white p-8 rounded-2xl w-[440px] shadow-2xl border border-zinc-100">
-            <div className="flex items-center gap-3 mb-5">
-              <div className="w-11 h-11 rounded-xl bg-amber-50 flex items-center justify-center">
-                <Camera className="w-5 h-5 text-amber-600" />
-              </div>
-              <div>
-                <h3 className="font-black text-lg text-zinc-900">Unlock Profile Photo</h3>
-                <p className="text-xs text-zinc-400">One-time payment</p>
-              </div>
-            </div>
-            <p className="text-sm text-zinc-500 mb-4">This member approved your request. Pay to reveal their photo.</p>
-            <div className="p-4 bg-amber-50 rounded-xl border border-amber-100 mb-6">
-              <p className="text-2xl font-black text-amber-900">Rs. 500</p>
-            </div>
-            <div className="flex gap-2">
-              <button onClick={() => setShowPhotoPayment(false)} className="flex-1 px-4 py-2.5 text-sm font-bold text-zinc-400 border border-zinc-200 rounded-xl hover:bg-zinc-50 transition-colors">Cancel</button>
-              <button
-                onClick={() => {
-                  setPhotoUnlocked(true);
-                  setProposalStatus("photo_unlocked");
-                  setShowPhotoPayment(false);
-                  triggerNotification("Photo Unlocked", "Profile photo is now visible.");
-                }}
-                className="flex-1 px-4 py-2.5 bg-green-600 text-white text-sm font-bold rounded-xl shadow hover:bg-green-700 transition-colors"
-              >
-                Pay Now
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <PaymentGatewayModal
+        open={showPhotoPayment}
+        title="Unlock Profile Photo"
+        subtitle="One-time payment"
+        amountLabel="Rs. 500"
+        onCancel={() => setShowPhotoPayment(false)}
+        onSuccess={() => {
+          setPhotoUnlocked(true);
+          setProposalStatus("awaiting_mutual_like");
+          setShowPhotoPayment(false);
+          triggerNotification("Photo Unlocked", "Profile photo is now visible.");
 
-      {showContactPayment && (
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-[110] animate-in fade-in duration-200">
-          <div className="bg-white p-8 rounded-2xl w-[440px] shadow-2xl border border-zinc-100">
-            <div className="flex items-center gap-3 mb-5">
-              <div className="w-11 h-11 rounded-xl bg-emerald-50 flex items-center justify-center">
-                <Phone className="w-5 h-5 text-emerald-600" />
-              </div>
-              <div>
-                <h3 className="font-black text-lg text-zinc-900">Unlock Contact Details</h3>
-                <p className="text-xs text-zinc-400">Phone number & email address</p>
-              </div>
-            </div>
-            <p className="text-sm text-zinc-500 mb-4">Gain direct access to this member's contact information.</p>
-            <div className="p-4 bg-emerald-50 rounded-xl border border-emerald-100 mb-6">
-              <p className="text-2xl font-black text-emerald-900">Rs. 1,000</p>
-            </div>
-            <div className="flex gap-2">
-              <button onClick={() => setShowContactPayment(false)} className="flex-1 px-4 py-2.5 text-sm font-bold text-zinc-400 border border-zinc-200 rounded-xl hover:bg-zinc-50 transition-colors">Cancel</button>
-              <button
-                onClick={() => {
-                  setContactUnlocked(true);
-                  setProposalStatus("contact_unlocked");
-                  setShowContactPayment(false);
-                  triggerNotification("Contact Unlocked", "Phone and email are now visible.");
-                }}
-                className="flex-1 px-4 py-2.5 bg-green-600 text-white text-sm font-bold rounded-xl shadow hover:bg-green-700 transition-colors"
-              >
-                Pay Now
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+          // Contact details and chat are no longer paid unlocks — they open
+          // automatically the moment the match is mutual (the other person
+          // also likes back). Simulated here until the real mutual-like
+          // event is wired in (e.g. GET /matches/:id/status/ or a push
+          // notification when the counterpart accepts).
+          const t = setTimeout(() => {
+            setContactUnlocked(true);
+            setChatUnlocked(true);
+            setProposalStatus("contact_unlocked");
+            triggerNotification(
+              "It's a Match!",
+              `${targetProfile.fullName || "They"} liked you back — contact details and chat are now unlocked.`,
+              "consent"
+            );
+          }, 3200);
+          pendingTimers.current.push(t);
+        }}
+      />
 
       {isFullProfileModalOpen && (
         <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 z-50 animate-in fade-in duration-200">
           <div className="bg-white rounded-3xl max-w-2xl w-full max-h-[85vh] overflow-y-auto shadow-2xl border border-zinc-200 flex flex-col">
-            <div className="p-6 border-b border-zinc-100 flex justify-between items-center bg-gradient-to-r from-[#6B21A8] to-[#3B0764] rounded-t-3xl sticky top-0 z-10">
+            <div className="p-6 border-b border-zinc-100 flex justify-between items-center bg-gradient-to-r from-[#a93c49] to-[#3b1012] rounded-t-3xl sticky top-0 z-10">
               <div>
                 <h3 className="text-base font-black text-white uppercase tracking-wide">Extended Profile</h3>
                 <p className="text-[11px] text-white/40 font-medium mt-0.5">
-                  Privacy status: <span className="text-[#d4af37] font-bold">{photoUnlocked ? "UNLOCKED" : "PROTECTED"}</span>
+                  Privacy status: <span className="text-[#eaa488] font-bold">{photoUnlocked ? "UNLOCKED" : "PROTECTED"}</span>
                 </p>
               </div>
               <button onClick={() => setIsFullProfileModalOpen(false)} className="p-2 hover:bg-white/10 rounded-full text-white/60 transition-colors">
@@ -309,7 +304,7 @@ export function useMatchInterface() {
 
             <div className="p-6 space-y-5">
               <div className="p-4 rounded-2xl bg-amber-50 border border-amber-100">
-                <h5 className="text-xs font-black text-[#6B21A8] uppercase tracking-wider flex items-center gap-2 mb-3">
+                <h5 className="text-xs font-black text-[#a93c49] uppercase tracking-wider flex items-center gap-2 mb-3">
                   <Eye className="w-4 h-4" /> Contact Information
                 </h5>
                 {contactUnlocked ? (
@@ -325,7 +320,8 @@ export function useMatchInterface() {
                   </div>
                 ) : (
                   <p className="text-xs text-amber-700 font-medium">
-                    Contact details are protected until mutual consent and payment milestones are completed.
+                    Contact details are protected until you're a mutual match — the other member liking you back
+                    unlocks this automatically.
                   </p>
                 )}
               </div>
@@ -348,7 +344,7 @@ export function useMatchInterface() {
             <div className="p-4 border-t flex justify-end">
               <button
                 onClick={() => setIsFullProfileModalOpen(false)}
-                className="px-5 py-2.5 bg-[#6B21A8] text-white text-sm font-bold rounded-xl shadow hover:bg-[#7C3FB5] transition-colors"
+                className="px-5 py-2.5 bg-[#a93c49] text-white text-sm font-bold rounded-xl shadow hover:bg-[#c65a68] transition-colors"
               >
                 Close
               </button>

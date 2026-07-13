@@ -36,10 +36,10 @@ export default function HomePage() {
       {/* Header */}
       <div className="flex items-start justify-between mb-6">
         <div>
-          <h1 className="font-display text-3xl text-[#2B1B3D] mb-1">
+          <h1 className="font-display text-3xl text-[#4a1418] mb-1">
             Welcome back, {groomFirst} &amp; {brideFirst}
           </h1>
-          <p className="text-[#7C6B8A] text-[14px]">Your wedding journey — all in one place</p>
+          <p className="text-[#dfdfdf] text-[14px]">Your wedding journey — all in one place</p>
         </div>
         {proposal && (
           <Badge color={statusColor[proposal.status] ?? "neutral"}>
@@ -53,22 +53,22 @@ export default function HomePage() {
       {/* Stat cards */}
       <div className="grid grid-cols-3 gap-4 mb-5">
         <Card>
-          <p className="text-[11px] text-[#9B8AA8] uppercase tracking-wider mb-2">Wedding date</p>
-          <p className="font-display text-2xl text-[#2B1B3D] mb-0.5">
+          <p className="text-[11px] text-[#dfdfdf] uppercase tracking-wider mb-2">Wedding date</p>
+          <p className="font-display text-2xl text-[#4a1418] mb-0.5">
             {profile.wedding_date ? formatDate(profile.wedding_date, { day: "numeric", month: "short", year: "numeric" }) : "Not set"}
           </p>
-          <p className="text-[13px] text-[#9B8AA8]">{weddingDays} days away</p>
+          <p className="text-[13px] text-[#dfdfdf]">{weddingDays} days away</p>
         </Card>
 
         <Card>
-          <p className="text-[11px] text-[#9B8AA8] uppercase tracking-wider mb-2">Booking status</p>
-          <p className="font-display text-2xl text-[#2B1B3D] mb-1">
+          <p className="text-[11px] text-[#dfdfdf] uppercase tracking-wider mb-2">Booking status</p>
+          <p className="font-display text-2xl text-[#4a1418] mb-1">
             {proposal ? proposal.status.replace("_", " ") : "No proposal"}
           </p>
           {proposal?.pencil_expires_at && (
             <>
               <TimerBar pct={pct} color={expDays <= 1 ? "danger" : "warning"} />
-              <p className="text-[12px] text-[#92400E] mt-1.5">
+              <p className="text-[12px] text-[#c97d5f] mt-1.5">
                 Confirm by {formatDate(proposal.pencil_expires_at, { day: "numeric", month: "short" })}
               </p>
             </>
@@ -76,21 +76,21 @@ export default function HomePage() {
         </Card>
 
         <Card>
-          <p className="text-[11px] text-[#9B8AA8] uppercase tracking-wider mb-2">Advance due</p>
-          <p className="font-display text-2xl text-[#2B1B3D] mb-0.5">
+          <p className="text-[11px] text-[#dfdfdf] uppercase tracking-wider mb-2">Advance due</p>
+          <p className="font-display text-2xl text-[#4a1418] mb-0.5">
             {proposal ? formatLKR(proposal.advance_amount) : "—"}
           </p>
-          <p className="text-[13px] text-[#9B8AA8]">30% of total package</p>
+          <p className="text-[13px] text-[#dfdfdf]">30% of total package</p>
         </Card>
       </div>
 
       {/* Package summary */}
       {proposal && proposal.items.length > 0 && (
         <Card className="mb-4">
-          <p className="text-[13px] font-medium text-[#2B1B3D] mb-3">Your wedding package at a glance</p>
+          <p className="text-[13px] font-medium text-[#4a1418] mb-3">Your wedding package at a glance</p>
           <div className="flex flex-wrap gap-2 mb-4">
             {proposal.items.map(item => (
-              <span key={item.id} className="inline-flex items-center gap-1.5 px-3 py-1 bg-[#F8F6F1] border border-[#E4D9EE] rounded-full text-[12px] text-[#4A2E63]">
+              <span key={item.id} className="inline-flex items-center gap-1.5 px-3 py-1 bg-[#feeec5] border border-[#feeec5] rounded-full text-[12px] text-[#4a1418]">
                 <span>{CAT_ICON[item.category_name] ?? "✦"}</span>
                 {item.vendor_name}
               </span>
@@ -107,13 +107,13 @@ export default function HomePage() {
 
       {/* Urgent banner — pencil booking */}
       {proposal?.status === "pencil_booked" && !proposal.is_expired && (
-        <div className="bg-[#FEF3C7] border border-[#D4AF37] rounded-2xl p-4 flex items-center justify-between gap-4">
+        <div className="bg-[#FEF3C7] border border-[#eaa488] rounded-2xl p-4 flex items-center justify-between gap-4">
           <div>
-            <p className="font-medium text-[13px] text-[#92400E] flex items-center gap-1.5">
+            <p className="font-medium text-[13px] text-[#c97d5f] flex items-center gap-1.5">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
               Action required
             </p>
-            <p className="text-[13px] text-[#7C6B8A] mt-0.5">
+            <p className="text-[13px] text-[#dfdfdf] mt-0.5">
               Confirm your pencil booking within {expHours}h or it cancels automatically on {formatDate(proposal.pencil_expires_at, { day: "numeric", month: "long" })}.
             </p>
           </div>
@@ -125,10 +125,10 @@ export default function HomePage() {
 
       {/* Expired banner */}
       {proposal?.is_expired && (
-        <div className="bg-[#FEE2E2] border border-[#E24B4A] rounded-2xl p-4">
+        <div className="bg-[#FEE2E2] border border-[#c65a68] rounded-2xl p-4">
           <p className="font-medium text-[13px] text-[#991B1B]">Your pencil booking has expired</p>
-          <p className="text-[13px] text-[#7C6B8A] mt-0.5">
-            Please contact our team or <Link href="/proposal_consent/wedding_seeker/vendor" className="text-[#6B21A8] underline">build a new proposal</Link>.
+          <p className="text-[13px] text-[#dfdfdf] mt-0.5">
+            Please contact our team or <Link href="/proposal_consent/wedding_seeker/vendor" className="text-[#a93c49] underline">build a new proposal</Link>.
           </p>
         </div>
       )}
@@ -137,7 +137,7 @@ export default function HomePage() {
       {!proposal && (
         <Card>
           <p className="text-[14px] font-medium mb-2">No proposal yet</p>
-          <p className="text-[13px] text-[#7C6B8A] mb-3">Our team will send you a curated proposal soon, or you can browse vendors and build your own.</p>
+          <p className="text-[13px] text-[#dfdfdf] mb-3">Our team will send you a curated proposal soon, or you can browse vendors and build your own.</p>
           <Link href="/proposal_consent/wedding_seeker/vendor"><Button variant="primary">Browse vendors</Button></Link>
         </Card>
       )}
@@ -148,21 +148,21 @@ export default function HomePage() {
 function PageSkeleton() {
   return (
     <div className="animate-pulse space-y-4">
-      <div className="h-8 bg-[#EDE3F5] rounded-xl w-72" />
+      <div className="h-8 bg-[#feeec5] rounded-xl w-72" />
       <div className="grid grid-cols-3 gap-4">
-        {[0,1,2].map(i => <div key={i} className="h-28 bg-[#EDE3F5] rounded-2xl" />)}
+        {[0,1,2].map(i => <div key={i} className="h-28 bg-[#feeec5] rounded-2xl" />)}
       </div>
-      <div className="h-40 bg-[#EDE3F5] rounded-2xl" />
+      <div className="h-40 bg-[#feeec5] rounded-2xl" />
     </div>
   );
 }
 
 function ErrorBanner({ message }: { message: string }) {
   return (
-    <div className="bg-[#FEE2E2] border border-[#E24B4A] rounded-2xl p-4">
+    <div className="bg-[#FEE2E2] border border-[#c65a68] rounded-2xl p-4">
       <p className="text-[13px] font-medium text-[#991B1B]">Could not load dashboard</p>
-      <p className="text-[12px] text-[#7C6B8A] mt-1">{message}</p>
-      <p className="text-[12px] text-[#9B8AA8] mt-2">Make sure the Django backend is running on <code className="bg-[#F8F6F1] px-1 rounded">localhost:8000</code></p>
+      <p className="text-[12px] text-[#dfdfdf] mt-1">{message}</p>
+      <p className="text-[12px] text-[#dfdfdf] mt-2">Make sure the Django backend is running on <code className="bg-[#feeec5] px-1 rounded">localhost:8000</code></p>
     </div>
   );
 }

@@ -58,8 +58,8 @@ export default function ProfilePage() {
     <div>
       <div className="flex items-start justify-between mb-6">
         <div>
-          <h2 className="font-display text-2xl text-[#2B1B3D]">Your profile</h2>
-          <p className="text-[13px] text-[#7C6B8A] mt-0.5">Manage your couple details and wedding preferences</p>
+          <h2 className="font-display text-2xl text-[#4a1418]">Your profile</h2>
+          <p className="text-[13px] text-[#dfdfdf] mt-0.5">Manage your couple details and wedding preferences</p>
         </div>
         <div className="flex gap-2">
           {editing ? (
@@ -88,12 +88,12 @@ export default function ProfilePage() {
       <Card className="mb-4">
         {/* Avatar row */}
         <div className="flex items-center gap-4 mb-4">
-          <div className="w-16 h-16 rounded-full bg-[#6B21A8] flex items-center justify-center text-white text-xl font-display font-medium">
+          <div className="w-16 h-16 rounded-full bg-[#a93c49] flex items-center justify-center text-white text-xl font-display font-medium">
             {initials}
           </div>
           <div>
-            <p className="font-display text-xl text-[#2B1B3D]">{profile.groom_name} &amp; {profile.bride_name}</p>
-            <p className="text-[13px] text-[#9B8AA8]">Couple ID: {profile.couple_id}</p>
+            <p className="font-display text-xl text-[#4a1418]">{profile.groom_name} &amp; {profile.bride_name}</p>
+            <p className="text-[13px] text-[#dfdfdf]">Couple ID: {profile.couple_id}</p>
             <div className="flex gap-2 mt-1.5">
               {profile.verified && (
                 <Badge color="success">
@@ -108,34 +108,34 @@ export default function ProfilePage() {
         <Divider />
 
         {/* Read-only fields (groom info comes from User model) */}
-        <p className="text-[12px] font-medium text-[#9B8AA8] uppercase tracking-wider mb-4">Groom (account owner)</p>
+        <p className="text-[12px] font-medium text-[#dfdfdf] uppercase tracking-wider mb-4">Groom (account owner)</p>
         <div className="grid grid-cols-2 gap-x-8 gap-y-4 mb-4">
           <div>
-            <p className="text-[11px] text-[#9B8AA8] uppercase tracking-wider mb-1">Groom's name</p>
-            <p className="text-[14px] font-medium text-[#2B1B3D]">{profile.groom_name}</p>
+            <p className="text-[11px] text-[#dfdfdf] uppercase tracking-wider mb-1">Groom's name</p>
+            <p className="text-[14px] font-medium text-[#4a1418]">{profile.groom_name}</p>
           </div>
           <div>
-            <p className="text-[11px] text-[#9B8AA8] uppercase tracking-wider mb-1">Groom's email</p>
-            <p className="text-[14px] font-medium text-[#2B1B3D]">{profile.groom_email}</p>
+            <p className="text-[11px] text-[#dfdfdf] uppercase tracking-wider mb-1">Groom's email</p>
+            <p className="text-[14px] font-medium text-[#4a1418]">{profile.groom_email}</p>
           </div>
         </div>
 
         <Divider />
 
-        <p className="text-[12px] font-medium text-[#9B8AA8] uppercase tracking-wider mb-4">Couple details</p>
+        <p className="text-[12px] font-medium text-[#dfdfdf] uppercase tracking-wider mb-4">Couple details</p>
         <div className="grid grid-cols-2 gap-x-8 gap-y-5">
           {fields.map(({ key, label, type }) => (
             <div key={key}>
-              <p className="text-[11px] text-[#9B8AA8] uppercase tracking-wider mb-1">{label}</p>
+              <p className="text-[11px] text-[#dfdfdf] uppercase tracking-wider mb-1">{label}</p>
               {editing ? (
                 <input
                   type={type ?? "text"}
                   value={String(draft[key] ?? "")}
                   onChange={e => setDraft(d => ({ ...d, [key]: type === "number" ? parseInt(e.target.value) : e.target.value }))}
-                  className="w-full px-3 py-2 bg-[#F8F6F1] border border-[#D8CBEA] rounded-[10px] text-[14px] text-[#2B1B3D] focus:border-[#6B21A8] focus:ring-2 focus:ring-[#6B21A8]/10 outline-none transition-all"
+                  className="w-full px-3 py-2 bg-[#feeec5] border border-[#feeec5] rounded-[10px] text-[14px] text-[#4a1418] focus:border-[#a93c49] focus:ring-2 focus:ring-[#a93c49]/10 outline-none transition-all"
                 />
               ) : (
-                <p className="text-[14px] font-medium text-[#2B1B3D]">
+                <p className="text-[14px] font-medium text-[#4a1418]">
                   {key === "wedding_date" && profile.wedding_date
                     ? new Date(profile.wedding_date).toLocaleDateString("en-LK", { day: "numeric", month: "long", year: "numeric" })
                     : String(profile[key as keyof typeof profile] ?? "—")}
@@ -148,21 +148,21 @@ export default function ProfilePage() {
         <Divider />
 
         {/* Budget */}
-        <p className="text-[12px] font-medium text-[#9B8AA8] uppercase tracking-wider mb-4">Budget</p>
+        <p className="text-[12px] font-medium text-[#dfdfdf] uppercase tracking-wider mb-4">Budget</p>
         <div className="grid grid-cols-2 gap-8 mb-4">
           {(["budget_min", "budget_max"] as const).map(k => (
             <div key={k}>
-              <p className="text-[11px] text-[#9B8AA8] uppercase tracking-wider mb-1">
+              <p className="text-[11px] text-[#dfdfdf] uppercase tracking-wider mb-1">
                 {k === "budget_min" ? "Minimum" : "Maximum"} (LKR)
               </p>
               {editing ? (
                 <input
                   value={String(draft[k] ?? "")}
                   onChange={e => setDraft(d => ({ ...d, [k]: e.target.value }))}
-                  className="w-full px-3 py-2 bg-[#F8F6F1] border border-[#D8CBEA] rounded-[10px] text-[14px] text-[#2B1B3D] focus:border-[#6B21A8] focus:ring-2 focus:ring-[#6B21A8]/10 outline-none transition-all"
+                  className="w-full px-3 py-2 bg-[#feeec5] border border-[#feeec5] rounded-[10px] text-[14px] text-[#4a1418] focus:border-[#a93c49] focus:ring-2 focus:ring-[#a93c49]/10 outline-none transition-all"
                 />
               ) : (
-                <p className="text-[14px] font-medium text-[#2B1B3D]">
+                <p className="text-[14px] font-medium text-[#4a1418]">
                   LKR {parseFloat(profile[k]).toLocaleString("en-LK")}
                 </p>
               )}
@@ -173,30 +173,30 @@ export default function ProfilePage() {
         <Divider />
 
         {/* Special notes */}
-        <p className="text-[12px] font-medium text-[#9B8AA8] uppercase tracking-wider mb-3">Special requirements</p>
+        <p className="text-[12px] font-medium text-[#dfdfdf] uppercase tracking-wider mb-3">Special requirements</p>
         {editing ? (
           <textarea
             value={draft.special_notes ?? ""}
             onChange={e => setDraft(d => ({ ...d, special_notes: e.target.value }))}
-            className="w-full px-3 py-2 bg-[#F8F6F1] border border-[#D8CBEA] rounded-[10px] text-[14px] text-[#2B1B3D] focus:border-[#6B21A8] focus:ring-2 focus:ring-[#6B21A8]/10 outline-none resize-y min-h-[80px] transition-all"
+            className="w-full px-3 py-2 bg-[#feeec5] border border-[#feeec5] rounded-[10px] text-[14px] text-[#4a1418] focus:border-[#a93c49] focus:ring-2 focus:ring-[#a93c49]/10 outline-none resize-y min-h-[80px] transition-all"
           />
         ) : (
-          <p className="text-[14px] text-[#4A2E63] leading-relaxed">{profile.special_notes || "—"}</p>
+          <p className="text-[14px] text-[#4a1418] leading-relaxed">{profile.special_notes || "—"}</p>
         )}
       </Card>
 
       {/* Account info */}
       <Card>
-        <p className="text-[12px] font-medium text-[#9B8AA8] uppercase tracking-wider mb-4">Account</p>
+        <p className="text-[12px] font-medium text-[#dfdfdf] uppercase tracking-wider mb-4">Account</p>
         {[
           { label: "Account status", value: "Active" },
           { label: "Member since",   value: new Date(profile.created_at).toLocaleDateString("en-LK", { month: "long", year: "numeric" }) },
           { label: "Couple ID",      value: profile.couple_id },
           { label: "Last updated",   value: new Date(profile.updated_at).toLocaleDateString("en-LK", { day: "numeric", month: "short", year: "numeric" }) },
         ].map(({ label, value }) => (
-          <div key={label} className="flex justify-between items-center py-2 border-b border-[#F1EAF7] last:border-none">
-            <span className="text-[13px] text-[#7C6B8A]">{label}</span>
-            <span className="text-[13px] font-medium text-[#2B1B3D]">{value}</span>
+          <div key={label} className="flex justify-between items-center py-2 border-b border-[#feeec5] last:border-none">
+            <span className="text-[13px] text-[#dfdfdf]">{label}</span>
+            <span className="text-[13px] font-medium text-[#4a1418]">{value}</span>
           </div>
         ))}
       </Card>
@@ -208,5 +208,5 @@ const EditIcon = () => <svg width="14" height="14" viewBox="0 0 24 24" fill="non
 const CheckIcon = () => <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"/></svg>;
 
 function Skeleton() {
-  return <div className="animate-pulse space-y-4"><div className="h-8 bg-[#EDE3F5] rounded-xl w-48" /><div className="h-96 bg-[#EDE3F5] rounded-2xl" /><div className="h-40 bg-[#EDE3F5] rounded-2xl" /></div>;
+  return <div className="animate-pulse space-y-4"><div className="h-8 bg-[#feeec5] rounded-xl w-48" /><div className="h-96 bg-[#feeec5] rounded-2xl" /><div className="h-40 bg-[#feeec5] rounded-2xl" /></div>;
 }
