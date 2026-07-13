@@ -15,12 +15,12 @@ import {
   Phone,
   Mail,
   Lock,
-  Unlock,
   ChevronRight,
   Eye,
   Copy,
   Check,
   X,
+  MessageCircle,
 } from "lucide-react";
 
 // ─── Types ───────────────────────────────────────────────────────────────────
@@ -32,8 +32,9 @@ export type ProposalStatus =
   | "owner_rejected"
   | "photo_payment_pending"
   | "photo_unlocked"
-  | "contact_payment_pending"
+  | "awaiting_mutual_like"
   | "contact_unlocked"
+  | "chat_unlocked"
   | "not_interested";
 
 export interface MatchProfile {
@@ -57,23 +58,24 @@ interface MatchProfileCardProps {
   proposalStatus: ProposalStatus;
   photoUnlocked: boolean;
   contactUnlocked: boolean;
+  chatUnlocked: boolean;
   onNotInterested: () => void;
   onInterested: () => void;
   onWithdraw: () => void;
   onUnlockPhoto: () => void;
-  onUnlockContact: () => void;
+  onStartChat: () => void;
   onViewDetails: () => void;
 }
 
 // ─── Jewel-toned attribute accents (one tone per field, brand-consistent) ────
 
 const TONE = {
-  age: "#c9a227",
-  province: "#bd6a3a",
+  age: "#c97d5f",
+  province: "#c97d5f",
   education: "#42588f",
-  religion: "#9c3b56",
+  religion: "#a93c49",
   career: "#2f7d63",
-  height: "#6b3a7a",
+  height: "#7a2530",
 } as const;
 
 // ─── Small building blocks ────────────────────────────────────────────────────
@@ -128,14 +130,14 @@ function UnlockStep({
       <div className="flex flex-col items-center">
         <div
           className={`w-6 h-6 rounded-full flex items-center justify-center flex-shrink-0 transition-colors ${
-            done ? "bg-[#d4af37] shadow-[0_0_0_3px_rgba(212,175,55,0.18)]" : "bg-white/10 border border-white/15"
+            done ? "bg-[#eaa488] shadow-[0_0_0_3px_rgba(234,164,136,0.18)]" : "bg-white/10 border border-white/15"
           }`}
         >
-          <Icon className={`w-3 h-3 ${done ? "text-[#3B0764]" : "text-white/40"}`} />
+          <Icon className={`w-3 h-3 ${done ? "text-[#3b1012]" : "text-white/40"}`} />
         </div>
-        {!isLast && <div className={`w-px h-3 ${done ? "bg-[#d4af37]/50" : "bg-white/10"}`} />}
+        {!isLast && <div className={`w-px h-3 ${done ? "bg-[#eaa488]/50" : "bg-white/10"}`} />}
       </div>
-      <span className={`text-xs font-bold ${done ? "text-[#f0d76e]" : "text-white/35"}`}>{label}</span>
+      <span className={`text-xs font-bold ${done ? "text-[#eaa488]" : "text-white/35"}`}>{label}</span>
     </div>
   );
 }
@@ -153,9 +155,9 @@ function JourneyStepper({
             <div
               className={`w-7 h-7 rounded-full flex items-center justify-center text-[11px] font-black border-2 transition-all ${
                 s.done
-                  ? "bg-[#6B21A8] border-[#6B21A8] text-white"
+                  ? "bg-[#a93c49] border-[#a93c49] text-white"
                   : s.active
-                  ? "bg-white border-[#d4af37] text-[#6B21A8]"
+                  ? "bg-white border-[#eaa488] text-[#a93c49]"
                   : "bg-white border-zinc-200 text-zinc-300"
               }`}
             >
@@ -170,7 +172,7 @@ function JourneyStepper({
             </span>
           </div>
           {i < steps.length - 1 && (
-            <div className={`h-0.5 flex-1 mx-1 rounded-full ${steps[i + 1].done ? "bg-[#6B21A8]" : "bg-zinc-100"}`} />
+            <div className={`h-0.5 flex-1 mx-1 rounded-full ${steps[i + 1].done ? "bg-[#a93c49]" : "bg-zinc-100"}`} />
           )}
         </React.Fragment>
       ))}
@@ -218,15 +220,16 @@ export default function MatchProfileCard({
   proposalStatus,
   photoUnlocked,
   contactUnlocked,
+  chatUnlocked,
   onNotInterested,
   onInterested,
   onWithdraw,
   onUnlockPhoto,
-  onUnlockContact,
+  onStartChat,
   onViewDetails,
 }: MatchProfileCardProps) {
   const compatibility = profile.compatibility || 0;
-  const compatColor = compatibility >= 70 ? "#3fae6a" : compatibility >= 40 ? "#d4af37" : "#c25b4a";
+  const compatColor = compatibility >= 70 ? "#3fae6a" : compatibility >= 40 ? "#eaa488" : "#c65a68";
 
   const interestSent = proposalStatus !== "pending";
   const mutuallyAccepted = proposalStatus === "owner_accepted" || photoUnlocked || contactUnlocked;
@@ -235,37 +238,38 @@ export default function MatchProfileCard({
     { label: "Interest Sent", done: interestSent },
     { label: "Mutual Accept", done: mutuallyAccepted, active: interestSent && !mutuallyAccepted },
     { label: "Photo Unlocked", done: photoUnlocked, active: mutuallyAccepted && !photoUnlocked },
-    { label: "Contact Unlocked", done: contactUnlocked, active: photoUnlocked && !contactUnlocked },
+    { label: "Partner Likes Back", done: contactUnlocked, active: photoUnlocked && !contactUnlocked },
+    { label: "Chat Unlocked", done: chatUnlocked, active: contactUnlocked && !chatUnlocked },
   ];
 
   return (
     <div className="space-y-6 w-full animate-in fade-in duration-300">
       {/* ── Match Card ─────────────────────────────────────────────────────── */}
-      <div className="relative rounded-[28px] overflow-hidden shadow-lg border border-[#d4af37]/15">
+      <div className="relative rounded-[28px] overflow-hidden shadow-lg border border-[#eaa488]/15">
         {/* Decorative top ribbon */}
-        <div className="h-2 w-full bg-gradient-to-r from-[#7d1f3f] via-[#d4af37] to-[#7d1f3f]" />
+        <div className="h-2 w-full bg-gradient-to-r from-[#a93c49] via-[#eaa488] to-[#a93c49]" />
 
         <div className="flex flex-col lg:flex-row items-stretch bg-white">
           {/* ── Left: medallion panel ────────────────────────────────────── */}
-          <div className="w-full lg:w-[300px] relative shrink-0 px-8 py-10 flex flex-col items-center gap-7 text-center overflow-hidden bg-gradient-to-br from-[#6B21A8] via-[#3a0e1f] to-[#220813]">
+          <div className="w-full lg:w-[300px] relative shrink-0 px-8 py-10 flex flex-col items-center gap-7 text-center overflow-hidden bg-gradient-to-br from-[#a93c49] via-[#4a1418] to-[#150506]">
             {/* corner flourishes */}
-            <svg className="absolute top-4 left-4 w-8 h-8 text-[#d4af37]/25" viewBox="0 0 32 32" fill="none">
+            <svg className="absolute top-4 left-4 w-8 h-8 text-[#eaa488]/25" viewBox="0 0 32 32" fill="none">
               <path d="M2 2 Q2 16 16 16 M2 2 Q16 2 16 16" stroke="currentColor" strokeWidth="1.4" />
             </svg>
-            <svg className="absolute top-4 right-4 w-8 h-8 text-[#d4af37]/25 -scale-x-100" viewBox="0 0 32 32" fill="none">
+            <svg className="absolute top-4 right-4 w-8 h-8 text-[#eaa488]/25 -scale-x-100" viewBox="0 0 32 32" fill="none">
               <path d="M2 2 Q2 16 16 16 M2 2 Q16 2 16 16" stroke="currentColor" strokeWidth="1.4" />
             </svg>
-            <div className="absolute -bottom-10 -left-10 w-40 h-40 rounded-full bg-[#d4af37]/[0.06] blur-2xl pointer-events-none" />
+            <div className="absolute -bottom-10 -left-10 w-40 h-40 rounded-full bg-[#eaa488]/[0.06] blur-2xl pointer-events-none" />
 
             {/* Medallion */}
             <div className="relative w-32 h-32 mt-2">
               <div
-                className={`absolute inset-0 rounded-full border-2 border-dashed border-[#d4af37]/45 ${
+                className={`absolute inset-0 rounded-full border-2 border-dashed border-[#eaa488]/45 ${
                   !photoUnlocked ? "animate-[spin_14s_linear_infinite]" : ""
                 }`}
               />
-              <div className="absolute inset-[7px] rounded-full p-[2px] bg-gradient-to-br from-[#d4af37] via-[#f0d76e] to-[#d4af37]/40">
-                <div className="w-full h-full rounded-full overflow-hidden bg-[#3B0764] flex items-center justify-center">
+              <div className="absolute inset-[7px] rounded-full p-[2px] bg-gradient-to-br from-[#eaa488] via-[#eaa488] to-[#eaa488]/40">
+                <div className="w-full h-full rounded-full overflow-hidden bg-[#3b1012] flex items-center justify-center">
                   {photoUnlocked ? (
                     <img
                       src="/assets/men.jpg"
@@ -273,7 +277,7 @@ export default function MatchProfileCard({
                       className="w-full h-full object-cover animate-in zoom-in duration-500"
                     />
                   ) : (
-                    <span className="text-4xl font-black text-[#d4af37]">?</span>
+                    <span className="text-4xl font-black text-[#eaa488]">?</span>
                   )}
                 </div>
               </div>
@@ -305,7 +309,7 @@ export default function MatchProfileCard({
               className={`w-full py-2 px-4 rounded-xl text-[11px] font-bold uppercase tracking-wider flex items-center justify-center gap-2 border ${
                 profile.isKycVerified
                   ? "bg-emerald-400/10 border-emerald-400/20 text-emerald-300"
-                  : "bg-white/6 border-white/10 text-[#d4af37]"
+                  : "bg-white/6 border-white/10 text-[#eaa488]"
               }`}
             >
               {profile.isKycVerified ? <ShieldCheck className="w-3.5 h-3.5" /> : <Clock className="w-3.5 h-3.5" />}
@@ -319,13 +323,18 @@ export default function MatchProfileCard({
                 icon={Phone}
                 label={`Contact ${contactUnlocked ? "Unlocked" : "Locked"}`}
                 done={contactUnlocked}
+              />
+              <UnlockStep
+                icon={MessageCircle}
+                label={`Chat ${chatUnlocked ? "Unlocked" : "Locked"}`}
+                done={chatUnlocked}
                 isLast
               />
             </div>
           </div>
 
           {/* ── Right: details ──────────────────────────────────────────── */}
-          <div className="flex-1 p-8 flex flex-col justify-between gap-6 bg-gradient-to-b from-white to-[#fffaf0]">
+          <div className="flex-1 p-8 flex flex-col justify-between gap-6 bg-gradient-to-b from-white to-[#feeec5]">
             {/* Attributes */}
             <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">
               <AttrChip icon={Sparkles} label="Age Range" value={profile.ageRange} tone={TONE.age} />
@@ -344,7 +353,7 @@ export default function MatchProfileCard({
                   {profile.interests.map((interest, idx) => (
                     <span
                       key={idx}
-                      className="px-3 py-1 bg-gradient-to-r from-[#6B21A8]/8 to-[#d4af37]/8 text-[#6B21A8] text-xs font-bold rounded-full border border-[#6B21A8]/10"
+                      className="px-3 py-1 bg-gradient-to-r from-[#a93c49]/8 to-[#eaa488]/8 text-[#a93c49] text-xs font-bold rounded-full border border-[#a93c49]/10"
                     >
                       {interest}
                     </span>
@@ -367,7 +376,7 @@ export default function MatchProfileCard({
                   </button>
                   <button
                     onClick={onInterested}
-                    className="px-6 py-2.5 bg-gradient-to-r from-[#6B21A8] to-[#7d1f3f] text-white rounded-xl font-bold text-sm shadow-md hover:shadow-[#6B21A8]/30 hover:shadow-lg transition-all flex items-center gap-2"
+                    className="px-6 py-2.5 bg-gradient-to-r from-[#a93c49] to-[#a93c49] text-white rounded-xl font-bold text-sm shadow-md hover:shadow-[#a93c49]/30 hover:shadow-lg transition-all flex items-center gap-2"
                   >
                     <Heart className="w-4 h-4 fill-current" /> I'm Interested
                   </button>
@@ -390,11 +399,19 @@ export default function MatchProfileCard({
                 </button>
               )}
               {photoUnlocked && !contactUnlocked && (
+                <div className="flex items-center gap-2.5 px-5 py-2.5 bg-gradient-to-r from-[#eaa488]/15 to-[#a93c49]/10 border border-[#eaa488]/30 rounded-xl">
+                  <div className="w-2 h-2 rounded-full bg-[#a93c49] animate-pulse flex-shrink-0" />
+                  <span className="text-sm font-bold text-[#a93c49]">
+                    Waiting for {profile.fullName || "them"} to like you back…
+                  </span>
+                </div>
+              )}
+              {contactUnlocked && chatUnlocked && (
                 <button
-                  onClick={onUnlockContact}
-                  className="px-5 py-2.5 bg-gradient-to-r from-emerald-500 to-emerald-600 text-white rounded-xl font-bold text-sm shadow-md animate-pulse transition-all flex items-center gap-2"
+                  onClick={onStartChat}
+                  className="px-5 py-2.5 bg-gradient-to-r from-emerald-500 to-emerald-600 text-white rounded-xl font-bold text-sm shadow-md transition-all flex items-center gap-2"
                 >
-                  <Unlock className="w-4 h-4" /> Unlock Contact — Rs. 1000
+                  <MessageCircle className="w-4 h-4" /> Start Chat
                 </button>
               )}
 
@@ -422,6 +439,26 @@ export default function MatchProfileCard({
                 <p className="text-xs font-bold text-red-700">This member declined your request.</p>
               </div>
             )}
+            {proposalStatus === "awaiting_mutual_like" && (
+              <div className="flex items-center gap-3 bg-[#a93c49]/5 border border-[#a93c49]/15 rounded-xl px-4 py-3 animate-in slide-in-from-top-2 duration-200">
+                <Heart className="w-4 h-4 text-[#a93c49] flex-shrink-0 animate-pulse" />
+                <div>
+                  <p className="text-xs font-bold text-[#a93c49]">Photo Unlocked — Waiting on Mutual Like</p>
+                  <p className="text-[11px] text-zinc-500">
+                    Contact details and chat unlock the moment {profile.fullName || "they"} like you back too.
+                  </p>
+                </div>
+              </div>
+            )}
+            {contactUnlocked && chatUnlocked && (
+              <div className="flex items-center gap-3 bg-emerald-50 border border-emerald-200 rounded-xl px-4 py-3 animate-in slide-in-from-top-2 duration-200">
+                <Check className="w-4 h-4 text-emerald-600 flex-shrink-0" />
+                <div>
+                  <p className="text-xs font-bold text-emerald-800">It's a Mutual Match!</p>
+                  <p className="text-[11px] text-emerald-600">Contact details are visible and chat is unlocked below.</p>
+                </div>
+              </div>
+            )}
           </div>
         </div>
       </div>
@@ -430,7 +467,7 @@ export default function MatchProfileCard({
       <div className="bg-white border border-zinc-200/80 rounded-3xl p-6 shadow-sm">
         <div className="flex items-center justify-between mb-5 flex-wrap gap-2">
           <h4 className="text-xs font-black text-zinc-800 uppercase tracking-wider flex items-center gap-2">
-            <Phone className="w-4 h-4 text-[#6B21A8]" /> Direct Contact
+            <Phone className="w-4 h-4 text-[#a93c49]" /> Direct Contact
           </h4>
           {!contactUnlocked && (
             <span className="flex items-center gap-1.5 text-[11px] text-zinc-400 font-medium">
@@ -457,10 +494,42 @@ export default function MatchProfileCard({
             <div>
               <p className="text-sm font-bold text-zinc-500">Contact information is protected</p>
               <p className="text-xs text-zinc-400 mt-0.5">
-                Express interest → receive acceptance → unlock photo → unlock contact
+                Express interest → receive acceptance → unlock photo → wait for mutual like → contact unlocks
               </p>
             </div>
             <ChevronRight className="w-4 h-4 text-zinc-300 ml-auto" />
+          </div>
+        )}
+      </div>
+
+      {/* ── Chat panel ─────────────────────────────────────────────────────── */}
+      <div className="bg-white border border-zinc-200/80 rounded-3xl p-6 shadow-sm">
+        <div className="flex items-center justify-between mb-4 flex-wrap gap-2">
+          <h4 className="text-xs font-black text-zinc-800 uppercase tracking-wider flex items-center gap-2">
+            <MessageCircle className="w-4 h-4 text-[#a93c49]" /> Chat
+          </h4>
+          {!chatUnlocked && (
+            <span className="flex items-center gap-1.5 text-[11px] text-zinc-400 font-medium">
+              <Lock className="w-3 h-3" /> Unlocks with a mutual match
+            </span>
+          )}
+        </div>
+
+        {chatUnlocked ? (
+          <button
+            onClick={onStartChat}
+            className="w-full flex items-center justify-center gap-2 px-5 py-3 bg-gradient-to-r from-emerald-500 to-emerald-600 text-white rounded-2xl font-bold text-sm shadow-md hover:shadow-lg transition-all animate-in slide-in-from-top-2 duration-300"
+          >
+            <MessageCircle className="w-4 h-4" /> Start Chatting
+          </button>
+        ) : (
+          <div className="flex items-center gap-4 bg-zinc-50 border border-dashed border-zinc-200 rounded-2xl p-5">
+            <div className="w-10 h-10 rounded-xl bg-zinc-100 flex items-center justify-center flex-shrink-0">
+              <Lock className="w-5 h-5 text-zinc-300" />
+            </div>
+            <p className="text-sm font-bold text-zinc-500">
+              Chat unlocks the moment you're a mutual match with {photoUnlocked ? profile.fullName : "this member"}.
+            </p>
           </div>
         )}
       </div>

@@ -1,0 +1,3 @@
+# Add these to your existing requirements.txt if not already present
+djangorestframework>=3.15
+django-cors-headers>=4.3

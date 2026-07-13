@@ -3,10 +3,10 @@
 /**
  * Vows & Venues themed UI kit for the Wedding Seeker dashboard.
  * Mirrors the palette used in the Marriage Seeker dashboard (DashboardShell):
- *   Purple   #6B21A8
- *   Maroon   #3B0764 / #7d1f3f
- *   Gold     #D4AF37
- *   Cream bg #F8F6F1
+ *   Purple   #a93c49
+ *   Maroon   #3b1012 / #a93c49
+ *   Gold     #eaa488
+ *   Cream bg #feeec5
  *
  * Drop-in replacement for "@/components/ui" — same component names & props,
  * so existing pages only need their import path updated.
@@ -14,9 +14,9 @@
 
 import React from "react";
 
-const PURPLE = "#6B21A8";
-const MAROON = "#3B0764";
-const GOLD = "#D4AF37";
+const PURPLE = "#a93c49";
+const MAROON = "#3b1012";
+const GOLD = "#eaa488";
 
 /* ─────────────────────────── Badge ─────────────────────────── */
 
@@ -26,9 +26,9 @@ const badgeStyles: Record<BadgeColor, string> = {
   success: "bg-emerald-50 text-emerald-700 border-emerald-200",
   warning: "bg-amber-50 text-amber-700 border-amber-200",
   danger: "bg-rose-50 text-rose-700 border-rose-200",
-  info: "bg-violet-50 text-[#6B21A8] border-violet-200",
+  info: "bg-violet-50 text-[#a93c49] border-violet-200",
   neutral: "bg-zinc-100 text-zinc-600 border-zinc-200",
-  gold: "bg-[#D4AF37]/15 text-[#7d1f3f] border-[#D4AF37]/40",
+  gold: "bg-[#eaa488]/15 text-[#a93c49] border-[#eaa488]/40",
 };
 
 export function Badge({
@@ -58,7 +58,7 @@ export function Card({
 }) {
   return (
     <div
-      className={`bg-white border border-[#6B21A8]/10 rounded-2xl p-5 shadow-sm hover:shadow-md transition-shadow ${className}`}
+      className={`bg-white border border-[#a93c49]/10 rounded-2xl p-5 shadow-sm hover:shadow-md transition-shadow ${className}`}
     >
       {children}
     </div>
@@ -92,10 +92,10 @@ export function Button({
   const sizeCls = size === "sm" ? "px-3.5 py-2 text-xs" : "px-5 py-2.5 text-sm";
   const variantCls: Record<ButtonVariant, string> = {
     primary:
-      "bg-gradient-to-r from-[#6B21A8] to-[#7d1f3f] text-white shadow-md hover:shadow-lg hover:shadow-[#6B21A8]/25",
+      "bg-gradient-to-r from-[#a93c49] to-[#a93c49] text-white shadow-md hover:shadow-lg hover:shadow-[#a93c49]/25",
     secondary:
-      "bg-white text-[#6B21A8] border border-[#6B21A8]/30 hover:bg-[#6B21A8]/5",
-    ghost: "bg-transparent text-[#6B21A8] hover:bg-[#6B21A8]/5",
+      "bg-white text-[#a93c49] border border-[#a93c49]/30 hover:bg-[#a93c49]/5",
+    ghost: "bg-transparent text-[#a93c49] hover:bg-[#a93c49]/5",
   };
 
   return (
@@ -125,7 +125,7 @@ export function TimerBar({
   pct: number;
   color?: "warning" | "danger";
 }) {
-  const fill = color === "danger" ? "bg-rose-500" : "bg-[#D4AF37]";
+  const fill = color === "danger" ? "bg-rose-500" : "bg-[#eaa488]";
   return (
     <div className="w-full h-2 bg-zinc-100 rounded-full overflow-hidden mt-2">
       <div
@@ -156,9 +156,9 @@ export function StepBar({
               <div
                 className={`w-7 h-7 rounded-full flex items-center justify-center text-[11px] font-black border-2 ${
                   done
-                    ? "bg-[#6B21A8] border-[#6B21A8] text-white"
+                    ? "bg-[#a93c49] border-[#a93c49] text-white"
                     : active
-                    ? "bg-white border-[#D4AF37] text-[#7d1f3f] shadow-[0_0_0_4px_rgba(212,175,55,0.15)]"
+                    ? "bg-white border-[#eaa488] text-[#a93c49] shadow-[0_0_0_4px_rgba(234,164,136,0.15)]"
                     : "bg-white border-zinc-200 text-zinc-300"
                 }`}
               >
@@ -166,7 +166,7 @@ export function StepBar({
               </div>
               <span
                 className={`text-[10px] font-bold uppercase tracking-wide whitespace-nowrap ${
-                  done || active ? "text-[#6B21A8]" : "text-zinc-300"
+                  done || active ? "text-[#a93c49]" : "text-zinc-300"
                 }`}
               >
                 {step}
@@ -175,7 +175,7 @@ export function StepBar({
             {i < steps.length - 1 && (
               <div
                 className={`flex-1 h-[2px] mx-2 mb-4 rounded-full ${
-                  i < current ? "bg-[#6B21A8]" : "bg-zinc-200"
+                  i < current ? "bg-[#a93c49]" : "bg-zinc-200"
                 }`}
               />
             )}
@@ -210,7 +210,7 @@ export function PriceRow({
       </span>
       <span
         className={`text-sm ${
-          bold ? "text-[#6B21A8] font-black text-base" : muted ? "text-zinc-400 font-medium" : "text-zinc-700 font-bold"
+          bold ? "text-[#a93c49] font-black text-base" : muted ? "text-zinc-400 font-medium" : "text-zinc-700 font-bold"
         }`}
       >
         {value}
@@ -227,7 +227,7 @@ const alertStyles: Record<AlertType, string> = {
   success: "bg-emerald-50 border-emerald-200 text-emerald-800",
   danger: "bg-rose-50 border-rose-200 text-rose-800",
   warning: "bg-amber-50 border-amber-200 text-amber-800",
-  info: "bg-violet-50 border-violet-200 text-[#3B0764]",
+  info: "bg-violet-50 border-violet-200 text-[#3b1012]",
 };
 
 export function Alert({

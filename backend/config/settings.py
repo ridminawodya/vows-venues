@@ -52,6 +52,7 @@ INSTALLED_APPS = [
     'matchmaking',
     'profiles',
     'proposals',
+    'wedding_services',
 ]
 
 MIDDLEWARE = [

@@ -6,20 +6,50 @@ import api from '@/lib/api'
 
 interface DocFile { name:string; size:string; status:'uploading'|'done' }
 
+const MAX_FILE_SIZE = 5 * 1024 * 1024 // 5MB
+const ALLOWED_TYPES = ['image/jpeg', 'image/jpg', 'image/png', 'application/pdf']
+const ALLOWED_EXT   = ['.jpg', '.jpeg', '.png', '.pdf']
+
 export default function KYCUploadPage() {
   const router = useRouter()
   const [docType, setDocType]     = useState('nic')
   const [frontFile, setFrontFile] = useState<DocFile|null>(null)
   const [backFile,  setBackFile]  = useState<DocFile|null>(null)
+  const [frontError, setFrontError] = useState('')
+  const [backError,  setBackError]  = useState('')
   const [dob, setDob]             = useState('')
   const [dobError, setDobError]   = useState('')
   const [loading, setLoading]     = useState(false)
+  const [submitError, setSubmitError] = useState('')
+  const [submitted, setSubmitted] = useState(false)
   const frontRef = useRef<HTMLInputElement>(null)
   const backRef  = useRef<HTMLInputElement>(null)
 
   const fmtSize = (b:number) => b < 1048576 ? (b/1024).toFixed(0)+' KB' : (b/1048576).toFixed(1)+' MB'
 
+  // Returns an error message, or '' if the file is valid
+  const validateFile = (file: File): string => {
+    const ext = '.' + (file.name.split('.').pop()?.toLowerCase() || '')
+    const typeOk = ALLOWED_TYPES.includes(file.type) || ALLOWED_EXT.includes(ext)
+    if (!typeOk) return 'Only JPG, PNG or PDF files are allowed'
+    if (file.size > MAX_FILE_SIZE) return 'File size must be under 5MB'
+    if (file.size === 0) return 'File appears to be empty'
+    return ''
+  }
+
   const handleFile = (file:File, side:'front'|'back') => {
+    const err = validateFile(file)
+    if (err) {
+      if (side === 'front') { setFrontError(err); setFrontFile(null) }
+      else { setBackError(err); setBackFile(null) }
+      // reset the input so re-selecting the same bad file re-triggers onChange
+      if (side === 'front' && frontRef.current) frontRef.current.value = ''
+      if (side === 'back'  && backRef.current)  backRef.current.value  = ''
+      return
+    }
+    if (side === 'front') setFrontError('')
+    else setBackError('')
+
     const info:DocFile = { name:file.name, size:fmtSize(file.size), status:'uploading' }
     side === 'front' ? setFrontFile(info) : setBackFile(info)
     setTimeout(() => {
@@ -43,10 +73,20 @@ export default function KYCUploadPage() {
     return d.toISOString().split('T')[0]
   })()
 
+  // Min date = a sane lower bound (120 years ago) so people can't pick absurd dates
+  const minDob = (() => {
+    const d = new Date()
+    d.setFullYear(d.getFullYear() - 120)
+    return d.toISOString().split('T')[0]
+  })()
+
   const validateAge = (dateStr: string): boolean => {
     if (!dateStr) { setDobError('Date of birth is required'); return false }
     const dobDate = new Date(dateStr)
+    if (isNaN(dobDate.getTime())) { setDobError('Please enter a valid date'); return false }
     const today   = new Date()
+    if (dobDate > today) { setDobError('Date of birth cannot be in the future'); return false }
+    if (dobDate < new Date(minDob)) { setDobError('Please enter a valid date of birth'); return false }
     let age = today.getFullYear() - dobDate.getFullYear()
     const m = today.getMonth() - dobDate.getMonth()
     if (m < 0 || (m === 0 && today.getDate() < dobDate.getDate())) age--
@@ -60,8 +100,16 @@ export default function KYCUploadPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
+    setSubmitError('')
     if (!validateAge(dob)) return
-    if (!frontFile || frontFile.status !== 'done') return
+    if (!frontFile || frontFile.status !== 'done' || frontError) {
+      setSubmitError(`Please upload a valid front ${sel.label} image before submitting.`)
+      return
+    }
+    if (sel.sides === 2 && (!backFile || backFile.status !== 'done' || backError)) {
+      setSubmitError(`Please upload a valid back ${sel.label} image before submitting.`)
+      return
+    }
     setLoading(true)
     try {
       // First upload — sends DOB
@@ -79,47 +127,135 @@ export default function KYCUploadPage() {
           side:     'back',
         })
       }
-      router.push('/registration/kyc/upload?submitted=true')
+      // Show in-page confirmation instead of navigating away —
+      // the account is now pending subadmin review, not yet usable.
+      setSubmitted(true)
     } catch {
-      alert('Upload failed. Please try again.')
+      setSubmitError('Upload failed. Please try again.')
     } finally {
       setLoading(false)
     }
   }
 
-  const UploadZone = ({ side, file }: { side:'front'|'back', file:DocFile|null }) => (
-    <div className="upload-zone"
-      onClick={() => (side==='front'?frontRef:backRef).current?.click()}
-      onDrop={e => { e.preventDefault(); const f = e.dataTransfer.files[0]; if(f) handleFile(f,side) }}
-      onDragOver={e => e.preventDefault()}>
-      <input ref={side==='front'?frontRef:backRef} type="file" accept="image/*,.pdf" className="hidden"
-        onChange={e => { if(e.target.files?.[0]) handleFile(e.target.files[0],side) }}/>
-      {file ? (
-        <div style={{display:'flex',alignItems:'center',gap:'12px',textAlign:'left'}}>
-          <div style={{width:'40px',height:'40px',borderRadius:'10px',flexShrink:0,
-            background: file.status==='done'?'rgba(34,197,94,0.1)':'rgba(212,175,55,0.1)',
-            display:'flex',alignItems:'center',justifyContent:'center',fontSize:'20px'}}>
-            {file.status==='done'?'✅':'⏳'}
-          </div>
-          <div style={{flex:1,minWidth:0}}>
-            <div style={{fontSize:'13px',fontWeight:500,color:'rgba(253,248,240,0.8)',
-              overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{file.name}</div>
-            <div style={{fontSize:'11px',color:'rgba(212,175,55,0.4)',marginTop:'2px'}}>
-              {file.size} · {file.status==='done'?'Uploaded':'Uploading…'}
+  const UploadZone = ({ side, file, error }: { side:'front'|'back', file:DocFile|null, error:string }) => (
+    <div>
+      <div className="upload-zone"
+        onClick={() => (side==='front'?frontRef:backRef).current?.click()}
+        onDrop={e => { e.preventDefault(); const f = e.dataTransfer.files[0]; if(f) handleFile(f,side) }}
+        onDragOver={e => e.preventDefault()}>
+        <input ref={side==='front'?frontRef:backRef} type="file" accept="image/jpeg,image/png,application/pdf" className="hidden"
+          onChange={e => { if(e.target.files?.[0]) handleFile(e.target.files[0],side) }}/>
+        {file ? (
+          <div style={{display:'flex',alignItems:'center',gap:'12px',textAlign:'left'}}>
+            <div style={{width:'40px',height:'40px',borderRadius:'10px',flexShrink:0,
+              background: file.status==='done'?'rgba(34,197,94,0.1)':'rgba(212,175,55,0.1)',
+              display:'flex',alignItems:'center',justifyContent:'center',fontSize:'20px'}}>
+              {file.status==='done'?'✅':'⏳'}
+            </div>
+            <div style={{flex:1,minWidth:0}}>
+              <div style={{fontSize:'13px',fontWeight:500,color:'rgba(253,248,240,0.8)',
+                overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{file.name}</div>
+              <div style={{fontSize:'11px',color:'rgba(212,175,55,0.4)',marginTop:'2px'}}>
+                {file.size} · {file.status==='done'?'Uploaded':'Uploading…'}
+              </div>
             </div>
           </div>
+        ) : (
+          <>
+            <div style={{fontSize:'32px',marginBottom:'8px'}}>☁️</div>
+            <div style={{fontSize:'13px',fontWeight:500,color:'rgba(212,175,55,0.7)',marginBottom:'4px'}}>
+              Upload {side} of {sel.label}
+            </div>
+            <div style={{fontSize:'11px',color:'rgba(212,175,55,0.35)'}}>Drag & drop or click · JPG PNG PDF · max 5MB</div>
+          </>
+        )}
+      </div>
+      {error && (
+        <div style={{marginTop:'6px',fontSize:'12px',color:'#fca5a5',display:'flex',alignItems:'center',gap:'6px'}}>
+          ⚠️ {error}
         </div>
-      ) : (
-        <>
-          <div style={{fontSize:'32px',marginBottom:'8px'}}>☁️</div>
-          <div style={{fontSize:'13px',fontWeight:500,color:'rgba(212,175,55,0.7)',marginBottom:'4px'}}>
-            Upload {side} of {sel.label}
-          </div>
-          <div style={{fontSize:'11px',color:'rgba(212,175,55,0.35)'}}>Drag & drop or click · JPG PNG PDF · max 5MB</div>
-        </>
       )}
     </div>
   )
+
+  // ── SUBMITTED / PENDING REVIEW STATE ──
+  if (submitted) {
+    const steps = [
+      { label: 'Profile created',     done: true  },
+      { label: 'Documents uploaded',  done: true  },
+      { label: 'Under review by our team', done: false, active: true },
+      { label: 'Account approved & ready to sign in', done: false },
+    ]
+
+    return (
+      <AuthLayout step={3} quote="Almost there — our team just needs to verify a few details.">
+        <div className="anim-fade-up" style={{textAlign:'center', padding:'8px 0 4px'}}>
+          <div style={{
+            width:'64px', height:'64px', borderRadius:'50%', margin:'0 auto 20px',
+            background:'rgba(34,197,94,0.12)', border:'1px solid rgba(34,197,94,0.35)',
+            display:'flex', alignItems:'center', justifyContent:'center', fontSize:'30px'
+          }}>
+            ✅
+          </div>
+          <h1 className="display-title cream-text" style={{fontSize:'32px', marginBottom:'8px'}}>
+            Submitted for <span className="gold-text italic">review</span>
+          </h1>
+          <p style={{fontSize:'13px', color:'rgba(253,248,240,0.5)', fontWeight:300, lineHeight:1.7, maxWidth:'420px', margin:'0 auto'}}>
+            Thanks — your profile and identity documents have been received.
+            Our verification team reviews new accounts within <strong style={{color:'rgba(217,188,133,0.9)', fontWeight:500}}>24 hours</strong>.
+          </p>
+        </div>
+
+        {/* Status stepper */}
+        <div className="anim-fade-up-1" style={{
+          margin:'26px 0', padding:'18px 16px', borderRadius:'12px',
+          background:'rgba(212,175,55,0.05)', border:'1px solid rgba(212,175,55,0.15)'
+        }}>
+          {steps.map((s, i) => (
+            <div key={s.label} style={{display:'flex', alignItems:'flex-start', gap:'12px', position:'relative'}}>
+              <div style={{display:'flex', flexDirection:'column', alignItems:'center'}}>
+                <div style={{
+                  width:'22px', height:'22px', borderRadius:'50%', flexShrink:0,
+                  display:'flex', alignItems:'center', justifyContent:'center', fontSize:'11px', fontWeight:600,
+                  background: s.done ? 'rgba(34,197,94,0.2)' : s.active ? 'rgba(212,175,55,0.2)' : 'rgba(253,248,240,0.06)',
+                  border: s.done ? '1px solid rgba(34,197,94,0.5)' : s.active ? '1px solid rgba(212,175,55,0.6)' : '1px solid rgba(253,248,240,0.15)',
+                  color: s.done ? '#4ade80' : s.active ? '#D9BC85' : 'rgba(253,248,240,0.3)',
+                }}>
+                  {s.done ? '✓' : i + 1}
+                </div>
+                {i < steps.length - 1 && (
+                  <div style={{width:'1px', height:'28px', background: s.done ? 'rgba(34,197,94,0.35)' : 'rgba(253,248,240,0.12)'}} />
+                )}
+              </div>
+              <div style={{paddingBottom:'22px'}}>
+                <div style={{
+                  fontSize:'13px', fontWeight: s.active ? 600 : 500,
+                  color: s.done ? 'rgba(253,248,240,0.75)' : s.active ? '#D9BC85' : 'rgba(253,248,240,0.35)',
+                }}>
+                  {s.label}
+                </div>
+                {s.active && (
+                  <div style={{fontSize:'11px', color:'rgba(212,175,55,0.45)', marginTop:'3px'}}>
+                    A verification specialist is checking your details now
+                  </div>
+                )}
+              </div>
+            </div>
+          ))}
+        </div>
+
+        <div className="anim-fade-up-3">
+          <button type="button" className="btn-gold" style={{marginBottom:'10px'}}
+            onClick={() => router.push('/')}>
+            Return to Homepage →
+          </button>
+          <p style={{textAlign:'center', fontSize:'11px', color:'rgba(212,175,55,0.3)'}}>
+            Need help? Contact vowsvenueslaviola@gmail.com
+          </p>
+        </div>
+      </AuthLayout>
+    )
+  }
 
   return (
     <AuthLayout step={2} quote="Your privacy is sacred — documents stay between you and our team.">
@@ -152,12 +288,14 @@ export default function KYCUploadPage() {
             className="vv-input"
             value={dob}
             max={maxDob}
+            min={minDob}
             required
             style={{colorScheme:'dark'}}
             onChange={e => {
               setDob(e.target.value)
               if (dobError) validateAge(e.target.value)
             }}
+            onBlur={e => validateAge(e.target.value)}
           />
           {dobError && (
             <div style={{marginTop:'6px',fontSize:'12px',color:'#fca5a5',display:'flex',alignItems:'center',gap:'6px'}}>
@@ -175,7 +313,7 @@ export default function KYCUploadPage() {
           <div style={{display:'grid',gridTemplateColumns:'repeat(3,1fr)',gap:'8px'}}>
             {docTypes.map(d => (
               <div key={d.value}
-                onClick={() => { setDocType(d.value); setFrontFile(null); setBackFile(null) }}
+                onClick={() => { setDocType(d.value); setFrontFile(null); setBackFile(null); setFrontError(''); setBackError('') }}
                 className="role-card"
                 style={docType===d.value ? {borderColor:'var(--gold)',background:'rgba(212,175,55,0.08)'} : {}}>
                 <div style={{fontSize:'22px',marginBottom:'4px'}}>{d.icon}</div>
@@ -187,9 +325,16 @@ export default function KYCUploadPage() {
 
         {/* ── UPLOAD ZONES ── */}
         <div className="anim-fade-up-3" style={{display:'flex',flexDirection:'column',gap:'10px',marginBottom:'20px'}}>
-          <UploadZone side="front" file={frontFile}/>
-          {sel.sides === 2 && <UploadZone side="back" file={backFile}/>}
+          <UploadZone side="front" file={frontFile} error={frontError}/>
+          {sel.sides === 2 && <UploadZone side="back" file={backFile} error={backError}/>}
         </div>
+
+        {submitError && (
+          <div className="anim-fade-up-3" style={{marginBottom:'16px',padding:'12px 14px',borderRadius:'10px',fontSize:'12px',color:'#fca5a5',
+            background:'rgba(220,38,38,0.08)',border:'1px solid rgba(220,38,38,0.2)'}}>
+            ⚠️ {submitError}
+          </div>
+        )}
 
         {/* ── SUBMIT ── */}
         <div className="anim-fade-up-4">
@@ -197,8 +342,8 @@ export default function KYCUploadPage() {
             type="submit"
             disabled={
               loading || !dob || !!dobError ||
-              !frontFile || frontFile.status !== 'done' ||
-              (sel.sides === 2 && (!backFile || backFile.status !== 'done'))
+              !frontFile || frontFile.status !== 'done' || !!frontError ||
+              (sel.sides === 2 && (!backFile || backFile.status !== 'done' || !!backError))
             }
             className="btn-gold"
             style={{marginBottom:'10px'}}>

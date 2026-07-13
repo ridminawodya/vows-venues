@@ -1,17 +1,20 @@
 "use client";
 
 /**
- * DEMO cross-account store for the "profile view request" flow between two
- * Marriage Seeker accounts (e.g. marriageseeker01 <-> marriageseeker02).
+ * Cross-account store for the "profile view request" flow between the two
+ * Marriage Seeker accounts (marriageseeker@gmail.com <-> marriageseeker02@gmail.com).
  *
  * IMPORTANT: This is a frontend-only simulation built on localStorage because
- * no Django backend/auth files were included in this upload. It lets you test
- * the full request -> accept -> pay -> unlock flow in one browser using the
- * account switcher, and will keep working across browser tabs of the same
- * browser. For real cross-device / cross-account behaviour (two different
- * people, two different devices) this logic needs to move server-side:
- * a ProfileViewRequest model + endpoints in your Django app, called here
- * instead of localStorage.
+ * no Django backend/auth files were included in this upload. ProfileRequestsPanel
+ * pulls the real logged-in identity from /auth/me/ (or /profiles/me/) when that
+ * endpoint is reachable, so on real devices each account sees its own name and
+ * its own incoming/outgoing requests. The request records themselves still live
+ * in localStorage, which is shared per-browser, not per-account — so today this
+ * only behaves correctly across two different browsers/devices (or one normal
+ * window + one incognito window), not two accounts open in the same browser
+ * profile at once. For true cross-device sync, move ProfileViewRequest storage
+ * server-side: a model + endpoints in your Django app, called here instead of
+ * localStorage.
  */
 
 export interface DemoAccount {
@@ -21,9 +24,42 @@ export interface DemoAccount {
 }
 
 export const DEMO_ACCOUNTS: DemoAccount[] = [
-  { email: "marriageseeker01@gmail.com", password: "marriageseeker01", fullName: "Oshi Perera" },
-  { email: "marriageseeker02@gmail.com", password: "marriageseeker02", fullName: "Imesha Senanayake" },
+  { email: "marriageseeker@gmail.com", password: "marriageseeker", fullName: "Marriage Seeker" },
+  { email: "marriageseeker02@gmail.com", password: "marriageseeker02", fullName: "Marriage Seeker 02" },
 ];
+
+/**
+ * Real display names get cached here (keyed by email) the moment a real
+ * logged-in user's name is known (e.g. from /auth/me/ or /profiles/me/),
+ * so both sides of the request flow show the actual name the person set
+ * in their profile instead of the generic placeholder above.
+ */
+const NAME_CACHE_KEY = "vv_identity_names";
+
+function readNameCache(): Record<string, string> {
+  if (!isBrowser()) return {};
+  try {
+    const raw = localStorage.getItem(NAME_CACHE_KEY);
+    return raw ? (JSON.parse(raw) as Record<string, string>) : {};
+  } catch {
+    return {};
+  }
+}
+
+export function cacheDisplayName(email: string, fullName: string) {
+  if (!isBrowser() || !email || !fullName) return;
+  const map = readNameCache();
+  if (map[email] === fullName) return;
+  map[email] = fullName;
+  localStorage.setItem(NAME_CACHE_KEY, JSON.stringify(map));
+  window.dispatchEvent(new Event(EVENT_NAME));
+}
+
+export function getDisplayName(email: string): string {
+  const cached = readNameCache()[email];
+  if (cached) return cached;
+  return getAccountByEmail(email).fullName;
+}
 
 export type RequestStatus = "pending" | "accepted" | "declined" | "paid";
 
@@ -94,8 +130,6 @@ export function getOutgoingRequests(email: string): ProfileViewRequest[] {
 }
 
 export function sendRequest(fromEmail: string, toEmail: string, message: string): ProfileViewRequest {
-  const from = getAccountByEmail(fromEmail);
-  const to = getAccountByEmail(toEmail);
   const requests = readRequests();
 
   const existing = requests.find(
@@ -106,9 +140,9 @@ export function sendRequest(fromEmail: string, toEmail: string, message: string)
   const newRequest: ProfileViewRequest = {
     id: `req_${Date.now()}`,
     fromEmail,
-    fromName: from.fullName,
+    fromName: getDisplayName(fromEmail),
     toEmail,
-    toName: to.fullName,
+    toName: getDisplayName(toEmail),
     message,
     status: "pending",
     createdAt: new Date().toISOString(),

@@ -70,8 +70,8 @@ export default function ProposalCard({
     <motion.div
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
-      whileHover={{ y: -5, boxShadow: '0 20px 40px rgba(125, 31, 63, 0.15)' }}
-      className="relative bg-white rounded-xl border-2 border-[#d4af37]/30 shadow-lg hover:shadow-xl transition-all overflow-hidden group w-full text-black"
+      whileHover={{ y: -5, boxShadow: '0 20px 40px rgba(169,60,73, 0.15)' }}
+      className="relative bg-white rounded-xl border-2 border-[#eaa488]/30 shadow-lg hover:shadow-xl transition-all overflow-hidden group w-full text-black"
     >
       {/* Decorative corner accent */}
       <div className="absolute top-0 right-0 w-24 h-24 opacity-30 pointer-events-none">
@@ -83,15 +83,15 @@ export default function ProposalCard({
           />
           <defs>
             <linearGradient id="goldGradientCard" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stopColor="#d4af37" />
-              <stop offset="100%" stopColor="#f0d76e" />
+              <stop offset="0%" stopColor="#eaa488" />
+              <stop offset="100%" stopColor="#eaa488" />
             </linearGradient>
           </defs>
         </svg>
       </div>
 
       {/* Ornamental top border line */}
-      <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-transparent via-[#d4af37] to-transparent opacity-60" />
+      <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-transparent via-[#eaa488] to-transparent opacity-60" />
       
       <div className="p-6 relative z-10">
         <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 mb-4">
@@ -102,10 +102,10 @@ export default function ProposalCard({
               style={{ backgroundColor: avatarColor }}
             >
               {senderName.charAt(0)}
-              <div className="absolute inset-0 rounded-full border-2 border-[#d4af37]/30" />
+              <div className="absolute inset-0 rounded-full border-2 border-[#eaa488]/30" />
             </motion.div>
             <div>
-              <h3 className="text-xl font-bold text-[#7d1f3f]">{senderName}</h3>
+              <h3 className="text-xl font-bold text-[#a93c49]">{senderName}</h3>
               <p className="text-sm text-gray-600 font-medium">
                 {age} years • {location}
               </p>
@@ -118,9 +118,9 @@ export default function ProposalCard({
         </div>
 
         {message && (
-          <div className="mb-4 p-3 bg-[#fef9f3] border border-[#d4af37]/20 rounded-lg">
+          <div className="mb-4 p-3 bg-[#feeec5] border border-[#eaa488]/20 rounded-lg">
             <div className="flex items-start gap-2">
-              <Mail className="w-4 h-4 text-[#d4af37] mt-0.5 flex-shrink-0" />
+              <Mail className="w-4 h-4 text-[#eaa488] mt-0.5 flex-shrink-0" />
               <p className="text-sm text-gray-700 italic">"{message}"</p>
             </div>
           </div>
@@ -129,7 +129,7 @@ export default function ProposalCard({
         <div className="mb-4">
           <div className="flex items-center justify-between mb-2">
             <span className="text-sm font-medium text-gray-700">Compatibility Score</span>
-            <span className="text-sm font-bold text-[#7d1f3f]">{compatibility}%</span>
+            <span className="text-sm font-bold text-[#a93c49]">{compatibility}%</span>
           </div>
           <div className="w-full h-2 bg-gray-200 rounded-full overflow-hidden">
             <motion.div
@@ -138,7 +138,7 @@ export default function ProposalCard({
               transition={{ duration: 1, ease: 'easeOut' }}
               className="h-full rounded-full"
               style={{
-                background: `linear-gradient(90deg, #7d1f3f 0%, #d4af37 100%)`,
+                background: `linear-gradient(90deg, #a93c49 0%, #eaa488 100%)`,
               }}
             />
           </div>
@@ -156,21 +156,21 @@ export default function ProposalCard({
             <button
               type="button"
               onClick={onDecline} // MATCHED: Triggering onDecline handler
-              className="flex-1 min-w-[80px] px-3 sm:px-4 py-2 bg-white border-2 border-[#c41e3a] text-[#c41e3a] rounded-lg hover:bg-red-50 transition-colors font-semibold text-sm"
+              className="flex-1 min-w-[80px] px-3 sm:px-4 py-2 bg-white border-2 border-[#a93c49] text-[#a93c49] rounded-lg hover:bg-red-50 transition-colors font-semibold text-sm"
             >
               Decline
             </button>
             <button
               type="button"
               onClick={onAccept}
-              className="flex-1 min-w-[80px] px-3 sm:px-4 py-2 bg-gradient-to-r from-[#7d1f3f] to-[#9c5050] text-white rounded-lg hover:shadow-lg transition-all font-semibold text-sm"
+              className="flex-1 min-w-[80px] px-3 sm:px-4 py-2 bg-gradient-to-r from-[#a93c49] to-[#a93c49] text-white rounded-lg hover:shadow-lg transition-all font-semibold text-sm"
             >
               Accept
             </button>
             <button
               type="button"
               onClick={onView}
-              className="px-3 sm:px-4 py-2 bg-[#d4af37] text-[#3d1f1f] rounded-lg hover:bg-[#b8932f] transition-colors font-semibold text-sm"
+              className="px-3 sm:px-4 py-2 bg-[#eaa488] text-[#4a1418] rounded-lg hover:bg-[#c97d5f] transition-colors font-semibold text-sm"
             >
               View Details
             </button>
@@ -179,7 +179,7 @@ export default function ProposalCard({
           <button
             type="button"
             onClick={onView}
-            className="w-full px-4 py-2.5 bg-[#d4af37] text-[#3d1f1f] rounded-lg hover:bg-[#b8932f] transition-colors font-semibold text-sm"
+            className="w-full px-4 py-2.5 bg-[#eaa488] text-[#4a1418] rounded-lg hover:bg-[#c97d5f] transition-colors font-semibold text-sm"
           >
             View Details
           </button>

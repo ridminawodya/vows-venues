@@ -1,10 +1,53 @@
 from django.contrib import admin
-from .models import WeddingServiceRequest
+
+from .models import (
+    ServiceCategory,
+    Couple,
+    WeddingServiceRequest,
+    ServiceUnlock,
+    ChatRequest,
+    FamilyMember,
+    BlockedProfile,
+)
+
+
+@admin.register(ServiceCategory)
+class ServiceCategoryAdmin(admin.ModelAdmin):
+    list_display = ("label", "key", "icon", "order", "is_active")
+    list_editable = ("order", "is_active")
+    ordering = ("order",)
+
+
+@admin.register(Couple)
+class CoupleAdmin(admin.ModelAdmin):
+    list_display = ("id", "user_one", "user_two", "matched_at", "is_active")
+    list_filter = ("is_active",)
+
 
 @admin.register(WeddingServiceRequest)
 class WeddingServiceRequestAdmin(admin.ModelAdmin):
-    # This displays columns clearly in a list view
-    list_display = ('full_name', 'email', 'phone', 'wedding_date', 'budget')
-    # Adds searchable criteria filters
-    search_fields = ('full_name', 'email', 'phone')
-    list_filter = ('wedding_date', 'wedding_style')
+    list_display = ("full_name", "email", "wedding_date", "status", "created_at")
+    list_filter = ("status", "wedding_style", "meal_type")
+    search_fields = ("full_name", "email", "phone")
+    filter_horizontal = ("services",)
+
+
+@admin.register(ServiceUnlock)
+class ServiceUnlockAdmin(admin.ModelAdmin):
+    list_display = ("couple", "user_one_consent", "user_two_consent", "unlocked_at")
+
+
+@admin.register(ChatRequest)
+class ChatRequestAdmin(admin.ModelAdmin):
+    list_display = ("from_user", "to_user", "status", "created_at")
+    list_filter = ("status",)
+
+
+@admin.register(FamilyMember)
+class FamilyMemberAdmin(admin.ModelAdmin):
+    list_display = ("name", "owner", "relation", "created_at")
+
+
+@admin.register(BlockedProfile)
+class BlockedProfileAdmin(admin.ModelAdmin):
+    list_display = ("owner", "blocked_user", "created_at")

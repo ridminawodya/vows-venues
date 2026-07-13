@@ -32,6 +32,8 @@ urlpatterns = [
     path('api/matchmaking/', include('matchmaking.urls')),
     path('api/', include('profiles.urls')),
     path('api/proposals/', include('proposals.urls')),
+    path("api/wedding-services/", include("wedding_services.urls")),
+     # ADD THIS
 
     # Commented out until these apps have a local urls.py file created:
     # path('api/', include('venues.urls')),

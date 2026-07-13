@@ -1,0 +1,37 @@
+/*
+  Couple Dashboard — Purple Theme
+  --------------------------------
+  Paste this block into your project's globals.css (inside :root),
+  or import this file directly from your root layout:
+    import "./marriage_seeker/theme-purple.css";
+
+  Every new component added for Wedding Services / Couple Dashboard
+  references these variables instead of hardcoded hex values, so the
+  whole theme can be re-skinned from one place.
+*/
+
+:root {
+  /* Backgrounds */
+  --bg-primary: #1a0f2e;      /* deep purple-navy page background */
+  --bg-primary-2: #150b24;    /* darker navy for footers / nav */
+  --bg-card: #241639;         /* card surface on dark background */
+  --bg-card-hover: #2e1b47;   /* card hover surface */
+  --bg-input: #1f1235;        /* form input surface */
+
+  /* Brand accents */
+  --purple: #6b21a8;          /* brand purple */
+  --purple-light: #a78bfa;    /* light violet, used in gradients */
+  --gold: #d4af37;            /* primary gold accent */
+  --gold-light: #e8c874;      /* lighter gold for hover states */
+  --gold-soft: rgba(212, 175, 55, 0.14);
+
+  /* Text */
+  --text-primary: #f5f2fb;
+  --text-muted: #b8adcf;
+  --text-faint: #7c6f96;
+
+  /* Status */
+  --success: #22c55e;
+  --danger: #ef4444;
+  --warning: #f59e0b;
+}
