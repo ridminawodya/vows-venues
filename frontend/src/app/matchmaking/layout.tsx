@@ -8,7 +8,7 @@ export const metadata: Metadata = {
 
 export default function MatchmakingLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="min-h-screen flex flex-col">
+    <div className="vv-matchmaking-pink-theme min-h-screen flex flex-col">
       {children}
     </div>
   );

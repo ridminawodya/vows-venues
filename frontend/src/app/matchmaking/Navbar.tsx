@@ -1,7 +1,8 @@
 "use client";
 import Link from "next/link";
+import Image from "next/image";
 import { usePathname } from "next/navigation";
-import { Heart, Home, SlidersHorizontal, Star } from "lucide-react";
+import { Home, SlidersHorizontal, Star } from "lucide-react";
 
 const links = [
   { href: "/", label: "Home", icon: Home },
@@ -16,11 +17,19 @@ export default function Navbar() {
   return (
     <header className="bg-white border-b border-stone-200">
       <div className="max-w-6xl mx-auto px-6 h-16 flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <div className="h-8 w-8 rounded-full bg-gradient-to-br from-brand-700 to-brand-500 flex items-center justify-center text-white">
-            <Heart size={16} />
+        <div className="flex items-center gap-2.5">
+          <Image
+            src="/images/applogo.png"
+            alt="Vows & Venues Logo"
+            width={38}
+            height={38}
+            className="h-[38px] w-[38px] rounded-full object-cover"
+            priority
+          />
+          <div className="leading-tight">
+            <p className="font-serif text-lg font-semibold text-[#5e1f47]">Vows &amp; Venues</p>
+            <p className="text-[10px] tracking-[0.25em] uppercase text-[#cc2d71]">.ONLINE</p>
           </div>
-          <span className="font-serif text-lg">Matchmaking Platform</span>
         </div>
 
         <nav className="hidden md:flex items-center gap-6">
