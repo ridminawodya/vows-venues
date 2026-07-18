@@ -197,7 +197,7 @@ export default function RegisterPage() {
     border: 'none',
     padding: 0,
     cursor: 'pointer',
-    color: 'rgba(197,160,89,0.6)',
+    color: 'rgba(204,45,113,0.72)',
     display: 'flex',
     alignItems: 'center',
   }
@@ -207,13 +207,13 @@ export default function RegisterPage() {
 
       {/* Title */}
       <div className="anim-fade-up mb-7">
-        <div className="text-xs tracking-[0.2em] uppercase mb-2" style={{color:'rgba(197,160,89,0.5)'}}>
+        <div className="text-xs tracking-[0.2em] uppercase mb-2" style={{color:'rgba(204,45,113,0.65)'}}>
           {mode === 'choose' ? 'Step 1 of 2' : 'Step 1 of 2 — Email'}
         </div>
         <h1 className="display-title text-4xl cream-text mb-2">
           Create your <span className="gold-text italic">account</span>
         </h1>
-        <p className="text-sm font-light" style={{color:'rgba(253,248,240,0.4)'}}>
+        <p className="text-sm font-light" style={{color:'rgba(94,31,71,0.68)'}}>
           Join Sri Lanka's most trusted wedding platform
         </p>
       </div>
@@ -241,7 +241,7 @@ export default function RegisterPage() {
           {/* Divider */}
           <div className="flex items-center gap-3">
             <div className="gold-rule flex-1" />
-            <span className="text-xs" style={{color:'rgba(197,160,89,0.4)'}}>or</span>
+            <span className="text-xs" style={{color:'rgba(94,31,71,0.55)'}}>or</span>
             <div className="gold-rule flex-1" />
           </div>
 
@@ -256,9 +256,9 @@ export default function RegisterPage() {
             </div>
           )}
 
-          <p className="text-center text-xs" style={{color:'rgba(197,160,89,0.35)'}}>
+          <p className="text-center text-xs" style={{color:'rgba(94,31,71,0.58)'}}>
             Already have an account?{' '}
-            <Link href="/registration/login" className="hover:underline transition-all" style={{color:'rgba(197,160,89,0.7)'}}>Sign in</Link>
+            <Link href="/registration/login" className="hover:underline transition-all" style={{color:'rgba(204,45,113,0.85)'}}>Sign in</Link>
           </p>
         </div>
       )}
@@ -270,7 +270,7 @@ export default function RegisterPage() {
           {/* Back button */}
           <button type="button" onClick={() => { setError(''); setMode('choose') }}
             className="text-xs mb-5 flex items-center gap-1 hover:underline"
-            style={{color:'rgba(197,160,89,0.5)', background:'none', border:'none', cursor:'pointer'}}>
+            style={{color:'rgba(204,45,113,0.75)', background:'none', border:'none', cursor:'pointer'}}>
             ← Back
           </button>
 
@@ -320,12 +320,12 @@ export default function RegisterPage() {
                   onClick={()=>selectRole(r.value)}>
                   <div className="text-2xl mb-2">{r.icon}</div>
                   <div className="text-xs font-body whitespace-pre-line leading-tight"
-                    style={{color: form.role===r.value ? '#D9BC85' : 'rgba(197,160,89,0.5)'}}>
+                      style={{color: form.role===r.value ? '#cc2d71' : 'rgba(94,31,71,0.65)'}}>
                     {r.label}
                   </div>
                   {form.role===r.value && (
                     <div className="absolute bottom-2 left-1/2 -translate-x-1/2 w-4 h-0.5 rounded-full"
-                      style={{background:'linear-gradient(90deg,transparent,#C5A059,transparent)'}} />
+                        style={{background:'linear-gradient(90deg,transparent,#e63f88,transparent)'}} />
                   )}
                 </div>
               ))}
@@ -404,9 +404,9 @@ export default function RegisterPage() {
                 </span>
               ) : 'Create Account →'}
             </button>
-            <p className="text-center text-xs" style={{color:'rgba(197,160,89,0.35)'}}>
+            <p className="text-center text-xs" style={{color:'rgba(94,31,71,0.58)'}}>
               Already have an account?{' '}
-              <Link href="/registration/login" className="hover:underline transition-all" style={{color:'rgba(197,160,89,0.7)'}}>Sign in</Link>
+              <Link href="/registration/login" className="hover:underline transition-all" style={{color:'rgba(204,45,113,0.85)'}}>Sign in</Link>
             </p>
           </div>
         </form>

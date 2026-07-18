@@ -109,7 +109,7 @@ function ShellInner({ children }: { children: React.ReactNode }) {
     <>
       <div
         className="relative h-screen w-screen flex text-[var(--text-primary)] overflow-hidden font-sans select-none"
-        style={{ background: "var(--bg-primary)" }}
+        style={{ background: "var(--bg-primary-grad)" }}
       >
         <FloatingParticles />
 
@@ -117,7 +117,7 @@ function ShellInner({ children }: { children: React.ReactNode }) {
           className={`h-full flex flex-col justify-between flex-shrink-0 border-r border-white/5 relative z-30 shadow-[4px_0_24px_rgba(107,33,168,0.35)] transition-all duration-300 ease-in-out animate-fade-in-left ${
             isSidebarOpen ? "w-[280px] opacity-100" : "w-0 opacity-0 overflow-hidden pointer-events-none border-none"
           }`}
-          style={{ background: "var(--bg-primary-2)" }}
+          style={{ background: "var(--bg-sidebar-grad)" }}
         >
           <div className="flex flex-col h-full justify-between overflow-hidden">
             <div>
@@ -181,7 +181,7 @@ function ShellInner({ children }: { children: React.ReactNode }) {
         <div className="flex-1 flex flex-col h-full overflow-hidden relative z-10 w-full">
           <header
             className="w-full h-[72px] px-6 flex items-center justify-between border-b border-white/5 relative z-40 flex-shrink-0 shadow-sm"
-            style={{ background: "var(--bg-primary-2)" }}
+            style={{ background: "var(--bg-header-grad)" }}
           >
             <div className="flex items-center gap-4">
               <button
@@ -212,7 +212,7 @@ function ShellInner({ children }: { children: React.ReactNode }) {
 
           <div
             className="px-8 py-3 border-b border-white/5 flex items-center gap-2"
-            style={{ background: "var(--bg-primary)" }}
+            style={{ background: "transparent" }}
           >
             <span className="text-[11px] font-black uppercase tracking-wider" style={{ color: "var(--text-faint)" }}>You are in</span>
             <span className="text-[11px] font-black uppercase tracking-wider" style={{ color: "var(--gold)" }}>
@@ -222,7 +222,7 @@ function ShellInner({ children }: { children: React.ReactNode }) {
 
           <main
             className="flex-1 w-full h-full p-6 lg:p-8 overflow-y-auto flex flex-col items-stretch gap-6"
-            style={{ background: "var(--bg-primary)" }}
+            style={{ background: "transparent" }}
           >
             {children}
           </main>
@@ -230,8 +230,8 @@ function ShellInner({ children }: { children: React.ReactNode }) {
       </div>
 
       {dialog.isOpen && (
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 z-[100] animate-in fade-in duration-200">
-          <div className="rounded-2xl max-w-sm w-full p-6 shadow-2xl border border-white/10" style={{ background: "var(--bg-card)" }}>
+        <div className="fixed inset-0 bg-[#220a1b]/55 backdrop-blur-[6px] flex items-center justify-center p-4 z-[100] animate-in fade-in duration-200">
+          <div className="rounded-2xl max-w-sm w-full p-6 shadow-2xl border border-white/20" style={{ background: "var(--bg-alert-grad)" }}>
             <div className="flex items-center gap-3 mb-4">
               <div className="w-10 h-10 rounded-xl flex items-center justify-center" style={{ background: "var(--gold-soft)" }}>
                 <ShieldAlert className="w-5 h-5" style={{ color: "var(--gold)" }} />
