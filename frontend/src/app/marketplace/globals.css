@@ -1,44 +1,38 @@
 @import "tailwindcss";
 
 /* ===================================================================
-   VOWS & VENUES — DESIGN TOKENS
-   Palette matched to the official brand hero (deep royal night +
-   antique gold + soft violet), used consistently across every page.
+   VOWS & VENUES — MARKETPLACE PINK TOKENS
 =================================================================== */
 :root{
-  /* Backgrounds */
-  --bg-primary:#1A0F2E;        /* deep purple-navy page background */
-  --bg-primary-2:#150B24;      /* darker navy for footers / nav */
-  --bg-card:#241639;           /* card surface on dark background */
-  --bg-card-hover:#2E1B47;     /* card hover surface */
-  --bg-input:#1F1235;          /* form input surface */
+  --bg-primary:#fff4fb;
+  --bg-primary-2:#fce7f3;
+  --bg-sidebar:#f8dcea;
+  --bg-card:#ffffff;
+  --bg-card-hover:#fff6fb;
+  --bg-input:#fff9fd;
 
-  /* Brand accents */
-  --purple:#6B21A8;            /* brand purple */
-  --purple-light:#A78BFA;      /* light violet, used in gradients */
-  --gold:#D4AF37;              /* primary gold accent */
-  --gold-light:#E8C874;        /* lighter gold for hover states */
-  --gold-soft:rgba(212,175,55,0.14);
+  --purple:#cc2d71;
+  --purple-light:#ff86b7;
+  --gold:#e63f88;
+  --gold-light:#ff7aad;
+  --gold-soft:rgba(230,63,136,0.14);
+  --pink-strong:#d8327a;
 
-  /* Legacy names kept for backward compatibility */
-  --burgundy:#6B21A8;
-  --cream:#FFF9F5;
-  --pink:#F8ECE8;
+  --burgundy:#cc2d71;
+  --cream:#fff8fc;
+  --pink:#fde6f1;
 
-  /* Text */
-  --text-primary:#FFFFFF;
-  --text-muted:#C9C2DC;        /* light lavender-gray body copy on dark bg */
-  --text-muted-2:#A79FC0;
-  --text-on-light:#241639;     /* dark text used on light/gold surfaces */
+  --text-primary:#3b1330;
+  --text-muted:#7f4768;
+  --text-muted-2:#a2698b;
+  --text-on-light:#ffffff;
 
-  /* Borders */
-  --border-gold:rgba(212,175,55,0.35);
-  --border-light:rgba(255,255,255,0.12);
+  --border-gold:rgba(230,63,136,0.28);
+  --border-light:rgba(230,63,136,0.16);
 
-  /* Status */
-  --success:#22C55E;
-  --danger:#EF4444;
-  --warning:#D4AF37;
+  --success:#1f9a5b;
+  --danger:#e44261;
+  --warning:#d97706;
 }
 
 body{
@@ -50,10 +44,13 @@ body{
    REUSABLE UTILITY CLASSES
 =================================================================== */
 
-/* Page wrapper gradient (dark, royal-night) */
+/* Page wrapper gradient */
 .vv-page{
   min-height:100vh;
-  background:linear-gradient(160deg,#1A0F2E 0%, #190E2C 45%, #150B24 100%);
+  background:
+    radial-gradient(circle at 14% 8%, rgba(255, 186, 217, 0.38) 0%, transparent 30%),
+    radial-gradient(circle at 88% 18%, rgba(255, 199, 226, 0.42) 0%, transparent 36%),
+    linear-gradient(165deg, #fff4fb 0%, #feeef6 54%, #fce7f3 100%);
 }
 
 /* Card surface */
@@ -61,7 +58,7 @@ body{
   background:var(--bg-card);
   border:1px solid var(--border-gold);
   border-radius:1.5rem;
-  box-shadow:0 20px 45px rgba(0,0,0,0.35);
+  box-shadow:0 14px 34px rgba(230,63,136,0.14);
 }
 
 /* Section heading */
@@ -71,7 +68,7 @@ body{
 }
 
 .vv-eyebrow{
-  color:var(--gold);
+  color:var(--purple);
   text-transform:uppercase;
   letter-spacing:3px;
   font-weight:600;
@@ -103,16 +100,16 @@ body{
 
 .vv-label{
   display:block;
-  color:var(--gold-light);
+  color:var(--purple);
   font-weight:600;
   margin-bottom:0.4rem;
   font-size:0.9rem;
 }
 
-/* Primary gradient button (purple -> gold), matches hero CTA */
+/* Primary gradient button */
 .vv-btn-gold{
-  background:linear-gradient(90deg,#8B5CF6 0%, #A78BFA 45%, #D4AF37 100%);
-  color:#1A0F2E;
+  background:linear-gradient(120deg,#ff8bb6 0%, #e63f88 55%, #cc2d71 100%);
+  color:#fff;
   font-weight:700;
   padding:0.85rem 2rem;
   border-radius:9999px;
@@ -122,14 +119,14 @@ body{
 }
 .vv-btn-gold:hover{
   transform:translateY(-2px);
-  box-shadow:0 10px 25px rgba(212,175,55,0.35);
+  box-shadow:0 10px 25px rgba(230,63,136,0.32);
   opacity:0.95;
 }
 
 /* Secondary outline button, matches "Explore Journey" */
 .vv-btn-outline{
   background:transparent;
-  color:var(--text-primary);
+  color:var(--purple);
   border:1px solid var(--border-gold);
   font-weight:600;
   padding:0.85rem 2rem;
@@ -139,7 +136,7 @@ body{
   text-align:center;
 }
 .vv-btn-outline:hover{
-  border-color:var(--gold);
+  border-color:var(--purple);
   background:var(--gold-soft);
 }
 
@@ -169,23 +166,34 @@ body{
   border-radius:9999px;
 }
 .vv-badge-pending{
-  background:rgba(212,175,55,0.15);
-  color:var(--gold-light);
-  border:1px solid rgba(212,175,55,0.4);
+  background:rgba(230,63,136,0.11);
+  color:var(--purple);
+  border:1px solid rgba(230,63,136,0.34);
 }
 .vv-badge-approved{
-  background:rgba(34,197,94,0.15);
-  color:#4ADE80;
-  border:1px solid rgba(34,197,94,0.4);
+  background:rgba(31,154,91,0.12);
+  color:var(--success);
+  border:1px solid rgba(31,154,91,0.3);
 }
 .vv-badge-rejected{
-  background:rgba(239,68,68,0.15);
-  color:#F87171;
-  border:1px solid rgba(239,68,68,0.4);
+  background:rgba(228,66,97,0.12);
+  color:var(--danger);
+  border:1px solid rgba(228,66,97,0.3);
 }
 
 /* Scrollbar (subtle, matches theme) */
 ::-webkit-scrollbar{ width:10px; height:10px; }
-::-webkit-scrollbar-track{ background:var(--bg-primary-2); }
-::-webkit-scrollbar-thumb{ background:var(--purple); border-radius:8px; }
-::-webkit-scrollbar-thumb:hover{ background:var(--gold); }
+::-webkit-scrollbar-track{ background:#f6ddea; }
+::-webkit-scrollbar-thumb{ background:#e26b9e; border-radius:8px; }
+::-webkit-scrollbar-thumb:hover{ background:#cc2d71; }
+
+.vv-page .text-white,
+.vv-page .text-white\/80,
+.vv-page .text-white\/70,
+.vv-page .text-white\/50 {
+  color: var(--text-primary) !important;
+}
+
+.vv-page .vv-text-muted {
+  color: var(--text-muted) !important;
+}

@@ -79,14 +79,14 @@ export default function VendorSidebar() {
   };
 
   const linkClass =
-    "flex items-center gap-3 p-4 rounded-2xl transition-all duration-300 text-white/85 hover:text-[#1A0F2E]";
+    "flex items-center gap-3 p-4 rounded-2xl transition-all duration-300 text-[#6a234e] hover:text-white";
 
   return (
     <div
       className="
       w-72
       h-screen
-      text-white
+      text-[#4a1a39]
       fixed
       left-0
       top-0
@@ -96,13 +96,13 @@ export default function VendorSidebar() {
       shadow-2xl
       border-r
     "
-      style={{ background: "var(--bg-primary-2)", borderColor: "var(--border-gold)" }}
+      style={{ background: "var(--bg-sidebar)", borderColor: "var(--border-gold)" }}
     >
       <div>
         {/* Logo */}
 
         <div className="p-8 border-b" style={{ borderColor: "var(--border-gold)" }}>
-          <h1 className="text-3xl font-bold text-white">
+          <h1 className="text-3xl font-bold text-[#4a1a39]">
             Vows
             <span style={{ color: "var(--gold)" }}>&amp;</span>
             Venues
@@ -115,42 +115,42 @@ export default function VendorSidebar() {
 
         <div className="mt-8 px-4 space-y-3">
           <Link href="/marketplace/vendor-dashboard">
-            <div className={linkClass} onMouseEnter={(e)=>e.currentTarget.style.background="var(--gold)"} onMouseLeave={(e)=>e.currentTarget.style.background="transparent"}>
+            <div className={linkClass} onMouseEnter={(e)=>{e.currentTarget.style.background="var(--pink-strong)"; e.currentTarget.style.color="#ffffff";}} onMouseLeave={(e)=>{e.currentTarget.style.background="transparent"; e.currentTarget.style.color="#6a234e";}}>
               <LayoutDashboard size={22} />
               <span>Overview</span>
             </div>
           </Link>
 
           <Link href="/marketplace/vendor-dashboard/profile">
-            <div className={linkClass} onMouseEnter={(e)=>e.currentTarget.style.background="var(--gold)"} onMouseLeave={(e)=>e.currentTarget.style.background="transparent"}>
+            <div className={linkClass} onMouseEnter={(e)=>{e.currentTarget.style.background="var(--pink-strong)"; e.currentTarget.style.color="#ffffff";}} onMouseLeave={(e)=>{e.currentTarget.style.background="transparent"; e.currentTarget.style.color="#6a234e";}}>
               👤
               <span>Profile</span>
             </div>
           </Link>
 
           <Link href="/marketplace/vendor-dashboard/packages">
-            <div className={linkClass} onMouseEnter={(e)=>e.currentTarget.style.background="var(--gold)"} onMouseLeave={(e)=>e.currentTarget.style.background="transparent"}>
+            <div className={linkClass} onMouseEnter={(e)=>{e.currentTarget.style.background="var(--pink-strong)"; e.currentTarget.style.color="#ffffff";}} onMouseLeave={(e)=>{e.currentTarget.style.background="transparent"; e.currentTarget.style.color="#6a234e";}}>
               <Package size={22} />
               <span>Packages</span>
             </div>
           </Link>
 
           <Link href="/marketplace/vendor-dashboard/availability">
-            <div className={linkClass} onMouseEnter={(e)=>e.currentTarget.style.background="var(--gold)"} onMouseLeave={(e)=>e.currentTarget.style.background="transparent"}>
+            <div className={linkClass} onMouseEnter={(e)=>{e.currentTarget.style.background="var(--pink-strong)"; e.currentTarget.style.color="#ffffff";}} onMouseLeave={(e)=>{e.currentTarget.style.background="transparent"; e.currentTarget.style.color="#6a234e";}}>
               <CalendarDays size={22} />
               <span>Availability</span>
             </div>
           </Link>
 
           <Link href="/marketplace/vendor-dashboard/portfolio">
-            <div className={linkClass} onMouseEnter={(e)=>e.currentTarget.style.background="var(--gold)"} onMouseLeave={(e)=>e.currentTarget.style.background="transparent"}>
+            <div className={linkClass} onMouseEnter={(e)=>{e.currentTarget.style.background="var(--pink-strong)"; e.currentTarget.style.color="#ffffff";}} onMouseLeave={(e)=>{e.currentTarget.style.background="transparent"; e.currentTarget.style.color="#6a234e";}}>
               <Images size={22} />
               <span>Portfolio</span>
             </div>
           </Link>
 
           <Link href="/marketplace/vendor-dashboard/notifications">
-            <div className={linkClass} onMouseEnter={(e)=>e.currentTarget.style.background="var(--gold)"} onMouseLeave={(e)=>e.currentTarget.style.background="transparent"}>
+            <div className={linkClass} onMouseEnter={(e)=>{e.currentTarget.style.background="var(--pink-strong)"; e.currentTarget.style.color="#ffffff";}} onMouseLeave={(e)=>{e.currentTarget.style.background="transparent"; e.currentTarget.style.color="#6a234e";}}>
               <Bell size={22} />
 
               <span>Notifications</span>
@@ -178,7 +178,7 @@ export default function VendorSidebar() {
           </Link>
 
           <Link href="/marketplace/vendor-dashboard/reviews">
-            <div className={linkClass} onMouseEnter={(e)=>e.currentTarget.style.background="var(--gold)"} onMouseLeave={(e)=>e.currentTarget.style.background="transparent"}>
+            <div className={linkClass} onMouseEnter={(e)=>{e.currentTarget.style.background="var(--pink-strong)"; e.currentTarget.style.color="#ffffff";}} onMouseLeave={(e)=>{e.currentTarget.style.background="transparent"; e.currentTarget.style.color="#6a234e";}}>
               ⭐
               <span>Reviews</span>
             </div>
@@ -191,7 +191,7 @@ export default function VendorSidebar() {
       <div className="p-5">
         <div
           className="rounded-2xl p-4 mb-4"
-          style={{ background: "rgba(255,255,255,0.05)", border: "1px solid var(--border-gold)" }}
+          style={{ background: "rgba(255,255,255,0.78)", border: "1px solid var(--border-gold)" }}
         >
           <div className="flex items-center gap-3">
             <div
@@ -204,13 +204,13 @@ export default function VendorSidebar() {
               justify-center
               font-bold
             "
-              style={{ background: "var(--gold)", color: "#1A0F2E" }}
+              style={{ background: "var(--pink-strong)", color: "#ffffff" }}
             >
               {vendor.name.charAt(0).toUpperCase()}
             </div>
 
             <div>
-              <h3 className="font-semibold text-white">{vendor.name}</h3>
+              <h3 className="font-semibold text-[#4a1a39]">{vendor.name}</h3>
 
               <p className="text-sm vv-text-muted">
                 {vendor.verified ? "Verified Vendor" : "Vendor"}
@@ -230,7 +230,7 @@ export default function VendorSidebar() {
             }
           }}
           className="w-full flex items-center justify-center gap-2 font-semibold py-3 rounded-2xl hover:scale-105 transition-all duration-300"
-          style={{ background: "var(--gold)", color: "#1A0F2E" }}
+          style={{ background: "linear-gradient(120deg, #ff8bb6 0%, #e63f88 55%, #cc2d71 100%)", color: "#ffffff" }}
         >
           <LogOut size={20} />
           Logout
