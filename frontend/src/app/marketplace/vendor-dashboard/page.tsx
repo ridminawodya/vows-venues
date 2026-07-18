@@ -67,7 +67,7 @@ export default function Dashboard() {
       <h3 className="vv-text-muted">{label}</h3>
       <p
         className="text-5xl font-bold mt-3"
-        style={{ color: gold ? "var(--gold)" : "#FFFFFF" }}
+        style={{ color: gold ? "var(--gold)" : "var(--text-primary)" }}
       >
         {value}
       </p>

@@ -3,7 +3,7 @@
 export default function CoupleSVG() {
   return (
     <svg
-      className="w-[300px] md:w-[380px] h-auto animate-float opacity-95 drop-shadow-[0_0_30px_rgba(212,175,55,0.15)]"
+      className="w-[300px] md:w-[380px] h-auto animate-float opacity-95 drop-shadow-[0_0_30px_rgba(230,126,122,0.2)]"
       viewBox="0 0 500 550"
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
@@ -11,14 +11,14 @@ export default function CoupleSVG() {
       <defs>
         {/* Luxury Purple & Gold Gradients */}
         <linearGradient id="goldGlow" x1="0" y1="0" x2="500" y2="550" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#F8F6F1" />
-          <stop offset="50%" stopColor="#D4AF37" />
-          <stop offset="100%" stopColor="#9a7b3e" />
+          <stop offset="0%" stopColor="#F8C8BE" />
+          <stop offset="50%" stopColor="#E67E7A" />
+          <stop offset="100%" stopColor="#C85D5D" />
         </linearGradient>
         
         <linearGradient id="silhouetteGrad" x1="200" y1="200" x2="300" y2="400" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#F8F6F1" stopOpacity="0.9" />
-          <stop offset="100%" stopColor="#D4AF37" stopOpacity="0.75" />
+          <stop offset="0%" stopColor="#F8C8BE" stopOpacity="0.9" />
+          <stop offset="100%" stopColor="#E67E7A" stopOpacity="0.75" />
         </linearGradient>
       </defs>
 
@@ -65,7 +65,7 @@ export default function CoupleSVG() {
         opacity="0.9"
       />
       {/* Ornate under-roof pattern strip */}
-      <path d="M 175 222 Q 250 210 325 222" stroke="#1A0F2E" strokeWidth="2" fill="none" opacity="0.4"/>
+      <path d="M 175 222 Q 250 210 325 222" stroke="#2E2E2E" strokeWidth="2" fill="none" opacity="0.2"/>
 
       {/* ================= PILLARS ================= */}
       {/* Left Outer Pillar */}
@@ -146,9 +146,9 @@ export default function CoupleSVG() {
       </g>
 
       {/* Ambient Sparkles */}
-      <circle cx="130" cy="180" r="1.5" fill="#D4AF37" opacity="0.6" />
-      <circle cx="370" cy="180" r="1.5" fill="#D4AF37" opacity="0.6" />
-      <circle cx="250" cy="36"   r="2"   fill="#D4AF37" opacity="0.5" />
+      <circle cx="130" cy="180" r="1.5" fill="#E67E7A" opacity="0.6" />
+      <circle cx="370" cy="180" r="1.5" fill="#E67E7A" opacity="0.6" />
+      <circle cx="250" cy="36"   r="2"   fill="#E67E7A" opacity="0.5" />
     </svg>
   );
 }

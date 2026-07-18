@@ -134,13 +134,13 @@ export default function LoginPage() {
   return (
     <AuthLayout quote="Thousands of Sri Lankan families trust us to find their perfect match.">
       <div className="anim-fade-up" style={{ marginBottom: '28px' }}>
-        <div style={{ fontSize: '10px', letterSpacing: '0.2em', textTransform: 'uppercase', color: 'rgba(197,160,89,0.5)', marginBottom: '8px' }}>
+        <div style={{ fontSize: '10px', letterSpacing: '0.2em', textTransform: 'uppercase', color: 'rgba(204,45,113,0.65)', marginBottom: '8px' }}>
           Welcome back
         </div>
         <h1 className="display-title cream-text" style={{ fontSize: '40px', marginBottom: '6px' }}>
           Sign <span className="gold-text italic">in</span>
         </h1>
-        <p style={{ fontSize: '13px', color: 'rgba(253,248,240,0.35)', fontWeight: 300 }}>
+        <p style={{ fontSize: '13px', color: 'rgba(94,31,71,0.68)', fontWeight: 300 }}>
           Access your Vows &amp; Venues account
         </p>
       </div>
@@ -165,7 +165,7 @@ export default function LoginPage() {
         <div className="anim-fade-up-2" style={{ marginBottom: '8px' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
             <label className="field-label" style={{ marginBottom: 0 }}>Password</label>
-            <Link href="/registration/forgot-password" style={{ fontSize: '11px', color: 'rgba(197,160,89,0.5)', textDecoration: 'none' }}>
+            <Link href="/registration/forgot-password" style={{ fontSize: '11px', color: 'rgba(204,45,113,0.7)', textDecoration: 'none' }}>
               Forgot?
             </Link>
           </div>
@@ -183,7 +183,7 @@ export default function LoginPage() {
             <button
               type="button"
               onClick={() => setShowPw(!showPw)}
-              style={{ position: 'absolute', right: '14px', top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', cursor: 'pointer', color: 'rgba(197,160,89,0.4)', fontSize: '16px' }}
+              style={{ position: 'absolute', right: '14px', top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', cursor: 'pointer', color: 'rgba(204,45,113,0.6)', fontSize: '16px' }}
             >
               {showPw ? '👁️' : '🙈'}
             </button>
@@ -197,9 +197,9 @@ export default function LoginPage() {
             id="rem"
             checked={remember}
             onChange={e => setRemember(e.target.checked)}
-            style={{ accentColor: '#C5A059', width: '14px', height: '14px', cursor: 'pointer' }}
+            style={{ accentColor: '#e63f88', width: '14px', height: '14px', cursor: 'pointer' }}
           />
-          <label htmlFor="rem" style={{ fontSize: '12px', color: 'rgba(197,160,89,0.4)', cursor: 'pointer' }}>
+          <label htmlFor="rem" style={{ fontSize: '12px', color: 'rgba(94,31,71,0.7)', cursor: 'pointer' }}>
             Remember me for 30 days
           </label>
         </div>
@@ -217,7 +217,7 @@ export default function LoginPage() {
 
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
             <div className="gold-rule" style={{ flex: 1 }} />
-            <span style={{ fontSize: '11px', color: 'rgba(197,160,89,0.3)' }}>or continue with</span>
+            <span style={{ fontSize: '11px', color: 'rgba(94,31,71,0.5)' }}>or continue with</span>
             <div className="gold-rule" style={{ flex: 1 }} />
           </div>
 
@@ -242,9 +242,9 @@ export default function LoginPage() {
           </button>
         </div>
 
-        <p className="anim-fade-up-4" style={{ textAlign: 'center', fontSize: '12px', color: 'rgba(197,160,89,0.3)', marginTop: '20px' }}>
+        <p className="anim-fade-up-4" style={{ textAlign: 'center', fontSize: '12px', color: 'rgba(94,31,71,0.58)', marginTop: '20px' }}>
           No account?{' '}
-          <Link href="/registration/register" style={{ color: 'rgba(197,160,89,0.65)', textDecoration: 'none' }}>
+          <Link href="/registration/register" style={{ color: 'rgba(204,45,113,0.85)', textDecoration: 'none' }}>
             Register now
           </Link>
         </p>
