@@ -207,7 +207,7 @@ export default function RegisterPage() {
 
       {/* Title */}
       <div className="anim-fade-up mb-7">
-        <div className="text-xs tracking-[0.2em] uppercase mb-2" style={{color:'rgba(204,45,113,0.65)'}}>
+        <div className="text-sm tracking-[0.16em] uppercase mb-2" style={{color:'rgba(204,45,113,0.72)'}}>
           {mode === 'choose' ? 'Step 1 of 2' : 'Step 1 of 2 — Email'}
         </div>
         <h1 className="display-title text-4xl cream-text mb-2">
@@ -241,7 +241,7 @@ export default function RegisterPage() {
           {/* Divider */}
           <div className="flex items-center gap-3">
             <div className="gold-rule flex-1" />
-            <span className="text-xs" style={{color:'rgba(94,31,71,0.55)'}}>or</span>
+            <span className="text-sm" style={{color:'rgba(94,31,71,0.64)'}}>or</span>
             <div className="gold-rule flex-1" />
           </div>
 
@@ -256,7 +256,7 @@ export default function RegisterPage() {
             </div>
           )}
 
-          <p className="text-center text-xs" style={{color:'rgba(94,31,71,0.58)'}}>
+          <p className="text-center text-sm" style={{color:'rgba(94,31,71,0.66)'}}>
             Already have an account?{' '}
             <Link href="/registration/login" className="hover:underline transition-all" style={{color:'rgba(204,45,113,0.85)'}}>Sign in</Link>
           </p>
@@ -269,7 +269,7 @@ export default function RegisterPage() {
 
           {/* Back button */}
           <button type="button" onClick={() => { setError(''); setMode('choose') }}
-            className="text-xs mb-5 flex items-center gap-1 hover:underline"
+            className="text-sm mb-5 flex items-center gap-1 hover:underline"
             style={{color:'rgba(204,45,113,0.75)', background:'none', border:'none', cursor:'pointer'}}>
             ← Back
           </button>
@@ -404,7 +404,7 @@ export default function RegisterPage() {
                 </span>
               ) : 'Create Account →'}
             </button>
-            <p className="text-center text-xs" style={{color:'rgba(94,31,71,0.58)'}}>
+            <p className="text-center text-sm" style={{color:'rgba(94,31,71,0.66)'}}>
               Already have an account?{' '}
               <Link href="/registration/login" className="hover:underline transition-all" style={{color:'rgba(204,45,113,0.85)'}}>Sign in</Link>
             </p>

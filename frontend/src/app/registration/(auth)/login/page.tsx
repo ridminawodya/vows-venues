@@ -134,7 +134,7 @@ export default function LoginPage() {
   return (
     <AuthLayout quote="Thousands of Sri Lankan families trust us to find their perfect match.">
       <div className="anim-fade-up" style={{ marginBottom: '28px' }}>
-        <div style={{ fontSize: '10px', letterSpacing: '0.2em', textTransform: 'uppercase', color: 'rgba(204,45,113,0.65)', marginBottom: '8px' }}>
+        <div style={{ fontSize: '12px', letterSpacing: '0.16em', textTransform: 'uppercase', color: 'rgba(204,45,113,0.7)', marginBottom: '8px' }}>
           Welcome back
         </div>
         <h1 className="display-title cream-text" style={{ fontSize: '40px', marginBottom: '6px' }}>
@@ -165,7 +165,7 @@ export default function LoginPage() {
         <div className="anim-fade-up-2" style={{ marginBottom: '8px' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
             <label className="field-label" style={{ marginBottom: 0 }}>Password</label>
-            <Link href="/registration/forgot-password" style={{ fontSize: '11px', color: 'rgba(204,45,113,0.7)', textDecoration: 'none' }}>
+            <Link href="/registration/forgot-password" style={{ fontSize: '12px', color: 'rgba(204,45,113,0.75)', textDecoration: 'none' }}>
               Forgot?
             </Link>
           </div>
@@ -199,7 +199,7 @@ export default function LoginPage() {
             onChange={e => setRemember(e.target.checked)}
             style={{ accentColor: '#e63f88', width: '14px', height: '14px', cursor: 'pointer' }}
           />
-          <label htmlFor="rem" style={{ fontSize: '12px', color: 'rgba(94,31,71,0.7)', cursor: 'pointer' }}>
+          <label htmlFor="rem" style={{ fontSize: '13px', color: 'rgba(94,31,71,0.78)', cursor: 'pointer' }}>
             Remember me for 30 days
           </label>
         </div>
@@ -217,7 +217,7 @@ export default function LoginPage() {
 
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
             <div className="gold-rule" style={{ flex: 1 }} />
-            <span style={{ fontSize: '11px', color: 'rgba(94,31,71,0.5)' }}>or continue with</span>
+            <span style={{ fontSize: '12px', color: 'rgba(94,31,71,0.62)' }}>or continue with</span>
             <div className="gold-rule" style={{ flex: 1 }} />
           </div>
 
