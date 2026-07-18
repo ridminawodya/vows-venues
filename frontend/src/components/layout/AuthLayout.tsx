@@ -1,6 +1,6 @@
 'use client'
-import { useEffect, useRef, useState } from 'react'
-import Logo from './Logo' // Importing your dedicated Logo component
+import Image from 'next/image'
+import { useState } from 'react'
 
 interface AuthLayoutProps {
   children: React.ReactNode
@@ -28,22 +28,53 @@ const LANGS: Record<string, Record<string, string>> = {
   },
 }
 
-function Particles() {
-  const ref = useRef<HTMLDivElement>(null)
-  useEffect(() => {
-    const el = ref.current; if (!el) return
-    const spawn = () => {
-      const p = document.createElement('div')
-      p.style.cssText = `position:absolute;border-radius:50%;pointer-events:none;
-        left:${Math.random()*100}%;bottom:0;opacity:0;
-        width:${1+Math.random()*3}px;height:${1+Math.random()*3}px;
-        background:rgba(230,63,136,${0.2+Math.random()*0.5});
-        animation:particleFly ${2+Math.random()*4}s ${Math.random()*2}s ease-out forwards`
-      el.appendChild(p); setTimeout(()=>p.remove(),7000)
-    }
-    const id = setInterval(spawn,500); return ()=>clearInterval(id)
-  },[])
-  return <div ref={ref} className="absolute inset-0 overflow-hidden pointer-events-none"/>
+const AUTH_PETALS = [
+  { left: 3, size: 16, duration: 12.5, delay: 0.2, blur: 0.3, sway: 3.6, opacity: 0.78 },
+  { left: 8, size: 22, duration: 15.5, delay: 1.6, blur: 0, sway: 4.5, opacity: 0.84 },
+  { left: 14, size: 30, duration: 18, delay: 0.9, blur: 0.8, sway: 5.2, opacity: 0.6 },
+  { left: 20, size: 18, duration: 13.8, delay: 2.7, blur: 0.2, sway: 4.1, opacity: 0.8 },
+  { left: 26, size: 24, duration: 16.4, delay: 0.5, blur: 0.5, sway: 4.9, opacity: 0.72 },
+  { left: 32, size: 16, duration: 12.9, delay: 3.1, blur: 0, sway: 3.8, opacity: 0.82 },
+  { left: 38, size: 34, duration: 19.5, delay: 1.3, blur: 1.1, sway: 5.6, opacity: 0.55 },
+  { left: 44, size: 19, duration: 14.8, delay: 0.1, blur: 0.2, sway: 4.3, opacity: 0.77 },
+  { left: 50, size: 26, duration: 17.2, delay: 2.2, blur: 0.7, sway: 5.1, opacity: 0.66 },
+  { left: 56, size: 15, duration: 12.6, delay: 3.4, blur: 0, sway: 3.6, opacity: 0.79 },
+  { left: 62, size: 28, duration: 18.2, delay: 0.7, blur: 0.9, sway: 5.4, opacity: 0.61 },
+  { left: 68, size: 20, duration: 15.1, delay: 2.8, blur: 0.3, sway: 4.4, opacity: 0.74 },
+  { left: 74, size: 16, duration: 13.2, delay: 1.1, blur: 0.1, sway: 3.9, opacity: 0.81 },
+  { left: 80, size: 27, duration: 17.8, delay: 2.5, blur: 0.8, sway: 5.2, opacity: 0.63 },
+  { left: 86, size: 33, duration: 19.7, delay: 1.8, blur: 1.2, sway: 5.7, opacity: 0.54 },
+  { left: 92, size: 18, duration: 14.4, delay: 3.0, blur: 0.2, sway: 4.2, opacity: 0.78 },
+]
+
+function DreamyLayeredPetals() {
+  return (
+    <div className="vv-auth-petals" aria-hidden="true">
+      {AUTH_PETALS.map((petal, i) => (
+        <div
+          key={`${petal.left}-${i}`}
+          className="vv-auth-petal-lane"
+          style={{
+            left: `${petal.left}%`,
+            animationDuration: `${petal.sway}s`,
+            animationDelay: `${petal.delay * -0.25}s`,
+          }}
+        >
+          <span
+            className="vv-auth-petal"
+            style={{
+              width: `${petal.size}px`,
+              height: `${Math.round(petal.size * 1.2)}px`,
+              opacity: petal.opacity,
+              filter: `blur(${petal.blur}px)`,
+              animationDuration: `${petal.duration}s, ${Math.max(4.6, petal.duration * 0.42)}s`,
+              animationDelay: `${petal.delay}s`,
+            }}
+          />
+        </div>
+      ))}
+    </div>
+  )
 }
 
 export default function AuthLayout({ children, step, quote }: AuthLayoutProps) {
@@ -58,6 +89,7 @@ export default function AuthLayout({ children, step, quote }: AuthLayoutProps) {
         background: "radial-gradient(circle at 16% 22%, rgba(255,145,195,0.28) 0%, transparent 30%), radial-gradient(circle at 86% 80%, rgba(230,63,136,0.24) 0%, transparent 33%), radial-gradient(circle at 50% 8%, rgba(255,191,220,0.2) 0%, transparent 28%), linear-gradient(135deg, #fff1f8 0%, #ffd9ea 45%, #ffc6e1 100%)",
       }}
     >
+      <DreamyLayeredPetals/>
       <div className="pattern-overlay"/>
 
       {/* ambient blobs */}
@@ -70,7 +102,6 @@ export default function AuthLayout({ children, step, quote }: AuthLayoutProps) {
           {/* ── LEFT panel ── */}
           <div className="relative flex flex-col items-center justify-between py-14 px-10 overflow-hidden"
             style={{background:'linear-gradient(165deg, rgba(255,206,230,0.92) 0%, rgba(247,172,211,0.9) 45%, rgba(229,133,191,0.88) 100%)'}}>
-            <Particles/>
             <div className="gold-corner gold-corner-tl"/><div className="gold-corner gold-corner-bl"/>
 
             {/* Rotating mandala bg */}
@@ -88,19 +119,57 @@ export default function AuthLayout({ children, step, quote }: AuthLayoutProps) {
               </svg>
             </div>
 
-            {/* Logo Section Refactored to use Component */}
-            <div className="relative z-10 text-center">
-              <Logo size="lg" />
+            {/* Brand section with centered logo after title text */}
+            <div className="relative z-10 text-center mt-8">
+              <div className="leading-none">
+                <div
+                  style={{
+                    fontFamily: "'Cormorant Garamond',serif",
+                    fontWeight: 600,
+                    letterSpacing: '0.02em',
+                    color: '#5e1f47',
+                    fontSize: '46px',
+                    lineHeight: '1.02',
+                  }}
+                >
+                  Vows &amp; Venues
+                </div>
+                <div
+                  style={{
+                    fontFamily: "'Jost',sans-serif",
+                    color: '#aa4d8f',
+                    letterSpacing: '0.22em',
+                    textTransform: 'uppercase',
+                    fontSize: '13px',
+                    marginTop: '6px',
+                  }}
+                >
+                  .online
+                </div>
+
+
+
+              </div>
+              <div className="mt-7 flex w-full justify-center">
+                <Image
+                  src="/images/applogo.png"
+                  alt="Vows and Venues"
+                  width={250}
+                  height={250}
+                  className="mx-auto h-[250px] w-[250px] rounded-full object-cover shadow-[0_16px_40px_rgba(230,56,136,0.26)]"
+                  priority
+                />
+              </div>
               <div className="gold-rule w-20 mx-auto mt-4"/>
             </div>
 
             {/* Quote */}
             <div className="relative z-10 text-center px-2">
-              <div style={{color:'rgba(183,40,106,0.25)',fontFamily:"'Cormorant Garamond',serif",fontSize:'80px',lineHeight:'0.5',marginBottom:'10px'}}>"</div>
+             
               <p style={{fontFamily:"'Cormorant Garamond',serif",fontStyle:'italic',color:'rgba(80,24,58,0.72)',fontSize:'19px',lineHeight:'1.65'}}>
                 {quote||'Every great love story begins with a single step.'}
               </p>
-              <div style={{color:'rgba(183,40,106,0.25)',fontFamily:"'Cormorant Garamond',serif",fontSize:'80px',lineHeight:'0.5',marginTop:'6px',textAlign:'right'}}>"</div>
+              
             </div>
 
             {/* Stats */}
@@ -109,12 +178,11 @@ export default function AuthLayout({ children, step, quote }: AuthLayoutProps) {
               <div className="grid grid-cols-3 gap-1 text-center">
                 {[[t.matches,''],[ t.services,''],[ t.kyc,'']].map(([n],i)=>(
                   <div key={i}>
-                    <div style={{fontFamily:"'Cormorant Garamond',serif",fontSize:'18px',
-                      background:'linear-gradient(135deg,#cc2d71,#e63f88)',WebkitBackgroundClip:'text',WebkitTextFillColor:'transparent',backgroundClip:'text'}}>{n}</div>
+                    
                   </div>
                 ))}
               </div>
-              <p className="text-center mt-3" style={{fontSize:'10px',letterSpacing:'0.2em',color:'rgba(183,40,106,0.55)',textTransform:'uppercase'}}>{t.trusted}</p>
+              <p className="text-center mt-3" style={{fontSize:'12px',letterSpacing:'0.12em',color:'rgba(94,31,71,0.9)',textTransform:'uppercase'}}>{t.trusted}</p>
             </div>
           </div>
 
@@ -130,8 +198,8 @@ export default function AuthLayout({ children, step, quote }: AuthLayoutProps) {
             <div
               className="flex items-center justify-between px-8 py-4 border-b"
               style={{
-                borderColor:'rgba(230,63,136,0.2)',
-                background: 'linear-gradient(90deg, rgba(235,121,180,0.22) 0%, rgba(255,230,244,0.25) 100%)',
+                borderColor:'rgba(198,93,148,0.35)',
+                background: '#f8d8e9',
               }}
             >
               {/* Step indicator */}
@@ -165,13 +233,13 @@ export default function AuthLayout({ children, step, quote }: AuthLayoutProps) {
               ):<div/>}
 
               {/* Language switcher */}
-              <div className="flex gap-0.5 p-1 rounded-full" style={{background:'rgba(230,63,136,0.06)',border:'1px solid rgba(230,63,136,0.2)'}}>
+              <div className="flex gap-0.5 p-1 rounded-full" style={{background:'#f8d8e9',border:'1px solid rgba(198,93,148,0.35)'}}>
                 {(['EN','SI','TA'] as const).map((l,i)=>(
                   <button key={l} onClick={()=>setLang(l)}
                     className="px-3 py-1 rounded-full text-xs transition-all font-body"
                     style={lang===l
                       ? {background:'linear-gradient(135deg,#ff8eb2,#e63f88)',color:'#fff',fontWeight:600}
-                      : {color:'rgba(183,40,106,0.55)',cursor:'pointer'}}>
+                      : {color:'rgba(94,31,71,0.82)',cursor:'pointer'}}>
                     {l==='SI'?'සි':l==='TA'?'த':l}
                   </button>
                 ))}
