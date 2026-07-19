@@ -35,12 +35,12 @@ export default function ServiceModeGate() {
   };
 
   return (
-    <div className="fixed inset-0 z-[200] flex items-center justify-center p-4 bg-black/70 backdrop-blur-md animate-in fade-in duration-200">
+    <div className="fixed inset-0 z-[200] flex items-center justify-center p-4 bg-[#220a1b]/60 backdrop-blur-[6px] animate-in fade-in duration-200">
       <div
-        className="w-full max-w-2xl rounded-3xl border border-white/10 shadow-2xl overflow-hidden"
-        style={{ background: "var(--bg-card)" }}
+        className="w-full max-w-2xl rounded-3xl border border-white/20 shadow-2xl overflow-hidden"
+        style={{ background: "var(--bg-alert-grad)" }}
       >
-        <div className="px-8 pt-8 pb-6 text-center border-b border-white/10">
+        <div className="px-8 pt-8 pb-6 text-center border-b border-white/15">
           <p className="text-[11px] font-black uppercase tracking-[0.25em] mb-2" style={{ color: "var(--gold)" }}>
             Welcome to Vows &amp; Venues
           </p>
@@ -56,7 +56,7 @@ export default function ServiceModeGate() {
           <button
             onClick={() => handleChoose("matchmaking")}
             className="group text-left rounded-2xl border p-6 flex flex-col gap-4 transition-all duration-200 hover:-translate-y-1 cursor-pointer"
-            style={{ background: "var(--bg-input)", borderColor: "rgba(255,255,255,0.08)" }}
+            style={{ background: "rgba(255, 255, 255, 0.06)", borderColor: "rgba(255,192,219,0.28)" }}
           >
             <div className="w-12 h-12 rounded-xl flex items-center justify-center" style={{ background: "var(--gold-soft)" }}>
               <Heart className="w-6 h-6" style={{ color: "var(--gold)" }} />
@@ -80,7 +80,7 @@ export default function ServiceModeGate() {
           <button
             onClick={() => handleChoose("wedding_only")}
             className="group text-left rounded-2xl border p-6 flex flex-col gap-4 transition-all duration-200 hover:-translate-y-1 cursor-pointer"
-            style={{ background: "var(--bg-input)", borderColor: "rgba(255,255,255,0.08)" }}
+            style={{ background: "rgba(255, 255, 255, 0.06)", borderColor: "rgba(255,192,219,0.28)" }}
           >
             <div className="w-12 h-12 rounded-xl flex items-center justify-center" style={{ background: "rgba(107,33,168,0.18)" }}>
               <Sparkles className="w-6 h-6" style={{ color: "var(--purple-light)" }} />
