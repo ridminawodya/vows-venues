@@ -1,6 +1,8 @@
 from rest_framework import serializers
 from .models import CustomerRequirement
 from .models import CoupleProfile
+from profiles.models import Profile          # NEW — needed to resolve partner_profile_id/partner_name
+
 
 class CoupleProfileSerializer(serializers.ModelSerializer):
     display_name = serializers.ReadOnlyField()
@@ -13,6 +15,54 @@ class CoupleProfileSerializer(serializers.ModelSerializer):
             "budget_min", "budget_max", "special_notes", "district",
             "verified", "display_name", "created_at", "updated_at",
         ]
+
+
+class CoupleProposalSerializer(serializers.ModelSerializer):
+    partner_email = serializers.EmailField(source='partner_user.email', read_only=True)
+    initiator_email = serializers.EmailField(source='user.email', read_only=True)
+
+    # NEW — resolved relative to request.user, so these always mean
+    # "the other person in this couple", regardless of am_i_initiator.
+    # Lets the frontend show a personal-details reveal on confirmation
+    # without guessing which mutual match it corresponds to.
+    partner_profile_id = serializers.SerializerMethodField()
+    partner_name = serializers.SerializerMethodField()
+
+    class Meta:
+        model = CoupleProfile
+        fields = [
+            'id', 'couple_id', 'status', 'initiator_email', 'partner_email',
+            'groom_name', 'groom_email', 'bride_name', 'bride_email',
+            'partner_profile_id', 'partner_name',
+            'created_at', 'updated_at',
+        ]
+        read_only_fields = ['id', 'couple_id', 'status', 'created_at', 'updated_at']
+
+    def _other_user(self, obj):
+        """
+        The User on the opposite side from whoever's making the request.
+        Falls back to obj.partner_user if there's no authenticated request
+        in context (e.g. serializing outside a view, or admin/shell use).
+        """
+        request = self.context.get('request')
+        if not request or not getattr(request.user, 'is_authenticated', False):
+            return obj.partner_user
+        return obj.partner_user if obj.user_id == request.user.id else obj.user
+
+    def get_partner_profile_id(self, obj):
+        other = self._other_user(obj)
+        if not other:
+            return None
+        profile = Profile.objects.filter(user=other).first()
+        return profile.id if profile else None
+
+    def get_partner_name(self, obj):
+        other = self._other_user(obj)
+        if not other:
+            return None
+        profile = Profile.objects.filter(user=other).first()
+        return profile.full_name if profile else (other.email or None)
+
 
 class CustomerRequirementSerializer(serializers.ModelSerializer):
 
@@ -47,31 +97,26 @@ class CustomerRequirementSerializer(serializers.ModelSerializer):
 
         ]
 
-
     def to_internal_value(self, data):
 
         # Convert React camelCase to Django snake_case
 
         mapping = {
 
-            "fullName":"full_name",
-            "weddingDate":"wedding_date",
-            "guestCount":"guest_count",
-            "weddingStyle":"wedding_style",
-            "mealType":"meal_type"
+            "fullName": "full_name",
+            "weddingDate": "wedding_date",
+            "guestCount": "guest_count",
+            "weddingStyle": "wedding_style",
+            "mealType": "meal_type"
 
         }
 
-
         new_data = data.copy()
 
-
-        for old,new in mapping.items():
+        for old, new in mapping.items():
 
             if old in new_data:
 
                 new_data[new] = new_data.pop(old)
-
-
 
         return super().to_internal_value(new_data)

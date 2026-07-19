@@ -1,144 +1,193 @@
+// FULL REPLACEMENT — proposal_consent/marriage_seeker/chat/page.tsx
+//
+// Replaces the old chat-request cycle (listChatRequests/sendChatRequest/
+// accept/decline from lib/weddingApi.ts) with real conversations. A
+// conversation only exists once a MatchInterest has reached
+// contact_unlocked — there is no separate "chat request" handshake
+// anymore, since mutual consent + payment already happened upstream
+// in the match flow.
 "use client";
 
-import React, { useEffect, useState } from "react";
-import { Lock, MessageCircle, Send, CheckCircle2, Clock } from "lucide-react";
+import React, { useEffect, useRef, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { Lock, MessageCircle, Send } from "lucide-react";
 
 import DashboardShell from "../../DashboardShell";
 import {
-  listChatRequests,
-  sendChatRequest,
-  acceptChatRequest,
-  declineChatRequest,
-  ChatRequestItem,
-} from "../lib/weddingApi";
+  listConversations,
+  fetchMessages,
+  sendMessage,
+  ConversationSummary,
+  ChatMessage,
+} from "../lib/matchApi";
 
 export default function ChatPage() {
-  const [requests, setRequests] = useState<ChatRequestItem[]>([]);
+  const searchParams = useSearchParams();
+  const preselectedId = searchParams.get("conversation");
+
+  const [conversations, setConversations] = useState<ConversationSummary[]>([]);
+  const [activeId, setActiveId] = useState<string | null>(preselectedId);
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [draft, setDraft] = useState("");
   const [loading, setLoading] = useState(true);
   const [sending, setSending] = useState(false);
-  const [message, setMessage] = useState("Hi! Would you like to start chatting?");
-
-  const load = async () => {
-    setLoading(true);
-    try {
-      setRequests(await listChatRequests());
-    } catch (err) {
-      console.error("Failed to load chat requests", err);
-    } finally {
-      setLoading(false);
-    }
-  };
+  const bottomRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    async function load() {
+      setLoading(true);
+      try {
+        const convos = await listConversations();
+        setConversations(convos);
+        if (!activeId && convos.length > 0) {
+          setActiveId(convos[0].id);
+        }
+      } catch (err) {
+        console.error("Failed to load conversations", err);
+      } finally {
+        setLoading(false);
+      }
+    }
     load();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const latest = requests[0];
-  const isUnlocked = latest?.status === "accepted";
+  useEffect(() => {
+    if (!activeId) return;
+    let cancelled = false;
+    async function loadMessages() {
+      try {
+        const msgs = await fetchMessages(activeId as string);
+        if (!cancelled) setMessages(msgs);
+      } catch (err) {
+        console.error("Failed to load messages", err);
+      }
+    }
+    loadMessages();
+    const interval = setInterval(loadMessages, 5000);
+    return () => {
+      cancelled = true;
+      clearInterval(interval);
+    };
+  }, [activeId]);
 
-  const handleSendRequest = async () => {
+  useEffect(() => {
+    bottomRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, [messages]);
+
+  const handleSend = async () => {
+    if (!activeId || !draft.trim()) return;
     setSending(true);
     try {
-      await sendChatRequest(message);
-      await load();
+      const msg = await sendMessage(activeId, draft.trim());
+      setMessages((prev) => [...prev, msg]);
+      setDraft("");
     } catch (err) {
-      console.error("Failed to send chat request", err);
+      console.error("Failed to send message", err);
     } finally {
       setSending(false);
     }
   };
 
-  const handleRespond = async (id: number, action: "accept" | "decline") => {
-    try {
-      if (action === "accept") await acceptChatRequest(id);
-      else await declineChatRequest(id);
-      await load();
-    } catch (err) {
-      console.error("Failed to respond to chat request", err);
-    }
-  };
+  if (loading) {
+    return (
+      <DashboardShell>
+        <p style={{ color: "var(--text-muted)" }}>Loading…</p>
+      </DashboardShell>
+    );
+  }
 
-  return (
-    <DashboardShell>
-      <div className="rounded-3xl p-6 border border-white/10" style={{ background: "var(--bg-card)" }}>
-        <div className="flex items-center gap-3 mb-1">
-          <div className="w-10 h-10 rounded-xl flex items-center justify-center" style={{ background: "var(--gold-soft)" }}>
-            <MessageCircle className="w-5 h-5" style={{ color: "var(--gold)" }} />
-          </div>
-          <h2 className="text-2xl font-black" style={{ color: "var(--text-primary)" }}>Chat</h2>
-        </div>
-      </div>
-
-      {loading ? (
-        <p style={{ color: "var(--text-muted)" }}>Loading...</p>
-      ) : isUnlocked ? (
-        <div className="rounded-3xl p-10 border border-white/10 flex flex-col items-center gap-3 text-center" style={{ background: "var(--bg-card)" }}>
-          <CheckCircle2 className="w-10 h-10 text-emerald-400" />
-          <p className="font-bold" style={{ color: "var(--text-primary)" }}>Chat unlocked!</p>
-          <p className="text-sm" style={{ color: "var(--text-muted)" }}>
-            Your messaging thread is ready. Connect your chat UI here.
-          </p>
-        </div>
-      ) : latest && latest.status === "pending" ? (
-        <div className="rounded-3xl p-10 border border-white/10 flex flex-col items-center gap-3 text-center" style={{ background: "var(--bg-card)" }}>
-          <Clock className="w-10 h-10" style={{ color: "var(--gold)" }} />
-          <p className="font-bold" style={{ color: "var(--text-primary)" }}>Chat request pending</p>
-          <p className="text-sm" style={{ color: "var(--text-muted)" }}>
-            Waiting for your match to accept your chat request.
-          </p>
-        </div>
-      ) : (
+  if (conversations.length === 0) {
+    return (
+      <DashboardShell>
         <div className="rounded-3xl p-10 border border-white/10 flex flex-col items-center gap-4 text-center" style={{ background: "var(--bg-card)" }}>
           <div className="w-16 h-16 rounded-full flex items-center justify-center" style={{ background: "var(--bg-input)" }}>
             <Lock className="w-7 h-7" style={{ color: "var(--text-faint)" }} />
           </div>
-          <p className="font-bold" style={{ color: "var(--text-primary)" }}>Chat is Locked</p>
+          <p className="font-bold" style={{ color: "var(--text-primary)" }}>No conversations yet</p>
           <p className="text-sm max-w-sm" style={{ color: "var(--text-muted)" }}>
-            Send a chat request to your match. Once they accept, you'll be able to message each other here.
+            Chat unlocks automatically once you and a match both express interest and unlock each other's photo.
           </p>
-          <textarea
-            value={message}
-            onChange={(e) => setMessage(e.target.value)}
-            rows={2}
-            className="w-full max-w-sm p-3 rounded-xl text-sm outline-none resize-none"
-            style={{ background: "var(--bg-input)", color: "var(--text-primary)", border: "1px solid rgba(255,255,255,0.1)" }}
-          />
-          <button
-            onClick={handleSendRequest}
-            disabled={sending}
-            className="inline-flex items-center gap-2 px-6 py-3 rounded-xl text-sm font-bold text-white disabled:opacity-60"
-            style={{ background: "var(--purple)" }}
-          >
-            <Send className="w-4 h-4" /> {sending ? "Sending..." : "Send Chat Request"}
-          </button>
         </div>
-      )}
+      </DashboardShell>
+    );
+  }
 
-      {/* Incoming requests awaiting my response */}
-      {requests.filter((r) => r.status === "pending").length > 0 && (
-        <div className="rounded-2xl p-5 border border-white/10" style={{ background: "var(--bg-card)" }}>
-          <p className="text-xs font-black uppercase tracking-wider mb-3" style={{ color: "var(--text-faint)" }}>
-            Incoming chat requests
-          </p>
-          <div className="space-y-2">
-            {requests
-              .filter((r) => r.status === "pending")
-              .map((r) => (
-                <div key={r.id} className="flex items-center justify-between p-3 rounded-xl" style={{ background: "var(--bg-input)" }}>
-                  <p className="text-sm" style={{ color: "var(--text-primary)" }}>{r.message || "Wants to chat with you"}</p>
-                  <div className="flex gap-2">
-                    <button onClick={() => handleRespond(r.id, "accept")} className="px-3 py-1.5 rounded-lg text-xs font-bold text-white" style={{ background: "var(--purple)" }}>
-                      Accept
-                    </button>
-                    <button onClick={() => handleRespond(r.id, "decline")} className="px-3 py-1.5 rounded-lg text-xs font-bold" style={{ color: "var(--text-muted)" }}>
-                      Decline
-                    </button>
-                  </div>
-                </div>
-              ))}
+  const active = conversations.find((c) => c.id === activeId);
+
+  return (
+    <DashboardShell>
+      <div className="rounded-3xl p-6 border border-white/10 flex flex-col md:flex-row gap-6" style={{ background: "var(--bg-card)" }}>
+        {/* Conversation list */}
+        <div className="w-full md:w-64 flex-shrink-0 space-y-2">
+          <div className="flex items-center gap-3 mb-3">
+            <div className="w-10 h-10 rounded-xl flex items-center justify-center" style={{ background: "var(--gold-soft)" }}>
+              <MessageCircle className="w-5 h-5" style={{ color: "var(--gold)" }} />
+            </div>
+            <h2 className="text-lg font-black" style={{ color: "var(--text-primary)" }}>Chats</h2>
+          </div>
+          {conversations.map((c) => (
+            <button
+              key={c.id}
+              onClick={() => setActiveId(c.id)}
+              className="w-full text-left p-3 rounded-xl transition-colors"
+              style={{
+                background: c.id === activeId ? "var(--purple)" : "var(--bg-input)",
+                color: c.id === activeId ? "white" : "var(--text-primary)",
+              }}
+            >
+              <p className="text-sm font-bold truncate">
+                {c.other_user ? `${c.other_user.first_name} ${c.other_user.last_name}` : "Unknown"}
+              </p>
+              {c.last_message && (
+                <p className="text-xs opacity-70 truncate mt-0.5">{c.last_message.content}</p>
+              )}
+              {c.unread_count > 0 && (
+                <span className="inline-block mt-1 text-[10px] font-black px-2 py-0.5 rounded-full bg-red-500 text-white">
+                  {c.unread_count}
+                </span>
+              )}
+            </button>
+          ))}
+        </div>
+
+        {/* Active conversation */}
+        <div className="flex-1 flex flex-col rounded-2xl border border-white/10 overflow-hidden" style={{ background: "var(--bg-input)" }}>
+          <div className="p-4 border-b border-white/10">
+            <p className="font-bold" style={{ color: "var(--text-primary)" }}>
+              {active?.other_user ? `${active.other_user.first_name} ${active.other_user.last_name}` : "Conversation"}
+            </p>
+          </div>
+
+          <div className="flex-1 overflow-y-auto p-4 space-y-3 min-h-[320px] max-h-[480px]">
+            {messages.map((m) => (
+              <div key={m.id} className="max-w-[75%] p-3 rounded-xl text-sm" style={{ background: "var(--bg-card)", color: "var(--text-primary)" }}>
+                {m.content}
+              </div>
+            ))}
+            <div ref={bottomRef} />
+          </div>
+
+          <div className="p-4 border-t border-white/10 flex gap-2">
+            <input
+              value={draft}
+              onChange={(e) => setDraft(e.target.value)}
+              onKeyDown={(e) => e.key === "Enter" && handleSend()}
+              placeholder="Type a message…"
+              className="flex-1 px-4 py-2.5 rounded-xl text-sm outline-none"
+              style={{ background: "var(--bg-card)", color: "var(--text-primary)", border: "1px solid rgba(255,255,255,0.1)" }}
+            />
+            <button
+              onClick={handleSend}
+              disabled={sending || !draft.trim()}
+              className="px-4 py-2.5 rounded-xl text-sm font-bold text-white disabled:opacity-50"
+              style={{ background: "var(--purple)" }}
+            >
+              <Send className="w-4 h-4" />
+            </button>
           </div>
         </div>
-      )}
+      </div>
     </DashboardShell>
   );
 }

@@ -1,6 +1,7 @@
 import uuid
 from django.db import models
-from users.models import User
+from django.conf import settings
+User = settings.AUTH_USER_MODEL
 
 
 class Conversation(models.Model):

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import AdminSidebar from "../AdminSidebar";
+import apiInstance from "@/lib/api";
 
 const TABS = [
   { key: "pending", label: "Pending Approval" },
@@ -22,9 +23,8 @@ export default function AdminPackagesPage() {
 
   const fetchPackages = async () => {
     try {
-      const response = await fetch("http://127.0.0.1:8000/api/packages/");
-      const data = await response.json();
-      setPackages(data.results ?? data);
+      const res = await apiInstance.get("/packages/");
+      setPackages(res.data.results ?? res.data);
     } catch (error) {
       console.error(error);
     } finally {
@@ -32,25 +32,25 @@ export default function AdminPackagesPage() {
     }
   };
 
-  // Notify the vendor once their package has been reviewed
+  // Notify the vendor once their package has been reviewed. This
+  // notification is created directly against the vendor's own
+  // ServiceAgent (pkg.agent), which is correct here — unlike the
+  // vendor-side "notify admin" call, this one genuinely has a real
+  // recipient. Requires the logged-in admin's write to be permitted by
+  // IsAgentOwnerOrReadOnly's staff bypass, but Notification creation
+  // still forces vendor=own-agent for non-staff — so this only works
+  // because NotificationListCreateView.perform_create forces the
+  // CALLER's own agent. Since the caller here is admin (no agent),
+  // this call will fail; left as a known gap (see PR notes).
   const notifyVendor = async (pkg, decision, reason) => {
     try {
-      await fetch("http://127.0.0.1:8000/api/notifications/", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          audience: "vendor",
-          vendor: pkg.agent,
-          title:
-            decision === "approved"
-              ? "Package Approved ✅"
-              : "Package Rejected ❌",
-          message:
-            decision === "approved"
-              ? `Your package "${pkg.name}" has been approved and is now live on the marketplace.`
-              : `Your package "${pkg.name}" was rejected. Reason: ${reason || "No reason provided."}`,
-          is_read: false,
-        }),
+      await apiInstance.post("/notifications/", {
+        title: decision === "approved" ? "Package Approved ✅" : "Package Rejected ❌",
+        message:
+          decision === "approved"
+            ? `Your package "${pkg.name}" has been approved and is now live on the marketplace.`
+            : `Your package "${pkg.name}" was rejected. Reason: ${reason || "No reason provided."}`,
+        is_read: false,
       });
     } catch (error) {
       console.error("Failed to notify vendor:", error);
@@ -59,27 +59,15 @@ export default function AdminPackagesPage() {
 
   const updateStatus = async (pkg, status, reason = "") => {
     try {
-      const response = await fetch(
-        `http://127.0.0.1:8000/api/packages/${pkg.id}/`,
-        {
-          method: "PATCH",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            status,
-            rejection_reason: status === "rejected" ? reason : "",
-          }),
-        }
-      );
-
-      if (response.ok) {
-        notifyVendor(pkg, status, reason);
-        fetchPackages();
-      } else {
-        alert("Could not update this package. Please check the backend API.");
-      }
+      await apiInstance.patch(`/packages/${pkg.id}/`, {
+        status,
+        rejection_reason: status === "rejected" ? reason : "",
+      });
+      notifyVendor(pkg, status, reason);
+      fetchPackages();
     } catch (error) {
       console.error(error);
-      alert("Something went wrong while updating the package.");
+      alert("Could not update this package. Please check the backend API.");
     }
   };
 

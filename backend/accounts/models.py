@@ -34,6 +34,12 @@ class User(AbstractUser):
         ('admin', 'Admin'),
     ]
 
+    SERVICE_MODES = [
+         ('matchmaking', 'Matchmaking'),
+         ('wedding_only', 'Wedding Planning Only'),
+     ]
+    service_mode = models.CharField(max_length=20, choices=SERVICE_MODES, blank=True, null=True)
+
     email         = models.EmailField(unique=True)
     role          = models.CharField(max_length=20, choices=ROLES, blank=True)
     first_name    = models.CharField(max_length=50, blank=True)

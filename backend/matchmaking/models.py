@@ -120,3 +120,29 @@ class PartnerPreference(models.Model):
 
     def __str__(self):
         return f"Preferences Matrix Linked Profile ID: {self.personal_info_id}"
+    
+
+class TrialInterest(models.Model):
+    """
+    Records an anonymous trial user clicking 'I'm Interested' on another
+    trial candidate, BEFORE either side has necessarily registered.
+    Resolved into a real profiles.MatchInterest later — either
+    immediately (if the candidate already has an account) or
+    retroactively, whenever the candidate eventually registers and
+    claims their trial (see accounts/trial_claim_patch.py's updated
+    trial_claim_confirm).
+    """
+    viewer = models.ForeignKey(
+        'matchmaking.PersonalInfo', related_name='interests_sent', on_delete=models.CASCADE
+    )
+    candidate = models.ForeignKey(
+        'matchmaking.PersonalInfo', related_name='interests_received', on_delete=models.CASCADE
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+ 
+    class Meta:
+        unique_together = ('viewer', 'candidate')
+        db_table = 'matchmaking_trial_interest'
+ 
+    def __str__(self):
+        return f"{self.viewer_id} -> {self.candidate_id}"

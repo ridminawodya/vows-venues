@@ -1,9 +1,11 @@
 "use client";
 import { useEffect, useState } from "react";
 import VendorSidebar from "../../VendorSidebar";
+import apiInstance from "@/lib/api";
+import { useMyVendor } from "../../useMyVendor";
 
 export default function VendorProfile() {
-  const vendorId = 1;
+  const { vendor: myVendor, loading: loadingVendor } = useMyVendor();
 
   const allCategories = [
     "Photography",
@@ -41,48 +43,23 @@ export default function VendorProfile() {
   });
 
   useEffect(() => {
-    const fetchVendor = async () => {
-      try {
-        const response = await fetch(
-          `http://127.0.0.1:8000/api/vendors/${vendorId}/`
-        );
-        if (!response.ok) {
-          throw new Error("Vendor not found");
-        }
-        const data = await response.json();
-        setVendor(data);
-
-        if (data.category) {
-          setSelectedCategories(
-            data.category.split(",").map((item) => item.trim())
-          );
-        }
-      } catch (error) {
-        console.error(error);
-      }
-    };
-    fetchVendor();
-  }, []);
+    if (!myVendor) return;
+    setVendor(myVendor);
+    if (myVendor.category) {
+      setSelectedCategories(
+        myVendor.category.split(",").map((item) => item.trim())
+      );
+    }
+  }, [myVendor]);
 
   const handleSave = async () => {
+    if (!myVendor) return;
     try {
-      const response = await fetch(
-        `http://127.0.0.1:8000/api/vendors/${vendorId}/`,
-        {
-          method: "PUT",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify(vendor),
-        }
-      );
-      if (response.ok) {
-        alert("Profile Updated Successfully");
-      } else {
-        alert("Update Failed");
-      }
+      await apiInstance.put(`/vendors/${myVendor.id}/`, vendor);
+      alert("Profile Updated Successfully");
     } catch (error) {
       console.error(error);
+      alert("Update Failed");
     }
   };
 

@@ -180,7 +180,7 @@ export default function Vendors() {
             </p>
           </div>
           <a
-            href="/marketplace/vendor/[id]/register"
+            href="/marketplace/vendor/register"
             className="z-10 px-10 py-3.5 bg-[#D4AF37] text-[#0F051A] text-xs font-semibold tracking-widest uppercase rounded-sm hover:bg-[#dfc07a] hover:scale-[1.03] transition-all duration-300 shadow-[0_4px_25px_rgba(212,175,55,0.25)] whitespace-nowrap"
           >
             Join as a Vendor
@@ -196,17 +196,17 @@ export default function Vendors() {
           <div className="absolute top-0 right-0 w-[300px] h-[300px] bg-[#D4AF37]/5 rounded-full blur-3xl pointer-events-none group-hover:bg-[#D4AF37]/10 transition-all duration-500" />
           <div className="text-center md:text-left z-10">
             <h3 className="font-cormorant text-2xl text-[#F8F6F1] mb-2 font-normal">
-              Ready to find your dream partner?
+              Already have your partner?
             </h3>
             <p className="text-[0.8rem] text-[#F8F6F1]/50 max-w-md">
-              Setup takes less than 10 minutes. Start receiving automated, verified anonymous matchmaking today.
+              Skip matchmaking and go straight to venues, vendors, and wedding planning services.
             </p>
           </div>
           <a
             href="/proposal_consent/marriage_seeker/register"
             className="z-10 px-10 py-3.5 bg-[#D4AF37] text-[#0F051A] text-xs font-semibold tracking-widest uppercase rounded-sm hover:bg-[#dfc07a] hover:scale-[1.03] transition-all duration-300 shadow-[0_4px_25px_rgba(212,175,55,0.25)] whitespace-nowrap"
           >
-            Join as a Marriage Seeker
+            Join as a Wedding Seeker
           </a>
         </div>
 

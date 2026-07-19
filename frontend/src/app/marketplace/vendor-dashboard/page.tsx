@@ -1,9 +1,9 @@
 "use client";
 import { useEffect, useState } from "react";
 import VendorSidebar from "../VendorSidebar";
+import apiInstance from "@/lib/api";
 
 export default function Dashboard() {
-  const vendorId = 1;
   const [loading, setLoading] = useState(true);
   const [dashboard, setDashboard] = useState({
     vendor_name: "",
@@ -21,33 +21,17 @@ export default function Dashboard() {
 
   useEffect(() => {
     fetchDashboard();
-    fetchReviews();
   }, []);
 
   const fetchDashboard = async () => {
     try {
-      const response = await fetch(
-        `http://127.0.0.1:8000/api/vendors/dashboard/${vendorId}/`
-      );
-      const data = await response.json();
-      setDashboard(data);
+      const res = await apiInstance.get("/vendors/me/dashboard/");
+      setDashboard(res.data);
+      setReviews(res.data.recent_reviews ?? []);
     } catch (error) {
       console.log(error);
     } finally {
       setLoading(false);
-    }
-  };
-
-  const fetchReviews = async () => {
-    try {
-      const response = await fetch("http://127.0.0.1:8000/api/reviews/");
-      const data = await response.json();
-      const vendorReviews = (data.results ?? data).filter(
-        (review) => review.agent === vendorId
-      );
-      setReviews(vendorReviews);
-    } catch (error) {
-      console.log(error);
     }
   };
 
@@ -62,7 +46,7 @@ export default function Dashboard() {
     );
   }
 
-  const StatCard = ({ label, value, gold }) => (
+  const StatCard = ({ label, value, gold = false }: { label: string; value: string | number; gold?: boolean }) => (
     <div className="vv-card p-8">
       <h3 className="vv-text-muted">{label}</h3>
       <p

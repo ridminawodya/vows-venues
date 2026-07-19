@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { CheckCircle } from 'lucide-react';
-import api from '@/services/api';
+import api from '@/lib/api';
 
 
 interface Venue {

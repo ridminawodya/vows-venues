@@ -1,20 +1,28 @@
 'use client'
 import { useState } from 'react'
-import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useGoogleLogin } from '@react-oauth/google'
 import AuthLayout from '@/components/layout/AuthLayout'
 import api from '@/lib/api'
+import { useAppState } from '../../AppStateContext'
+
+const WEDDING_ONLY_LANDING = '/proposal_consent/marriage_seeker/wedding-services/request'
 
 export default function RegisterPage() {
   const router = useRouter()
+  const { chooseServiceMode } = useAppState()
   const [mode, setMode] = useState<'choose' | 'email'>('choose')
-  const [form, setForm] = useState({ firstName:'', lastName:'', email:'', phone:'', role:'', password:'', confirm:'' })
+  const [form, setForm] = useState({ firstName:'', lastName:'', email:'', phone:'', password:'', confirm:'' })
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
 
-  const roles = [
-  ]
+  // This page is reached exclusively via the "Join as a Wedding Seeker"
+  // CTA — people who already have a partner and just want wedding
+  // planning services, skipping matchmaking entirely. So the role and
+  // service mode are fixed, not user-chosen.
+  const markWeddingOnly = () => {
+    chooseServiceMode('wedding_only')
+  }
 
   // ── Google sign-up ──
   const handleGoogle = useGoogleLogin({
@@ -29,12 +37,8 @@ export default function RegisterPage() {
         const res = await api.post('/auth/google/', { userinfo: userInfo })
         localStorage.setItem('access_token', res.data.access)
         localStorage.setItem('refresh_token', res.data.refresh)
-
-        if (!res.data.profile_complete) {
-          router.push('/registration/complete-profile')
-        } else {
-          router.push('/registration/kyc/upload')
-        }
+        markWeddingOnly()
+        router.push(WEDDING_ONLY_LANDING)
       } catch {
         setError('Google sign-up failed. Please try again.')
       } finally {
@@ -47,7 +51,6 @@ export default function RegisterPage() {
   // ── Email sign-up ──
   const handleEmailSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (!form.role) { setError('Please select a registration role'); return }
     if (form.password !== form.confirm) { setError('Passwords do not match'); return }
     setLoading(true)
     setError('')
@@ -57,13 +60,14 @@ export default function RegisterPage() {
         last_name:  form.lastName,
         email:      form.email,
         phone:      form.phone,
-        role:       form.role,
+        role:       'seeker',
         password:   form.password,
         confirm:    form.confirm,
       })
       localStorage.setItem('access_token', res.data.access)
       localStorage.setItem('refresh_token', res.data.refresh)
-      router.push('/registration/kyc/upload')
+      markWeddingOnly()
+      router.push(WEDDING_ONLY_LANDING)
     } catch (err: any) {
       const data = err?.response?.data
       if (data) {

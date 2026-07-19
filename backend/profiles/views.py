@@ -1,18 +1,18 @@
 from rest_framework import viewsets, generics, status
+from rest_framework.decorators import action
+from django.shortcuts import get_object_or_404
+from django.db import models as django_models
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.parsers import MultiPartParser, FormParser
 from django.db.models import Q
 from django.utils import timezone
-
-from profiles.models import Profile, HardConstraint, SoftPreference, Horoscope, MatchResult
-from profiles.serializers import (
-    ProfileSerializer, HardConstraintSerializer, SoftPreferenceSerializer,
-    HoroscopeSerializer, MatchResultSerializer, UserActionSerializer,
-)
+from profiles.models import Profile, HardConstraint, SoftPreference, Horoscope, MatchResult, MatchInterest
+from profiles.serializers import (ProfileSerializer, HardConstraintSerializer, SoftPreferenceSerializer,HoroscopeSerializer, MatchResultSerializer, UserActionSerializer,MatchInterestSerializer, MatchCardSerializer)
 from matching.engine import MatchEngine
 from matching.tasks import recompute_matches_for_user
+from payments.models import Payment
 
 
 class ProfileDetailView(generics.RetrieveUpdateAPIView):
@@ -164,3 +164,162 @@ class UserActionCreateView(generics.CreateAPIView):
     """
     serializer_class = UserActionSerializer
     permission_classes = [IsAuthenticated]
+
+
+def _ensure_conversation(user_a, user_b):
+    """
+    Creates (or reuses) a messaging.Conversation between two real
+    accounts.User instances. Called once a MatchInterest reaches
+    contact_unlocked=True, so the Chat page has something real to
+    read instead of running its own separate request cycle.
+ 
+    Import is local to avoid a hard dependency if messaging isn't
+    installed yet in a given environment.
+    """
+    from messaging.models import Conversation
+    existing = Conversation.objects.filter(participants=user_a).filter(participants=user_b).first()
+    if existing:
+        return existing.id
+    convo = Conversation.objects.create()
+    convo.participants.add(user_a, user_b)
+    return convo.id
+ 
+ 
+class MatchCardFeedView(generics.ListAPIView):
+    """
+    GET /api/profiles/cards/
+    The feed useMatchInterface.tsx's fetchProfile() actually wants —
+    same candidate pool as MatchListView, but reshaped to the flat
+    card contract instead of the {candidate, scores...} MatchResult shape.
+    """
+    serializer_class = MatchCardSerializer
+    permission_classes = [IsAuthenticated]
+ 
+    def get_queryset(self):
+        me = self.request.user.profile
+        opposite_gender = 'female' if me.gender == 'male' else 'male'
+        already_actioned = MatchInterest.objects.filter(initiator=me).values_list('target_id', flat=True)
+        return Profile.objects.filter(
+            gender=opposite_gender, is_verified=True
+        ).exclude(id__in=already_actioned).exclude(id=me.id)
+ 
+    def get_serializer_context(self):
+        return {'request': self.request}
+ 
+ 
+class MatchInterestViewSet(viewsets.ModelViewSet):
+    """
+    /api/matches/interests/                        GET (mine), POST {target}
+    /api/matches/interests/<id>/respond/            PATCH {action: accept|decline}
+    /api/matches/interests/<id>/withdraw/           POST
+    /api/matches/interests/<id>/unlock-photo/       POST
+    /api/matches/interests/<id>/status/             GET  (the polling endpoint
+                                                     the frontend TODOs already
+                                                     reference by this exact path)
+    """
+    serializer_class = MatchInterestSerializer
+    permission_classes = [IsAuthenticated]
+ 
+    def get_queryset(self):
+        me = self.request.user.profile
+        return MatchInterest.objects.filter(
+            django_models.Q(initiator=me) | django_models.Q(target=me)
+        )
+ 
+    def get_serializer_context(self):
+        return {'request': self.request}
+ 
+    def create(self, request, *args, **kwargs):
+        me = request.user.profile
+        target_id = request.data.get('target')
+        if not target_id:
+            return Response({'error': 'target is required'}, status=400)
+        if str(target_id) == str(me.id):
+            return Response({'error': 'Cannot express interest in yourself'}, status=400)
+        target = get_object_or_404(Profile, pk=target_id)
+ 
+        interest, created = MatchInterest.objects.get_or_create(
+            initiator=me, target=target, defaults={'status': 'pending'}
+        )
+        if not created and interest.status == 'withdrawn':
+            # allow re-sending after a withdrawal
+            interest.status = 'pending'
+            interest.responded_at = None
+            interest.save(update_fields=['status', 'responded_at'])
+ 
+        return Response(
+            MatchInterestSerializer(interest, context={'request': request}).data,
+            status=status.HTTP_201_CREATED,
+        )
+ 
+    @action(detail=True, methods=['patch'])
+    def respond(self, request, pk=None):
+        interest = self.get_object()
+        me = request.user.profile
+        if interest.target_id != me.id:
+            return Response({'error': 'Only the recipient can respond to this request'}, status=403)
+        action_value = request.data.get('action')
+        if action_value not in ('accept', 'decline'):
+            return Response({'error': "action must be 'accept' or 'decline'"}, status=400)
+ 
+        interest.status = 'accepted' if action_value == 'accept' else 'declined'
+        interest.responded_at = timezone.now()
+        interest.save(update_fields=['status', 'responded_at'])
+        return Response(MatchInterestSerializer(interest, context={'request': request}).data)
+ 
+    @action(detail=True, methods=['post'])
+    def withdraw(self, request, pk=None):
+        interest = self.get_object()
+        me = request.user.profile
+        if interest.initiator_id != me.id:
+            return Response({'error': 'Only the initiator can withdraw this request'}, status=403)
+        interest.status = 'withdrawn'
+        interest.save(update_fields=['status'])
+        return Response(MatchInterestSerializer(interest, context={'request': request}).data)
+ 
+    @action(detail=True, methods=['post'], url_path='unlock-photo')
+    def unlock_photo(self, request, pk=None):
+        """
+        Records a Payment and flips photo_unlocked=True, which — per
+        MatchInterest.contact_unlocked — opens chat immediately. No
+        reciprocal accept from the target is required.
+        NOTE: no real payment gateway is wired in yet (matches the
+        frontend's PaymentGatewayModal, which is explicitly a UI-only
+        simulation). This records the payment as 'completed' directly.
+        When a real gateway (e.g. PayHere) is added, this is the exact
+        call site to swap for a verified-callback flow.
+        """
+        interest = self.get_object()
+        me = request.user.profile
+        if interest.initiator_id != me.id:
+            return Response({'error': 'Only the initiator can unlock this photo'}, status=403)
+        if interest.status in ('declined', 'withdrawn'):
+            return Response({'error': 'This request is no longer active'}, status=400)
+
+        data = MatchInterestSerializer(interest, context={'request': request}).data
+        if not interest.photo_unlocked:
+            payment = Payment.objects.create(
+                user=request.user,
+                purpose='photo_unlock',
+                amount_lkr=500,
+                gateway_ref=request.data.get('gateway_ref', ''),
+                status='completed',
+            )
+            interest.photo_unlocked = True
+            interest.photo_payment = payment
+            interest.save(update_fields=['photo_unlocked', 'photo_payment'])
+            data = MatchInterestSerializer(interest, context={'request': request}).data
+
+        conversation_id = _ensure_conversation(interest.initiator.user, interest.target.user)
+        data['conversation_id'] = str(conversation_id)
+        return Response(data)
+ 
+    @action(detail=True, methods=['get'], url_path='status')
+    def status_check(self, request, pk=None):
+        interest = self.get_object()
+        data = MatchInterestSerializer(interest, context={'request': request}).data
+        if interest.contact_unlocked:
+            conversation_id = _ensure_conversation(interest.initiator.user, interest.target.user)
+            data['conversation_id'] = str(conversation_id)
+        return Response(data)
+ 

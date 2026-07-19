@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 
 interface Match {
   id: number;
@@ -19,13 +20,16 @@ interface Match {
   family_background: string;
 }
 
+const TRIAL_EMAIL_KEY = "vv_trial_email";
+
 export default function MatchmakingDashboard() {
+  const router = useRouter();
   const [matches, setMatches] = useState<Match[]>([]);
   const [selectedMatch, setSelectedMatch] = useState<Match | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
-
-  // Default active testing user identifier
-  const testUserId = "test_user_1";
+  const [viewerEmail, setViewerEmail] = useState<string>("");
+  const [acceptedIds, setAcceptedIds] = useState<Set<number>>(new Set());
+  const [acceptingId, setAcceptingId] = useState<number | null>(null);
 
   const [filters, setFilters] = useState({
     ageMin: "",
@@ -35,19 +39,18 @@ export default function MatchmakingDashboard() {
     district: "",
   });
 
-  const getMatchData = async () => {
+  // Accepts an optional override so the very first call (on mount) can use
+  // the value just read from localStorage directly, instead of relying on
+  // React state that may not have re-rendered yet (stale closure fix).
+  const getMatchData = async (emailOverride?: string) => {
     setIsLoading(true);
     try {
       const params = new URLSearchParams({
-        userId: testUserId,
-        ...filters
+        userId: emailOverride || viewerEmail || "anonymous",
+        ...filters,
       });
-      
-      // Explicit target routing directly pointing to your Django local testing layer port
       const res = await fetch(`http://127.0.0.1:8000/api/matchmaking/matches/?${params.toString()}`);
       const data = await res.json();
-      
-      // Django DRF ListAPIView returns a plain JSON array directly rather than nested structures
       if (Array.isArray(data)) {
         setMatches(data);
       } else if (data.results && Array.isArray(data.results)) {
@@ -60,9 +63,50 @@ export default function MatchmakingDashboard() {
     }
   };
 
+  // Real viewer identity — set by the trial wizard (MultiStepProfileForm /
+  // ProgressiveRegistrationWizard) into localStorage on successful submit.
+  // Resolves the email FIRST, then fetches using that value directly
+  // (rather than through state) so the first request never goes out as
+  // "anonymous" while state is still catching up.
   useEffect(() => {
-    getMatchData();
+    const stored = typeof window !== "undefined" ? localStorage.getItem(TRIAL_EMAIL_KEY) : null;
+    if (stored) setViewerEmail(stored);
+    getMatchData(stored || "anonymous");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  const handleAccept = async (candidateId: number) => {
+    if (!viewerEmail) {
+      alert("Please complete the trial form first so we know who you are.");
+      router.push("/matchmaking/register");
+      return;
+    }
+    setAcceptingId(candidateId);
+    try {
+      const res = await fetch("http://127.0.0.1:8000/api/matchmaking/accept/", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ viewer_email: viewerEmail, candidate_id: candidateId }),
+      });
+      if (res.ok) {
+        setAcceptedIds((prev) => new Set(prev).add(candidateId));
+        const goToRegister = window.confirm(
+          "Interest recorded! Create your account now to activate this match and start chatting once it's mutual. Continue to registration?"
+        );
+        if (goToRegister) {
+          router.push("/matchmaking/complete-registration");
+        }
+      } else {
+        const err = await res.json().catch(() => ({}));
+        alert(`Could not record interest: ${err.error || res.statusText}`);
+      }
+    } catch (err) {
+      console.error("Failed to accept candidate", err);
+      alert("Network error — please try again.");
+    } finally {
+      setAcceptingId(null);
+    }
+  };
 
   return (
     <div className="min-h-screen bg-[#0f0620] text-[#fdf8f0]">
@@ -71,48 +115,47 @@ export default function MatchmakingDashboard() {
         <div className="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-center gap-4">
           <div>
             <h1 className="font-cormorant text-3xl font-light text-[#dfc07a]">Elite Heritage Matchmaker</h1>
-            <p className="text-[10px] tracking-widest uppercase text-gray-400 mt-1">Authorization-Free Sandbox Feed</p>
+            <p className="text-[10px] tracking-widest uppercase text-gray-400 mt-1">Free Trial — Anonymous Browsing</p>
           </div>
           <div className="bg-[#1e0f38] border border-[#C5A059]/20 px-4 py-2 flex items-center gap-3">
-            <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse"></span>
-            <span className="text-[10px] tracking-widest uppercase font-semibold text-[#dfc07a]">Active Testing: {testUserId}</span>
+            <span className={`h-2 w-2 rounded-full animate-pulse ${viewerEmail ? "bg-emerald-500" : "bg-amber-500"}`}></span>
+            <span className="text-[10px] tracking-widest uppercase font-semibold text-[#dfc07a]">
+              {viewerEmail ? `Browsing as: ${viewerEmail}` : "No trial profile found — fill the form first"}
+            </span>
           </div>
         </div>
       </header>
 
       {/* Main Grid */}
       <main className="max-w-7xl mx-auto px-4 md:px-6 py-10 grid grid-cols-1 lg:grid-cols-4 gap-8">
-        
-        {/* Filters Panel */}
         <aside className="lg:col-span-1 bg-[#1e0f38]/50 border border-[#C5A059]/10 p-6 rounded-none backdrop-blur-md h-fit">
           <h3 className="font-cormorant text-xl text-[#dfc07a] mb-6 border-b border-[#C5A059]/10 pb-2">Filter Parameters</h3>
           <div className="space-y-4">
             <div>
               <label className="block text-[9px] tracking-widest uppercase text-gray-400 mb-1">Age Limits</label>
               <div className="grid grid-cols-2 gap-2">
-                <input type="number" placeholder="Min" value={filters.ageMin} onChange={(e) => setFilters(p => ({ ...p, ageMin: e.target.value }))} className="w-full bg-[#0f0620] border border-[#C5A059]/10 p-2 text-xs text-white focus:outline-none focus:border-[#C5A059]" />
-                <input type="number" placeholder="Max" value={filters.ageMax} onChange={(e) => setFilters(p => ({ ...p, ageMax: e.target.value }))} className="w-full bg-[#0f0620] border border-[#C5A059]/10 p-2 text-xs text-white focus:outline-none focus:border-[#C5A059]" />
+                <input type="number" placeholder="Min" value={filters.ageMin} onChange={(e) => setFilters((p) => ({ ...p, ageMin: e.target.value }))} className="w-full bg-[#0f0620] border border-[#C5A059]/10 p-2 text-xs text-white focus:outline-none focus:border-[#C5A059]" />
+                <input type="number" placeholder="Max" value={filters.ageMax} onChange={(e) => setFilters((p) => ({ ...p, ageMax: e.target.value }))} className="w-full bg-[#0f0620] border border-[#C5A059]/10 p-2 text-xs text-white focus:outline-none focus:border-[#C5A059]" />
               </div>
             </div>
             <div>
               <label className="block text-[9px] tracking-widest uppercase text-gray-400 mb-1">Religion</label>
-              <input type="text" placeholder="e.g. Buddhist" value={filters.religion} onChange={(e) => setFilters(p => ({ ...p, religion: e.target.value }))} className="w-full bg-[#0f0620] border border-[#C5A059]/10 p-2 text-xs text-white focus:outline-none focus:border-[#C5A059]" />
+              <input type="text" placeholder="e.g. Buddhist" value={filters.religion} onChange={(e) => setFilters((p) => ({ ...p, religion: e.target.value }))} className="w-full bg-[#0f0620] border border-[#C5A059]/10 p-2 text-xs text-white focus:outline-none focus:border-[#C5A059]" />
             </div>
             <div>
               <label className="block text-[9px] tracking-widest uppercase text-gray-400 mb-1">Caste</label>
-              <input type="text" placeholder="e.g. Govi" value={filters.caste} onChange={(e) => setFilters(p => ({ ...p, caste: e.target.value }))} className="w-full bg-[#0f0620] border border-[#C5A059]/10 p-2 text-xs text-white focus:outline-none focus:border-[#C5A059]" />
+              <input type="text" placeholder="e.g. Govi" value={filters.caste} onChange={(e) => setFilters((p) => ({ ...p, caste: e.target.value }))} className="w-full bg-[#0f0620] border border-[#C5A059]/10 p-2 text-xs text-white focus:outline-none focus:border-[#C5A059]" />
             </div>
             <div>
               <label className="block text-[9px] tracking-widest uppercase text-gray-400 mb-1">District</label>
-              <input type="text" placeholder="e.g. Colombo" value={filters.district} onChange={(e) => setFilters(p => ({ ...p, district: e.target.value }))} className="w-full bg-[#0f0620] border border-[#C5A059]/10 p-2 text-xs text-white focus:outline-none focus:border-[#C5A059]" />
+              <input type="text" placeholder="e.g. Colombo" value={filters.district} onChange={(e) => setFilters((p) => ({ ...p, district: e.target.value }))} className="w-full bg-[#0f0620] border border-[#C5A059]/10 p-2 text-xs text-white focus:outline-none focus:border-[#C5A059]" />
             </div>
-            <button onClick={getMatchData} className="w-full py-3 bg-[#C5A059] text-[#0f0620] font-bold text-xs tracking-widest uppercase hover:brightness-110 transition duration-300 rounded-none mt-2">
+            <button onClick={() => getMatchData()} className="w-full py-3 bg-[#C5A059] text-[#0f0620] font-bold text-xs tracking-widest uppercase hover:brightness-110 transition duration-300 rounded-none mt-2">
               Apply Settings
             </button>
           </div>
         </aside>
 
-        {/* Dashboard Feed Grid Column */}
         <section className="lg:col-span-3">
           {isLoading ? (
             <div className="flex justify-center items-center h-64">
@@ -124,43 +167,46 @@ export default function MatchmakingDashboard() {
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              {matches.map((match) => (
-                <div key={match.id} className="bg-[#1e0f38]/30 border border-[#C5A059]/10 p-6 flex flex-col justify-between hover:border-[#C5A059]/40 transition duration-300 rounded-none">
-                  <div>
-                    <div className="flex justify-between items-start gap-4 mb-4">
-                      <div>
-                        <div className="flex items-center gap-2">
-                          <h4 className="font-cormorant text-2xl text-[#fdf8f0] font-light">{match.preferred_name || "Premium Member"}</h4>
-                          {match.horoscope_available && (
-                            <span className="bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 text-[8px] px-2 py-0.5 tracking-widest uppercase font-semibold">Horoscope Up</span>
-                          )}
+              {matches.map((match) => {
+                const accepted = acceptedIds.has(match.id);
+                return (
+                  <div key={match.id} className="bg-[#1e0f38]/30 border border-[#C5A059]/10 p-6 flex flex-col justify-between hover:border-[#C5A059]/40 transition duration-300 rounded-none">
+                    <div>
+                      <div className="flex justify-between items-start gap-4 mb-4">
+                        <div>
+                          <div className="flex items-center gap-2">
+                            <h4 className="font-cormorant text-2xl text-[#fdf8f0] font-light">{match.preferred_name || "Premium Member"}</h4>
+                            {match.horoscope_available && (
+                              <span className="bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 text-[8px] px-2 py-0.5 tracking-widest uppercase font-semibold">Horoscope Up</span>
+                            )}
+                          </div>
+                          <p className="text-xs text-gray-400 mt-1">{match.age} Yrs Old • {match.occupation || "Professional"}</p>
+                          <p className="text-[10px] tracking-wider text-gray-500 mt-0.5">{match.city}, {match.district} District</p>
                         </div>
-                        <p className="text-xs text-gray-400 mt-1">{match.age} Yrs Old • {match.occupation || "Professional"}</p>
-                        <p className="text-[10px] tracking-wider text-gray-500 mt-0.5">{match.city}, {match.district} District</p>
-                      </div>
-                      <div className="bg-[#1e0f38] border border-[#C5A059]/30 px-3 py-2 text-center min-w-[75px]">
-                        <div className="text-[8px] text-[#dfc07a] tracking-widest uppercase font-semibold">Match</div>
-                        {/* Interactive UI display calculation fallback values */}
-                        <div className="text-2xl font-bold font-mono text-white mt-1">94%</div>
                       </div>
                     </div>
-                  </div>
 
-                  <div className="border-t border-[#C5A059]/10 pt-4 mt-6">
-                    <button onClick={() => setSelectedMatch(match)} className="w-full py-2 bg-[#0f0620] border border-[#C5A059]/30 hover:bg-[#1e0f38] text-[#dfc07a] text-[10px] tracking-widest uppercase font-semibold transition duration-300 rounded-none">
-                      View Profile Matrix Details
-                    </button>
+                    <div className="border-t border-[#C5A059]/10 pt-4 mt-6 space-y-2">
+                      <button onClick={() => setSelectedMatch(match)} className="w-full py-2 bg-[#0f0620] border border-[#C5A059]/30 hover:bg-[#1e0f38] text-[#dfc07a] text-[10px] tracking-widest uppercase font-semibold transition duration-300 rounded-none">
+                        View Profile Matrix Details
+                      </button>
+                      <button
+                        onClick={() => handleAccept(match.id)}
+                        disabled={accepted || acceptingId === match.id}
+                        className="w-full py-2 bg-[#C5A059] text-[#0f0620] text-[10px] tracking-widest uppercase font-bold transition duration-300 rounded-none disabled:opacity-50"
+                      >
+                        {accepted ? "Interest Recorded ✓" : acceptingId === match.id ? "Recording…" : "I'm Interested"}
+                      </button>
+                    </div>
                   </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           )}
 
-          {/* Compatibility Breakdown Modal Overlay */}
           {selectedMatch && (
             <div className="fixed inset-0 bg-black/80 backdrop-blur-sm flex justify-center items-center p-4 z-50">
               <div className="bg-[#0f0620] border border-[#C5A059]/30 max-w-2xl w-full p-8 overflow-y-auto max-h-[90vh] shadow-[0_25px_60px_rgba(0,0,0,0.8)] rounded-none">
-                
                 <div className="flex justify-between items-start border-b border-[#C5A059]/10 pb-4 mb-6">
                   <div>
                     <h3 className="font-cormorant text-3xl text-[#dfc07a] font-light">{selectedMatch.preferred_name || "Profile Specifications"}</h3>
@@ -169,7 +215,6 @@ export default function MatchmakingDashboard() {
                   <button onClick={() => setSelectedMatch(null)} className="text-[#C5A059] hover:text-white transition font-mono text-lg">✕</button>
                 </div>
 
-                {/* Categories Breakdown Dashboard */}
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 mb-8">
                   {[
                     { title: "Core Religion", value: selectedMatch.religion },
@@ -186,18 +231,17 @@ export default function MatchmakingDashboard() {
                   ))}
                 </div>
 
-                {/* Additional Metadata Fields */}
-                <div className="bg-[#1e0f38]/20 border border-[#C5A059]/5 p-4 space-y-2">
-                  <h4 className="text-[10px] tracking-widest uppercase text-[#dfc07a] mb-2 font-bold">Contact & Geolocation Footprint</h4>
-                  <p className="text-xs text-gray-300"><span className="text-gray-500 font-mono">Email Track Key:</span> {selectedMatch.email}</p>
-                  <p className="text-xs text-gray-300"><span className="text-gray-500 font-mono">Living Location Address:</span> {selectedMatch.province} Province, {selectedMatch.district}, {selectedMatch.city}</p>
-                </div>
-
+                <button
+                  onClick={() => handleAccept(selectedMatch.id)}
+                  disabled={acceptedIds.has(selectedMatch.id) || acceptingId === selectedMatch.id}
+                  className="w-full py-3 bg-[#C5A059] text-[#0f0620] text-xs tracking-widest uppercase font-bold rounded-none disabled:opacity-50"
+                >
+                  {acceptedIds.has(selectedMatch.id) ? "Interest Recorded ✓" : "I'm Interested — Continue"}
+                </button>
               </div>
             </div>
           )}
         </section>
-
       </main>
     </div>
   );
