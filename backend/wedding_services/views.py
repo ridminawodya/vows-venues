@@ -177,7 +177,74 @@ class FamilyMemberViewSet(viewsets.ModelViewSet):
         return FamilyMember.objects.filter(owner=self.request.user)
 
     def perform_create(self, serializer):
-        serializer.save(owner=self.request.user)
+        # If the invited email already belongs to a real account, link it
+        # immediately so they can log in and view this dashboard right
+        # away. Otherwise it stays unlinked until FamilyDashboardView
+        # lazily links it the first time that email registers and logs in.
+        linked_user = User.objects.filter(email__iexact=serializer.validated_data["email"]).first()
+        serializer.save(owner=self.request.user, user=linked_user)
+
+
+class FamilyDashboardView(APIView):
+    """
+    GET /api/wedding-services/family-dashboard/
+    Read-only summary for a family member's account: which couple they're
+    linked to, and that couple's wedding-planning progress. No write
+    actions are exposed here — a family-role account has no other
+    endpoint that lets it modify the owner's data.
+    """
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get(self, request):
+        member = FamilyMember.objects.filter(user=request.user).select_related("owner").first()
+        if not member:
+            # Lazily claim any invite sent to this email before the
+            # invited person had (or had linked) an account.
+            member = FamilyMember.objects.filter(
+                email__iexact=request.user.email, user__isnull=True
+            ).select_related("owner").first()
+            if member:
+                member.user = request.user
+                member.save(update_fields=["user"])
+
+        if not member:
+            return Response({"linked": False})
+
+        owner = member.owner
+        from wedding.models import CoupleProfile
+        from profiles.models import Profile as MatchProfile
+        from django.db.models import Q as DjangoQ
+
+        couple_profile = CoupleProfile.objects.filter(
+            DjangoQ(user=owner) | DjangoQ(partner_user=owner)
+        ).first()
+        partner_name = None
+        couple_status = None
+        wedding_date = None
+        if couple_profile:
+            couple_status = couple_profile.status
+            other_user = (
+                couple_profile.partner_user if couple_profile.user_id == owner.id
+                else couple_profile.user
+            )
+            if other_user:
+                other_profile = MatchProfile.objects.filter(user=other_user).first()
+                partner_name = other_profile.full_name if other_profile else other_user.email
+
+        unlock = None
+        couple = get_active_couple(owner)
+        if couple:
+            unlock = ServiceUnlock.objects.filter(couple=couple).first()
+
+        return Response({
+            "linked": True,
+            "relation": member.relation,
+            "owner_name": owner.get_full_name() or owner.email,
+            "couple_status": couple_status,
+            "partner_name": partner_name,
+            "wedding_date": wedding_date,
+            "wedding_services_unlocked": bool(unlock and unlock.is_unlocked),
+        })
 
 
 # ──────────────────────────────────────────────────────────────────────────

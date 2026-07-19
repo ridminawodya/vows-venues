@@ -16,6 +16,7 @@ import {
   UnlockStatus,
 } from "../lib/weddingApi";
 import { WEDDING_ONLY_REQUEST_KEY } from "./WeddingServicesForm";
+import PartnerCard from "./PartnerCard";
 
 interface SoloRequestRecord {
   submittedAt: string;
@@ -101,6 +102,8 @@ export default function WeddingServicesPage() {
           Unlock exclusive wedding services to make your journey easier.
         </p>
       </div>
+
+      <PartnerCard />
 
       {loading ? (
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">

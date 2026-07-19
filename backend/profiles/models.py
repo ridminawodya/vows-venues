@@ -31,6 +31,9 @@ class Profile(models.Model):
     lifestyle_tags = ArrayField(models.CharField(max_length=30), default=list, blank=True)
     personality_vector = ArrayField(models.FloatField(), null=True, blank=True)
     bio = models.TextField(blank=True)
+    # Data-URL string (same pattern as vendors.ServicePackage.image) — no
+    # separate media/S3 storage wired in yet.
+    photo = models.TextField(blank=True, default="")
     profile_completion_pct = models.SmallIntegerField(default=0)
     is_verified = models.BooleanField(default=False)
     created_at = models.DateTimeField(auto_now_add=True)
