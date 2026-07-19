@@ -3,6 +3,8 @@ from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework.parsers import MultiPartParser, FormParser
 from rest_framework.permissions import AllowAny
+from .models import TrialInterest
+from django.utils.dateparse import parse_date
 
 from .models import PersonalInfo, PartnerPreference
 
@@ -155,4 +157,64 @@ class MatchFeedAndAdvancedFilterView(generics.ListAPIView):
     serializer_class = PersonalInfoSerializer
 
     def get_queryset(self):
-        return PersonalInfo.objects.all()
+        qs = PersonalInfo.objects.all()
+        viewer_email = self.request.query_params.get('userId', '').strip()
+        if viewer_email and viewer_email != 'anonymous':
+            qs = qs.exclude(email__iexact=viewer_email)
+        return qs
+    
+class AcceptCandidateView(APIView):
+    """
+    POST /api/matchmaking/accept/
+    Body: { "viewer_email": "...", "candidate_id": <PersonalInfo id> }
+ 
+    No authentication — the viewer isn't registered yet. `viewer_email`
+    must match the email they used when filling the trial wizard
+    (MultiStepProfileForm / ProgressiveRegistrationWizard), which is
+    how their own PersonalInfo row is found.
+    """
+    permission_classes = [AllowAny]
+ 
+    def post(self, request):
+        viewer_email = (request.data.get('viewer_email') or '').strip().lower()
+        candidate_id = request.data.get('candidate_id')
+        if not viewer_email or not candidate_id:
+            return Response({'error': 'viewer_email and candidate_id are required'}, status=400)
+ 
+        viewer = PersonalInfo.objects.filter(email__iexact=viewer_email).first()
+        if not viewer:
+            return Response({'error': 'No trial profile found for that email. Complete the trial form first.'}, status=404)
+ 
+        candidate = PersonalInfo.objects.filter(pk=candidate_id).first()
+        if not candidate:
+            return Response({'error': 'Candidate not found'}, status=404)
+ 
+        if viewer.id == candidate.id:
+            return Response({'error': 'Cannot express interest in yourself'}, status=400)
+ 
+        TrialInterest.objects.get_or_create(viewer=viewer, candidate=candidate)
+        return Response({
+            'message': 'Interest recorded. Complete registration to activate this match.',
+            'viewer_id': viewer.id,
+            'candidate_id': candidate.id,
+        }, status=201)
+ 
+ 
+class WhoAmITrialView(APIView):
+    """
+    GET /api/matchmaking/whoami/?email=...
+    Small helper so the dashboard can resolve "which trial row am I"
+    from the email stored client-side after the wizard, instead of a
+    hardcoded test id.
+    """
+    permission_classes = [AllowAny]
+ 
+    def get(self, request):
+        email = (request.query_params.get('email') or '').strip().lower()
+        if not email:
+            return Response({'found': False})
+        trial = PersonalInfo.objects.filter(email__iexact=email).first()
+        if not trial:
+            return Response({'found': False})
+        return Response({'found': True, 'id': trial.id, 'preferred_name': trial.preferred_name})
+ 

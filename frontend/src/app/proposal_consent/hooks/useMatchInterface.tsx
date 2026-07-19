@@ -1,3 +1,9 @@
+// FULL REPLACEMENT — proposal_consent/marriage_seeker/useMatchInterface.ts
+//
+// Change vs previous: after a match, "Start Chat" now sends the user to the
+// Couple Room (which loads the mutual match + inline chat itself), instead of
+// the standalone /chat page. The old `conversationId` state is removed since
+// nothing reads it anymore.
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
@@ -7,19 +13,27 @@ import { Eye, Heart, Mail, Phone, X, Sparkles } from "lucide-react";
 import MatchProfileCard from "../MatchProfileCard";
 import { useAppState } from "../AppStateContext";
 import PaymentGatewayModal from "../PaymentGatewayModal";
-import apiInstance from "@/lib/api";
+import {
+  fetchCards,
+  sendInterest,
+  getInterestStatus,
+  withdrawInterest,
+  unlockPhoto,
+  logUserAction,
+  MatchCard,
+  MatchInterestDTO,
+} from "../marriage_seeker/lib/matchApi";
+
+// Post-match destination. Must match the prefix your couple-room / chat routes
+// use. If `proposal_consent` is a route GROUP (folder is `(proposal_consent)`),
+// drop the prefix here and in the couple room to `/marriage_seeker/couple-room`.
+const COUPLE_ROOM_ROUTE = "/proposal_consent/marriage_seeker/couple-room";
 
 export type ProposalStatus =
   | "pending"
   | "request_sent"
-  | "owner_accepted"
   | "owner_rejected"
-  | "photo_payment_pending"
-  | "photo_unlocked"
-  | "awaiting_mutual_like"
-  | "contact_unlocked"
-  | "chat_unlocked"
-  | "not_interested";
+  | "contact_unlocked";
 
 export interface MatrimonialProfile {
   id: string | number;
@@ -48,95 +62,121 @@ export interface MatrimonialProfile {
 
 const fallbackProfile: MatrimonialProfile = {
   id: "fallback-match",
-  fullName: "Imesha Senanayake",
-  age: 28,
-  ageRange: "26 - 30",
-  province: "Western",
-  educationLevel: "Bachelor's Degree",
-  profession: "Software Engineer",
-  professionCategory: "Information Technology",
-  heightRange: "5'4\" - 5'6\"",
-  familyValues: "Moderate, family-oriented",
-  education: "BSc (Hons) in Computer Science, University of Colombo",
-  district: "Colombo",
-  religion: "Buddhism",
-  interests: ["Travel", "Classical Music", "Cooking", "Reading"],
-  compatibility: 88,
-  isKycVerified: true,
-  biography: "A calm, career-driven professional who loves reading and exploring new places.",
-  familyBackground: "Reputed family from Colombo. Father is a retired engineer, Mother is a homemaker.",
-  lifestyle: "Balanced mix of traditional family values and modern perspectives.",
-  expectations: "Looking for an educated, kind-hearted partner with mutual respect.",
-  phone: "+94 77 123 4567",
-  email: "imesha.s@example.com",
+  fullName: "No candidates available",
+  age: 0,
+  ageRange: "",
+  province: "",
+  educationLevel: "",
+  profession: "",
+  professionCategory: "",
+  heightRange: "",
+  familyValues: "",
+  education: "",
+  district: "",
+  religion: "",
+  interests: [],
+  compatibility: 0,
+  isKycVerified: false,
+  biography: "",
+  familyBackground: "",
+  lifestyle: "",
+  expectations: "",
+  phone: "",
+  email: "",
 };
+
+function cardToProfile(c: MatchCard): MatrimonialProfile {
+  return {
+    id: c.id,
+    fullName: c.full_name,
+    age: c.age,
+    ageRange: c.age_range,
+    province: c.province,
+    educationLevel: c.education_level,
+    profession: c.profession,
+    professionCategory: c.profession_category,
+    heightRange: c.height_range,
+    familyValues: c.family_background,
+    education: c.education_level,
+    district: c.district,
+    religion: c.religion,
+    interests: c.interests || [],
+    compatibility: c.compatibility,
+    isKycVerified: c.is_kyc_verified,
+    biography: c.biography,
+    familyBackground: c.family_background,
+    lifestyle: "",
+    expectations: c.expectations,
+    phone: c.phone || "",
+    email: c.email || "",
+  };
+}
+
+function mapStatus(interest: MatchInterestDTO): ProposalStatus {
+  if (interest.status === "declined") return "owner_rejected";
+  if (interest.status === "withdrawn") return "pending";
+  if (interest.contact_unlocked) return "contact_unlocked";
+  return "request_sent";
+}
+
+const POLL_INTERVAL_MS = 4000;
 
 export function useMatchInterface() {
   const { setDialog, triggerNotification } = useAppState();
   const router = useRouter();
 
-  const [profile, setProfile] = useState<MatrimonialProfile | null>(null);
-  const targetProfile: MatrimonialProfile = profile || fallbackProfile;
+  const [card, setCard] = useState<MatchCard | null>(null);
+  const targetProfile: MatrimonialProfile = card ? cardToProfile(card) : fallbackProfile;
 
+  const [interest, setInterest] = useState<MatchInterestDTO | null>(null);
   const [isFullProfileModalOpen, setIsFullProfileModalOpen] = useState(false);
-  const [proposalStatus, setProposalStatus] = useState<ProposalStatus>("pending");
   const [isProfileHidden, setIsProfileHidden] = useState(false);
-  const [photoUnlocked, setPhotoUnlocked] = useState(false);
-  const [contactUnlocked, setContactUnlocked] = useState(false);
-  const [chatUnlocked, setChatUnlocked] = useState(false);
   const [showPhotoPayment, setShowPhotoPayment] = useState(false);
 
-  // Timers used to simulate the counterpart's side of the flow (owner
-  // accepting the request, then later liking back) until this is wired to
-  // real backend events (e.g. push notifications or polling an endpoint
-  // like GET /matches/:id/status/). Tracked so they can be cleared on
-  // withdraw/unmount instead of firing against stale state.
-  const pendingTimers = useRef<ReturnType<typeof setTimeout>[]>([]);
-  const clearPendingTimers = () => {
-    pendingTimers.current.forEach(clearTimeout);
-    pendingTimers.current = [];
+  const proposalStatus: ProposalStatus = interest ? mapStatus(interest) : "pending";
+  const photoUnlocked = !!interest?.photo_unlocked;
+  const contactUnlocked = !!interest?.contact_unlocked;
+  const chatUnlocked = contactUnlocked; // same condition — kept as two flags for MatchProfileCard's existing prop shape
+
+  const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const stopPolling = () => {
+    if (pollRef.current) clearInterval(pollRef.current);
+    pollRef.current = null;
   };
-  useEffect(() => clearPendingTimers, []);
+  useEffect(() => stopPolling, []);
+
+  // Only outside event left to watch for once interest is sent: the target
+  // declining before the initiator pays. Payment (and the chat it unlocks)
+  // is entirely under the initiator's own control, so nothing else here is
+  // driven by polling.
+  const startPolling = (interestId: number) => {
+    stopPolling();
+    pollRef.current = setInterval(async () => {
+      try {
+        const updated = await getInterestStatus(interestId);
+        setInterest(updated);
+        if (updated.status === "declined") {
+          triggerNotification("Request Declined", "This member declined your request.");
+          stopPolling();
+        }
+      } catch (err) {
+        console.error("Failed to poll match interest status", err);
+      }
+    }, POLL_INTERVAL_MS);
+  };
 
   useEffect(() => {
-    async function fetchProfile() {
+    async function load() {
       try {
-        const response = await apiInstance.get("/profiles/");
-        const data = response.data;
-        if (data && data.length > 0) {
-          const p = data[0];
-          setProfile({
-            id: p.id,
-            fullName: p.full_name || "",
-            age: p.age || 0,
-            ageRange: p.age_range || "",
-            province: p.province || "",
-            educationLevel: p.education_level || "",
-            profession: p.profession || "",
-            professionCategory: p.profession_category || "",
-            heightRange: p.height_range || "",
-            familyValues: p.family_values || "",
-            education: p.education || "",
-            district: p.district || "",
-            religion: p.religion || "",
-            interests: p.interests || [],
-            compatibility: p.compatibility || 0,
-            isKycVerified: p.is_kyc_verified || false,
-            biography: p.biography || "",
-            familyBackground: p.family_background || "",
-            lifestyle: p.lifestyle || "",
-            expectations: p.expectations || "",
-            phone: p.phone || "",
-            email: p.email || "",
-          });
-        } else {
-          throw new Error("No active profiles returned from server.");
+        const cards = await fetchCards();
+        if (cards.length > 0) {
+          setCard(cards[0]);
         }
-      } catch (error) {
-        console.warn("Using fallback profile configuration safely:", error);
+      } catch (err) {
+        console.warn("Failed to load match feed:", err);
       }
     }
-    fetchProfile();
+    load();
   }, []);
 
   const queueValidatedAction = (actionType: string) => {
@@ -147,10 +187,16 @@ export function useMatchInterface() {
           title: "Skip Match",
           message: "Are you sure you are not interested in this profile? This profile will be removed from your match list.",
           confirmLabel: "Not Interested",
-          onConfirm: () => {
+          onConfirm: async () => {
             setDialog((prev) => ({ ...prev, isOpen: false }));
+            if (card) {
+              try {
+                await logUserAction(card.id, "skipped");
+              } catch (err) {
+                console.error("Failed to log skip action", err);
+              }
+            }
             setIsProfileHidden(true);
-            setProposalStatus("not_interested");
             triggerNotification("Match Removed", "You skipped this profile.");
           },
         });
@@ -162,22 +208,22 @@ export function useMatchInterface() {
           title: "Send Interest",
           message: "Would you like to send a profile view request to this match?",
           confirmLabel: "Send Request",
-          onConfirm: () => {
+          onConfirm: async () => {
             setDialog((prev) => ({ ...prev, isOpen: false }));
-            setProposalStatus("request_sent");
-            triggerNotification("Request Sent", "Waiting for profile owner's response.", "proposal");
-
-            // TODO: replace with a real notification/poll once the backend
-            // exposes the counterpart's response (e.g. GET /matches/:id/status/).
-            const t = setTimeout(() => {
-              setProposalStatus("owner_accepted");
+            if (!card) return;
+            try {
+              const created = await sendInterest(card.id);
+              setInterest(created);
               triggerNotification(
-                "Request Accepted",
-                `${targetProfile.fullName || "They"} accepted your interest — unlock their photo to continue.`,
-                "consent"
+                "Interest Sent",
+                "Unlock their photo to reveal contact details and start chatting.",
+                "proposal"
               );
-            }, 2200);
-            pendingTimers.current.push(t);
+              startPolling(created.id);
+            } catch (err) {
+              console.error("Failed to send interest", err);
+              triggerNotification("Error", "Could not send your request. Please try again.");
+            }
           },
         });
         break;
@@ -188,13 +234,17 @@ export function useMatchInterface() {
           title: "Withdraw Interest",
           message: "Withdrawing your interest removes your file from this member's stack. This action cannot be undone.",
           confirmLabel: "Withdraw",
-          onConfirm: () => {
+          onConfirm: async () => {
             setDialog((prev) => ({ ...prev, isOpen: false }));
-            clearPendingTimers();
-            setProposalStatus("pending");
-            setPhotoUnlocked(false);
-            setContactUnlocked(false);
-            setChatUnlocked(false);
+            stopPolling();
+            if (interest) {
+              try {
+                await withdrawInterest(interest.id);
+              } catch (err) {
+                console.error("Failed to withdraw interest", err);
+              }
+            }
+            setInterest(null);
             triggerNotification("Interest Withdrawn", "Your request has been recalled.");
           },
         });
@@ -222,10 +272,7 @@ export function useMatchInterface() {
           <button
             onClick={() => {
               setIsProfileHidden(false);
-              setProposalStatus("pending");
-              setPhotoUnlocked(false);
-              setContactUnlocked(false);
-              setChatUnlocked(false);
+              setInterest(null);
             }}
             className="px-8 py-3 bg-gradient-to-r from-[#a93c49] to-[#a93c49] text-white font-bold text-sm rounded-2xl shadow-lg hover:shadow-[#a93c49]/30 hover:shadow-xl transition-all"
           >
@@ -248,7 +295,7 @@ export function useMatchInterface() {
         onInterested={() => queueValidatedAction("IM_INTERESTED")}
         onWithdraw={() => queueValidatedAction("WITHDRAW_PROPOSAL")}
         onUnlockPhoto={() => setShowPhotoPayment(true)}
-        onStartChat={() => router.push("/marriage_seeker/chat")}
+        onStartChat={() => router.push(COUPLE_ROOM_ROUTE)}
         onViewDetails={() => setIsFullProfileModalOpen(true)}
       />
     );
@@ -262,28 +309,26 @@ export function useMatchInterface() {
         subtitle="One-time payment"
         amountLabel="Rs. 500"
         onCancel={() => setShowPhotoPayment(false)}
-        onSuccess={() => {
-          setPhotoUnlocked(true);
-          setProposalStatus("awaiting_mutual_like");
-          setShowPhotoPayment(false);
-          triggerNotification("Photo Unlocked", "Profile photo is now visible.");
-
-          // Contact details and chat are no longer paid unlocks — they open
-          // automatically the moment the match is mutual (the other person
-          // also likes back). Simulated here until the real mutual-like
-          // event is wired in (e.g. GET /matches/:id/status/ or a push
-          // notification when the counterpart accepts).
-          const t = setTimeout(() => {
-            setContactUnlocked(true);
-            setChatUnlocked(true);
-            setProposalStatus("contact_unlocked");
+        onSuccess={async () => {
+          if (!interest) {
+            setShowPhotoPayment(false);
+            return;
+          }
+          try {
+            const updated = await unlockPhoto(interest.id);
+            stopPolling();
+            setInterest(updated);
+            setShowPhotoPayment(false);
             triggerNotification(
-              "It's a Match!",
-              `${targetProfile.fullName || "They"} liked you back — contact details and chat are now unlocked.`,
+              "Chat Unlocked",
+              `Photo and contact details are unlocked — you can now chat with ${targetProfile.fullName || "them"}.`,
               "consent"
             );
-          }, 3200);
-          pendingTimers.current.push(t);
+          } catch (err) {
+            console.error("Failed to unlock photo", err);
+            setShowPhotoPayment(false);
+            triggerNotification("Payment Failed", "Could not unlock the photo. Please try again.");
+          }
         }}
       />
 

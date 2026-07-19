@@ -28,14 +28,8 @@ import {
 export type ProposalStatus =
   | "pending"
   | "request_sent"
-  | "owner_accepted"
   | "owner_rejected"
-  | "photo_payment_pending"
-  | "photo_unlocked"
-  | "awaiting_mutual_like"
-  | "contact_unlocked"
-  | "chat_unlocked"
-  | "not_interested";
+  | "contact_unlocked";
 
 export interface MatchProfile {
   fullName: string;
@@ -232,14 +226,11 @@ export default function MatchProfileCard({
   const compatColor = compatibility >= 70 ? "#3fae6a" : compatibility >= 40 ? "#eaa488" : "#c65a68";
 
   const interestSent = proposalStatus !== "pending";
-  const mutuallyAccepted = proposalStatus === "owner_accepted" || photoUnlocked || contactUnlocked;
 
   const journeySteps = [
     { label: "Interest Sent", done: interestSent },
-    { label: "Mutual Accept", done: mutuallyAccepted, active: interestSent && !mutuallyAccepted },
-    { label: "Photo Unlocked", done: photoUnlocked, active: mutuallyAccepted && !photoUnlocked },
-    { label: "Partner Likes Back", done: contactUnlocked, active: photoUnlocked && !contactUnlocked },
-    { label: "Chat Unlocked", done: chatUnlocked, active: contactUnlocked && !chatUnlocked },
+    { label: "Photo & Contact Unlocked", done: photoUnlocked, active: interestSent && !photoUnlocked },
+    { label: "Chat Unlocked", done: chatUnlocked, active: photoUnlocked && !chatUnlocked },
   ];
 
   return (
@@ -382,29 +373,21 @@ export default function MatchProfileCard({
                   </button>
                 </>
               )}
-              {proposalStatus === "request_sent" && (
-                <button
-                  onClick={onWithdraw}
-                  className="px-5 py-2.5 bg-amber-50 border border-amber-200 text-amber-700 rounded-xl font-bold text-sm hover:bg-amber-100 transition-all"
-                >
-                  Withdraw Request
-                </button>
-              )}
-              {proposalStatus === "owner_accepted" && !photoUnlocked && (
-                <button
-                  onClick={onUnlockPhoto}
-                  className="px-5 py-2.5 bg-gradient-to-r from-amber-500 to-amber-600 text-white rounded-xl font-bold text-sm shadow-md animate-pulse transition-all flex items-center gap-2"
-                >
-                  <Camera className="w-4 h-4" /> Unlock Photo — Rs. 500
-                </button>
-              )}
-              {photoUnlocked && !contactUnlocked && (
-                <div className="flex items-center gap-2.5 px-5 py-2.5 bg-gradient-to-r from-[#eaa488]/15 to-[#a93c49]/10 border border-[#eaa488]/30 rounded-xl">
-                  <div className="w-2 h-2 rounded-full bg-[#a93c49] animate-pulse flex-shrink-0" />
-                  <span className="text-sm font-bold text-[#a93c49]">
-                    Waiting for {profile.fullName || "them"} to like you back…
-                  </span>
-                </div>
+              {proposalStatus === "request_sent" && !photoUnlocked && (
+                <>
+                  <button
+                    onClick={onUnlockPhoto}
+                    className="px-5 py-2.5 bg-gradient-to-r from-amber-500 to-amber-600 text-white rounded-xl font-bold text-sm shadow-md animate-pulse transition-all flex items-center gap-2"
+                  >
+                    <Camera className="w-4 h-4" /> Unlock Photo & Chat — Rs. 500
+                  </button>
+                  <button
+                    onClick={onWithdraw}
+                    className="px-5 py-2.5 bg-white border-2 border-zinc-200 text-zinc-500 rounded-xl font-bold text-sm hover:border-red-300 hover:text-red-600 hover:bg-red-50 transition-all"
+                  >
+                    Withdraw Request
+                  </button>
+                </>
               )}
               {contactUnlocked && chatUnlocked && (
                 <button
@@ -424,12 +407,12 @@ export default function MatchProfileCard({
             </div>
 
             {/* Status banners */}
-            {proposalStatus === "request_sent" && (
+            {proposalStatus === "request_sent" && !photoUnlocked && (
               <div className="flex items-center gap-3 bg-amber-50 border border-amber-200 rounded-xl px-4 py-3 animate-in slide-in-from-top-2 duration-200">
                 <div className="w-2 h-2 rounded-full bg-amber-400 animate-pulse" />
                 <div>
-                  <p className="text-xs font-bold text-amber-800">Request Sent — Awaiting Response</p>
-                  <p className="text-[11px] text-amber-600">We'll notify you when the member responds.</p>
+                  <p className="text-xs font-bold text-amber-800">Interest Sent</p>
+                  <p className="text-[11px] text-amber-600">Unlock their photo to reveal contact details and start chatting.</p>
                 </div>
               </div>
             )}
@@ -439,22 +422,11 @@ export default function MatchProfileCard({
                 <p className="text-xs font-bold text-red-700">This member declined your request.</p>
               </div>
             )}
-            {proposalStatus === "awaiting_mutual_like" && (
-              <div className="flex items-center gap-3 bg-[#a93c49]/5 border border-[#a93c49]/15 rounded-xl px-4 py-3 animate-in slide-in-from-top-2 duration-200">
-                <Heart className="w-4 h-4 text-[#a93c49] flex-shrink-0 animate-pulse" />
-                <div>
-                  <p className="text-xs font-bold text-[#a93c49]">Photo Unlocked — Waiting on Mutual Like</p>
-                  <p className="text-[11px] text-zinc-500">
-                    Contact details and chat unlock the moment {profile.fullName || "they"} like you back too.
-                  </p>
-                </div>
-              </div>
-            )}
             {contactUnlocked && chatUnlocked && (
               <div className="flex items-center gap-3 bg-emerald-50 border border-emerald-200 rounded-xl px-4 py-3 animate-in slide-in-from-top-2 duration-200">
                 <Check className="w-4 h-4 text-emerald-600 flex-shrink-0" />
                 <div>
-                  <p className="text-xs font-bold text-emerald-800">It's a Mutual Match!</p>
+                  <p className="text-xs font-bold text-emerald-800">Photo, Contact & Chat Unlocked</p>
                   <p className="text-[11px] text-emerald-600">Contact details are visible and chat is unlocked below.</p>
                 </div>
               </div>
@@ -471,7 +443,7 @@ export default function MatchProfileCard({
           </h4>
           {!contactUnlocked && (
             <span className="flex items-center gap-1.5 text-[11px] text-zinc-400 font-medium">
-              <Lock className="w-3 h-3" /> Unlocks after mutual consent
+              <Lock className="w-3 h-3" /> Unlocks once you pay
             </span>
           )}
         </div>
@@ -494,7 +466,7 @@ export default function MatchProfileCard({
             <div>
               <p className="text-sm font-bold text-zinc-500">Contact information is protected</p>
               <p className="text-xs text-zinc-400 mt-0.5">
-                Express interest → receive acceptance → unlock photo → wait for mutual like → contact unlocks
+                Express interest → unlock photo — contact and chat unlock immediately
               </p>
             </div>
             <ChevronRight className="w-4 h-4 text-zinc-300 ml-auto" />
@@ -510,7 +482,7 @@ export default function MatchProfileCard({
           </h4>
           {!chatUnlocked && (
             <span className="flex items-center gap-1.5 text-[11px] text-zinc-400 font-medium">
-              <Lock className="w-3 h-3" /> Unlocks with a mutual match
+              <Lock className="w-3 h-3" /> Unlocks once you pay
             </span>
           )}
         </div>
@@ -528,7 +500,7 @@ export default function MatchProfileCard({
               <Lock className="w-5 h-5 text-zinc-300" />
             </div>
             <p className="text-sm font-bold text-zinc-500">
-              Chat unlocks the moment you're a mutual match with {photoUnlocked ? profile.fullName : "this member"}.
+              Unlock the photo above to start chatting with {photoUnlocked ? profile.fullName : "this member"}.
             </p>
           </div>
         )}

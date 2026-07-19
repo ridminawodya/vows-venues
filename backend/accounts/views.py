@@ -20,6 +20,10 @@ from google.oauth2 import id_token
 from google.auth.transport import requests as google_requests
 from .models import User, OTPToken, KYCDocument, Report, FraudFlag, AuditLog
 from .serializers import RegisterSerializer, KYCDocumentSerializer, KYCQueueSerializer
+from matchmaking.models import PersonalInfo
+from profiles.promotion import promote_personal_info_to_profile
+from matchmaking.models import TrialInterest
+from profiles.models import MatchInterest
 
 GOOGLE_CLIENT_ID = os.getenv('GOOGLE_CLIENT_ID')
 
@@ -129,6 +133,16 @@ def complete_profile(request):
         'role': user.role,
         'profile_complete': user.profile_complete,
     })
+
+@api_view(['PATCH'])
+@permission_classes([IsAuthenticated])
+def set_service_mode(request):
+    mode = request.data.get('service_mode')
+    if mode not in ('matchmaking', 'wedding_only'):
+        return Response({'error': "service_mode must be 'matchmaking' or 'wedding_only'"}, status=400)
+    request.user.service_mode = mode
+    request.user.save(update_fields=['service_mode'])
+    return Response({'service_mode': request.user.service_mode})
 
 
 # ── 4. LOGIN ──
@@ -317,6 +331,9 @@ def kyc_review(request, pk):
         if not pending:
             doc.user.is_verified = True
             doc.user.save()
+            if hasattr(doc.user, 'profile'):
+                doc.user.profile.is_verified = True
+                doc.user.profile.save(update_fields=['is_verified'])
 
     if new_status == 'rejected' and reason == 'underage':
         user_email = doc.user.email
@@ -349,6 +366,7 @@ def me(request):
         'role':             user.role,
         'is_verified':      user.is_verified,
         'profile_complete': user.profile_complete,
+        'service_mode': user.service_mode,
     })
 
 @api_view(['GET'])
@@ -691,3 +709,69 @@ def review_match_action(request, pk):
         print(f"Audit log bypassed: {e}")
 
     return Response({'message': f'Match request has been {new_status}.'})
+
+@api_view(['GET'])
+@permission_classes([IsAuthenticated])
+def trial_claim_check(request):
+    trial = PersonalInfo.objects.filter(
+        email__iexact=request.user.email, user__isnull=True
+    ).first()
+    if not trial:
+        return Response({'found': False})
+    return Response({
+        'found': True,
+        'trial_id': trial.id,
+        'preview': {
+            'preferred_name': trial.preferred_name,
+            'date_of_birth': trial.date_of_birth,
+            'district': trial.district,
+            'religion': trial.religion,
+            'occupation': trial.occupation,
+        },
+    })
+
+@api_view(['POST'])
+@permission_classes([IsAuthenticated])
+def trial_claim_confirm(request):
+    trial_id = request.data.get('trial_id')
+    if not trial_id:
+        return Response({'error': 'trial_id is required'}, status=400)
+ 
+    trial = PersonalInfo.objects.filter(
+        pk=trial_id, email__iexact=request.user.email, user__isnull=True
+    ).first()
+    if not trial:
+        return Response({'error': 'No matching unclaimed trial record found for your account.'}, status=404)
+ 
+    profile = promote_personal_info_to_profile(request.user, trial)
+ 
+    # ── Resolve any TrialInterest rows now that this person is real ──
+    resolved = []
+ 
+    # 1. Interests I sent while still anonymous, toward candidates who
+    #    have SINCE registered — create the real MatchInterest now.
+    for ti in TrialInterest.objects.filter(viewer=trial).select_related('candidate'):
+        candidate_user = ti.candidate.user
+        if candidate_user:
+            candidate_profile = getattr(candidate_user, 'profile', None)
+            if candidate_profile:
+                MatchInterest.objects.get_or_create(initiator=profile, target=candidate_profile)
+                resolved.append(candidate_profile.id)
+ 
+    # 2. Interests OTHERS sent toward me while I was still anonymous,
+    #    where THEY have already registered — create the real
+    #    MatchInterest from their side now, retroactively.
+    for ti in TrialInterest.objects.filter(candidate=trial).select_related('viewer'):
+        viewer_user = ti.viewer.user
+        if viewer_user:
+            viewer_profile = getattr(viewer_user, 'profile', None)
+            if viewer_profile:
+                MatchInterest.objects.get_or_create(initiator=viewer_profile, target=profile)
+                resolved.append(viewer_profile.id)
+ 
+    return Response({
+        'message': 'Trial profile linked successfully.',
+        'profile_id': profile.id,
+        'profile_completion_pct': profile.profile_completion_pct,
+        'resolved_match_interests': resolved,
+    })

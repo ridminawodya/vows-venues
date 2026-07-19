@@ -1,5 +1,7 @@
 from django.db import models
 from django.conf import settings
+import random
+from django.utils import timezone
 
 class CoupleProfile(models.Model):
     user = models.OneToOneField(
@@ -7,6 +9,17 @@ class CoupleProfile(models.Model):
         on_delete=models.CASCADE,
         related_name="couple_profile"
     )
+
+    partner_user = models.ForeignKey(
+         settings.AUTH_USER_MODEL,
+         on_delete=models.SET_NULL,
+        null=True, blank=True,
+         related_name="partner_couple_profile"
+     )
+    
+    STATUS_CHOICES = [('pending', 'Pending'), ('confirmed', 'Confirmed')]
+
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='pending')
     couple_id      = models.CharField(max_length=30, unique=True)
     groom_name     = models.CharField(max_length=150, blank=True, default="")
     groom_email    = models.EmailField(blank=True, default="")
@@ -29,6 +42,14 @@ class CoupleProfile(models.Model):
 
     def __str__(self):
         return f"{self.couple_id} ({self.user.email})"
+    
+    @staticmethod
+    def generate_couple_id():
+        while True:
+            candidate = f"WL-{timezone.now().year}-{random.randint(1000, 9999)}"
+            if not CoupleProfile.objects.filter(couple_id=candidate).exists():
+                return candidate
+
 class CustomerRequirement(models.Model):
     # Personal info
     full_name = models.CharField(max_length=200)

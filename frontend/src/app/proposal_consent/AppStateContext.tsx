@@ -1,6 +1,7 @@
 "use client";
 
 import React, { createContext, useContext, useState, useEffect, ReactNode } from "react";
+import apiInstance from "@/lib/api";
 
 export type ServiceMode = "matchmaking" | "wedding_only" | null;
 
@@ -96,6 +97,10 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     if (typeof window !== "undefined") {
       window.localStorage.setItem(SERVICE_MODE_KEY, mode);
     }
+    // Best-effort — the client-side flag above is what actually gates the
+    // UI; this just keeps the backend record in sync for anything that
+    // reads it server-side later.
+    apiInstance.patch("/auth/service-mode/", { service_mode: mode }).catch(() => {});
   };
 
   const resetServiceMode = () => {
