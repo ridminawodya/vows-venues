@@ -95,6 +95,15 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       // previously meant a returning wedding-only user could get
       // mis-treated as matchmaking-mode (or re-prompted) after the local
       // flag was gone even though their account already had a mode set.
+      // Skip entirely if there's no token — this provider wraps the whole
+      // app (including public pages like /registration/login), and an
+      // authenticated call with nothing to authenticate with is a
+      // guaranteed, pointless 401.
+      const hasToken = !!window.localStorage.getItem("access_token");
+      if (!hasToken) {
+        setIsServiceModeReady(true);
+        return;
+      }
       try {
         const me = await apiInstance.get("/auth/me/");
         if (me.data.service_mode === "matchmaking" || me.data.service_mode === "wedding_only") {

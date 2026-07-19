@@ -59,7 +59,18 @@ export interface FamilyMemberItem {
   name: string;
   email: string;
   relation: string;
+  is_linked: boolean;
   created_at: string;
+}
+
+export interface FamilyDashboardData {
+  linked: boolean;
+  relation?: string;
+  owner_name?: string;
+  couple_status?: "pending" | "confirmed" | null;
+  partner_name?: string | null;
+  wedding_date?: string | null;
+  wedding_services_unlocked?: boolean;
 }
 
 export interface BlockedProfileItem {
@@ -144,6 +155,11 @@ export async function addFamilyMember(data: { name: string; email: string; relat
 
 export async function removeFamilyMember(id: number) {
   await apiInstance.delete(`/wedding-services/family-members/${id}/`);
+}
+
+export async function getFamilyDashboard(): Promise<FamilyDashboardData> {
+  const res = await apiInstance.get("/wedding-services/family-dashboard/");
+  return res.data;
 }
 
 /* ─────────────────────────── Blocked profiles ─────────────────────────── */

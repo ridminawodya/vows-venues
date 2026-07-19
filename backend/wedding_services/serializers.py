@@ -89,10 +89,15 @@ class ChatRequestSerializer(serializers.ModelSerializer):
 
 
 class FamilyMemberSerializer(serializers.ModelSerializer):
+    is_linked = serializers.SerializerMethodField()
+
     class Meta:
         model = FamilyMember
-        fields = ["id", "name", "email", "relation", "created_at"]
-        read_only_fields = ["id", "created_at"]
+        fields = ["id", "name", "email", "relation", "is_linked", "created_at"]
+        read_only_fields = ["id", "is_linked", "created_at"]
+
+    def get_is_linked(self, obj):
+        return obj.user_id is not None
 
 
 class BlockedProfileSerializer(serializers.ModelSerializer):

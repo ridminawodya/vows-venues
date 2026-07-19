@@ -28,6 +28,25 @@ class ProfileDetailView(generics.RetrieveUpdateAPIView):
         serializer.instance.recompute_completion()
 
 
+class ProfilePhotoUploadView(APIView):
+    """POST /api/profile/photo/ — multipart upload, field name 'photo'.
+    Stored as a base64 data URL (same pattern as vendors.ServicePackage.image
+    — no separate media/S3 storage wired in yet)."""
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request):
+        file = request.FILES.get('photo')
+        if not file:
+            return Response({'error': 'photo file is required'}, status=400)
+        import base64
+        encoded = base64.b64encode(file.read()).decode('utf-8')
+        data_url = f"data:{file.content_type};base64,{encoded}"
+        profile = request.user.profile
+        profile.photo = data_url
+        profile.save(update_fields=['photo'])
+        return Response({'photo': data_url})
+
+
 class HardConstraintViewSet(viewsets.ModelViewSet):
     serializer_class = HardConstraintSerializer
     permission_classes = [IsAuthenticated]

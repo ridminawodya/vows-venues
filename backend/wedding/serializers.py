@@ -27,13 +27,20 @@ class CoupleProposalSerializer(serializers.ModelSerializer):
     # without guessing which mutual match it corresponds to.
     partner_profile_id = serializers.SerializerMethodField()
     partner_name = serializers.SerializerMethodField()
+    # Only meaningful once confirmed — this is the real, non-anonymous
+    # detail reveal for the "My Partner" dashboard tab.
+    partner_phone = serializers.SerializerMethodField()
+    partner_district = serializers.SerializerMethodField()
+    partner_profession = serializers.SerializerMethodField()
+    partner_bio = serializers.SerializerMethodField()
 
     class Meta:
         model = CoupleProfile
         fields = [
             'id', 'couple_id', 'status', 'initiator_email', 'partner_email',
             'groom_name', 'groom_email', 'bride_name', 'bride_email',
-            'partner_profile_id', 'partner_name',
+            'partner_profile_id', 'partner_name', 'partner_phone',
+            'partner_district', 'partner_profession', 'partner_bio',
             'created_at', 'updated_at',
         ]
         read_only_fields = ['id', 'couple_id', 'status', 'created_at', 'updated_at']
@@ -49,19 +56,36 @@ class CoupleProposalSerializer(serializers.ModelSerializer):
             return obj.partner_user
         return obj.partner_user if obj.user_id == request.user.id else obj.user
 
-    def get_partner_profile_id(self, obj):
+    def _other_profile(self, obj):
         other = self._other_user(obj)
-        if not other:
-            return None
-        profile = Profile.objects.filter(user=other).first()
+        return Profile.objects.filter(user=other).first() if other else None
+
+    def get_partner_profile_id(self, obj):
+        profile = self._other_profile(obj)
         return profile.id if profile else None
 
     def get_partner_name(self, obj):
+        profile = self._other_profile(obj)
+        if profile:
+            return profile.full_name
         other = self._other_user(obj)
-        if not other:
-            return None
-        profile = Profile.objects.filter(user=other).first()
-        return profile.full_name if profile else (other.email or None)
+        return other.email if other else None
+
+    def get_partner_phone(self, obj):
+        other = self._other_user(obj)
+        return other.phone if other else None
+
+    def get_partner_district(self, obj):
+        profile = self._other_profile(obj)
+        return profile.district if profile else None
+
+    def get_partner_profession(self, obj):
+        profile = self._other_profile(obj)
+        return profile.profession_title if profile else None
+
+    def get_partner_bio(self, obj):
+        profile = self._other_profile(obj)
+        return profile.bio if profile else None
 
 
 class CustomerRequirementSerializer(serializers.ModelSerializer):

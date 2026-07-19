@@ -2,7 +2,7 @@
 
 from django.urls import path
 from . import views
-from .views import (ProposeCoupleView, PendingCoupleProposalsView,ConfirmCoupleView, DeclineCoupleView, MyCoupleProfileView,)
+from .views import (ProposeCoupleView, InviteCoupleView, PendingCoupleProposalsView,ConfirmCoupleView, DeclineCoupleView, MyCoupleProfileView,)
 
 urlpatterns = [
     # ── Customer Request Submission ──────────────────────────────────────────
@@ -25,6 +25,7 @@ urlpatterns = [
     path("packages/<int:package_id>/", views.manage_package, name="manage_package"),
 
     path("couple-profile/propose/", ProposeCoupleView.as_view(), name="propose-couple"),
+    path("couple-profile/invite/", InviteCoupleView.as_view(), name="invite-couple"),
     path("couple-profile/pending/", PendingCoupleProposalsView.as_view(), name="pending-couples"),
     path("couple-profile/<int:pk>/confirm/", ConfirmCoupleView.as_view(), name="confirm-couple"),
     path("couple-profile/<int:pk>/decline/", DeclineCoupleView.as_view(), name="decline-couple"),

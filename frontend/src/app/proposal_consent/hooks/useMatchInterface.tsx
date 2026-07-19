@@ -321,7 +321,7 @@ export function useMatchInterface() {
             setShowPhotoPayment(false);
             triggerNotification(
               "Chat Unlocked",
-              `Photo and contact details are unlocked — you can now chat with ${targetProfile.fullName || "them"}.`,
+              "You can now chat with this member. Their name and contact details stay hidden until you both confirm you're a couple.",
               "consent"
             );
           } catch (err) {

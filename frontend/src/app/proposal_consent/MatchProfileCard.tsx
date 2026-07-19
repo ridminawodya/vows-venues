@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React from "react";
 import {
   Heart,
   Sparkles,
@@ -13,11 +13,9 @@ import {
   Clock,
   Camera,
   Phone,
-  Mail,
   Lock,
   ChevronRight,
   Eye,
-  Copy,
   Check,
   X,
   MessageCircle,
@@ -174,39 +172,6 @@ function JourneyStepper({
   );
 }
 
-function CopyRow({ icon: Icon, label, value }: { icon: React.ElementType; label: string; value: string }) {
-  const [copied, setCopied] = useState(false);
-
-  const handleCopy = async () => {
-    try {
-      await navigator.clipboard.writeText(value);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 1500);
-    } catch {
-      // clipboard unavailable — fail silently, copy is a nice-to-have
-    }
-  };
-
-  return (
-    <div className="p-4 bg-emerald-50 rounded-2xl border border-emerald-100 flex items-center gap-3">
-      <div className="w-10 h-10 rounded-xl bg-emerald-100 flex items-center justify-center flex-shrink-0">
-        <Icon className="w-5 h-5 text-emerald-600" />
-      </div>
-      <div className="min-w-0 flex-1">
-        <span className="text-[10px] font-bold text-zinc-400 block uppercase tracking-wider">{label}</span>
-        <p className="text-sm font-mono font-bold text-zinc-800 truncate">{value}</p>
-      </div>
-      <button
-        onClick={handleCopy}
-        className="w-8 h-8 rounded-lg flex items-center justify-center text-emerald-600 hover:bg-emerald-100 transition-colors flex-shrink-0"
-        aria-label={`Copy ${label}`}
-      >
-        {copied ? <Check className="w-4 h-4" /> : <Copy className="w-3.5 h-3.5" />}
-      </button>
-    </div>
-  );
-}
-
 // ─── Main component ───────────────────────────────────────────────────────────
 
 export default function MatchProfileCard({
@@ -229,7 +194,7 @@ export default function MatchProfileCard({
 
   const journeySteps = [
     { label: "Interest Sent", done: interestSent },
-    { label: "Photo & Contact Unlocked", done: photoUnlocked, active: interestSent && !photoUnlocked },
+    { label: "Chat Fee Paid", done: photoUnlocked, active: interestSent && !photoUnlocked },
     { label: "Chat Unlocked", done: chatUnlocked, active: photoUnlocked && !chatUnlocked },
   ];
 
@@ -252,24 +217,16 @@ export default function MatchProfileCard({
             </svg>
             <div className="absolute -bottom-10 -left-10 w-40 h-40 rounded-full bg-[#eaa488]/[0.06] blur-2xl pointer-events-none" />
 
-            {/* Medallion */}
+            {/* Medallion — anonymous matchmaking: no real name or photo is
+                ever shown here, at any stage. This card only exists during
+                the pre-couple browsing/chat phase; identity is revealed
+                exactly once, in Couple Room's confirmation screen, once
+                both sides have explicitly confirmed they're a couple. */}
             <div className="relative w-32 h-32 mt-2">
-              <div
-                className={`absolute inset-0 rounded-full border-2 border-dashed border-[#eaa488]/45 ${
-                  !photoUnlocked ? "animate-[spin_14s_linear_infinite]" : ""
-                }`}
-              />
+              <div className="absolute inset-0 rounded-full border-2 border-dashed border-[#eaa488]/45 animate-[spin_14s_linear_infinite]" />
               <div className="absolute inset-[7px] rounded-full p-[2px] bg-gradient-to-br from-[#eaa488] via-[#eaa488] to-[#eaa488]/40">
                 <div className="w-full h-full rounded-full overflow-hidden bg-[#3b1012] flex items-center justify-center">
-                  {photoUnlocked ? (
-                    <img
-                      src="/assets/men.jpg"
-                      alt={profile.fullName}
-                      className="w-full h-full object-cover animate-in zoom-in duration-500"
-                    />
-                  ) : (
-                    <span className="text-4xl font-black text-[#eaa488]">?</span>
-                  )}
+                  <span className="text-4xl font-black text-[#eaa488]">?</span>
                 </div>
               </div>
               {/* Ribbon badge */}
@@ -285,13 +242,15 @@ export default function MatchProfileCard({
               </div>
             </div>
 
-            {/* Name / profession */}
+            {/* Name stays hidden — only a generic category (profession
+                field) is shown, same anonymity level as the attribute
+                chips below. */}
             <div className="mt-3">
               <h3 className="text-xl font-black tracking-wide text-white font-serif">
-                {photoUnlocked ? profile.fullName : "Hidden Profile"}
+                Anonymous Match
               </h3>
               <p className="text-xs text-white/45 mt-1.5 font-medium">
-                {profile.profession || "Profession not shared"}
+                {profile.professionCategory || "Profession not shared"}
               </p>
             </div>
 
@@ -307,14 +266,11 @@ export default function MatchProfileCard({
               {profile.isKycVerified ? "KYC Verified" : "Verification Pending"}
             </div>
 
-            {/* Unlock steps */}
+            {/* Unlock steps — "Contact" is intentionally not shown here:
+                it's the same underlying flag as chat access, and this
+                card never reveals real phone/email regardless anyway. */}
             <div className="w-full flex flex-col gap-1.5 items-start pl-2">
-              <UnlockStep icon={Camera} label={`Photo ${photoUnlocked ? "Unlocked" : "Locked"}`} done={photoUnlocked} />
-              <UnlockStep
-                icon={Phone}
-                label={`Contact ${contactUnlocked ? "Unlocked" : "Locked"}`}
-                done={contactUnlocked}
-              />
+              <UnlockStep icon={Camera} label={`Chat Fee ${photoUnlocked ? "Paid" : "Pending"}`} done={photoUnlocked} />
               <UnlockStep
                 icon={MessageCircle}
                 label={`Chat ${chatUnlocked ? "Unlocked" : "Locked"}`}
@@ -441,11 +397,9 @@ export default function MatchProfileCard({
           <h4 className="text-xs font-black text-zinc-800 uppercase tracking-wider flex items-center gap-2">
             <Phone className="w-4 h-4 text-[#a93c49]" /> Direct Contact
           </h4>
-          {!contactUnlocked && (
-            <span className="flex items-center gap-1.5 text-[11px] text-zinc-400 font-medium">
-              <Lock className="w-3 h-3" /> Unlocks once you pay
-            </span>
-          )}
+          <span className="flex items-center gap-1.5 text-[11px] text-zinc-400 font-medium">
+            <Lock className="w-3 h-3" /> Unlocks once you're a confirmed couple
+          </span>
         </div>
 
         {/* Journey stepper */}
@@ -453,25 +407,22 @@ export default function MatchProfileCard({
           <JourneyStepper steps={journeySteps} />
         </div>
 
-        {contactUnlocked ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 animate-in slide-in-from-top-2 duration-300">
-            <CopyRow icon={Phone} label="Phone" value={profile.phone} />
-            <CopyRow icon={Mail} label="Email" value={profile.email} />
+        {/* Phone/email never render from this card, regardless of payment
+            or chat status — anonymous matching stays anonymous through
+            chat too. Real contact details only ever appear once, on
+            Couple Room's confirmation screen after both sides agree. */}
+        <div className="flex items-center gap-4 bg-zinc-50 border border-dashed border-zinc-200 rounded-2xl p-5">
+          <div className="w-10 h-10 rounded-xl bg-zinc-100 flex items-center justify-center flex-shrink-0">
+            <Lock className="w-5 h-5 text-zinc-300" />
           </div>
-        ) : (
-          <div className="flex items-center gap-4 bg-zinc-50 border border-dashed border-zinc-200 rounded-2xl p-5">
-            <div className="w-10 h-10 rounded-xl bg-zinc-100 flex items-center justify-center flex-shrink-0">
-              <Lock className="w-5 h-5 text-zinc-300" />
-            </div>
-            <div>
-              <p className="text-sm font-bold text-zinc-500">Contact information is protected</p>
-              <p className="text-xs text-zinc-400 mt-0.5">
-                Express interest → unlock photo — contact and chat unlock immediately
-              </p>
-            </div>
-            <ChevronRight className="w-4 h-4 text-zinc-300 ml-auto" />
+          <div>
+            <p className="text-sm font-bold text-zinc-500">Contact information is protected</p>
+            <p className="text-xs text-zinc-400 mt-0.5">
+              Chat first — phone and email reveal once you both confirm you're a couple
+            </p>
           </div>
-        )}
+          <ChevronRight className="w-4 h-4 text-zinc-300 ml-auto" />
+        </div>
       </div>
 
       {/* ── Chat panel ─────────────────────────────────────────────────────── */}
@@ -500,7 +451,7 @@ export default function MatchProfileCard({
               <Lock className="w-5 h-5 text-zinc-300" />
             </div>
             <p className="text-sm font-bold text-zinc-500">
-              Unlock the photo above to start chatting with {photoUnlocked ? profile.fullName : "this member"}.
+              Unlock the photo above to start chatting with this member.
             </p>
           </div>
         )}

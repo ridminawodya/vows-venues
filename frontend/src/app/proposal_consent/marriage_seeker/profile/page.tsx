@@ -38,14 +38,6 @@ const empty: ProfileForm = {
   photoUrl: null,
 };
 
-/**
- * Expects an existing "my own profile" endpoint in your profiles app:
- *   GET   /api/profiles/me/       -> profile object
- *   PATCH /api/profiles/me/       -> update text fields
- *   POST  /api/profiles/me/photo/ -> multipart photo upload, field name "photo"
- * If your endpoint names differ, update the calls below — the form/UI
- * itself doesn't need to change.
- */
 export default function ProfilePage() {
   const [form, setForm] = useState<ProfileForm>(empty);
   const [loading, setLoading] = useState(true);
@@ -60,7 +52,7 @@ export default function ProfilePage() {
   useEffect(() => {
     (async () => {
       try {
-        const res = await apiInstance.get("/profiles/me/");
+        const res = await apiInstance.get("/profile/");
         const p = res.data;
         setForm({
           fullName: p.full_name || "",
@@ -68,9 +60,9 @@ export default function ProfilePage() {
           district: p.district || "",
           province: p.province || "",
           religion: p.religion || "",
-          education: p.education || "",
-          profession: p.profession || "",
-          biography: p.biography || "",
+          education: p.education_level_label || "",
+          profession: p.profession_title || "",
+          biography: p.bio || "",
           familyBackground: p.family_background || "",
           expectations: p.expectations || "",
           phone: p.phone || "",
@@ -78,7 +70,7 @@ export default function ProfilePage() {
           photoUrl: p.photo || null,
         });
       } catch (err) {
-        console.warn("Could not load /profiles/me/ — check your profiles app endpoint.", err);
+        console.warn("Could not load /profile/", err);
       } finally {
         setLoading(false);
       }
@@ -94,19 +86,17 @@ export default function ProfilePage() {
     setSaving(true);
     setStatus({ type: null, message: "" });
     try {
-      await apiInstance.patch("/profiles/me/", {
+      await apiInstance.patch("/profile/", {
         full_name: form.fullName,
-        age: form.age,
         district: form.district,
         province: form.province,
         religion: form.religion,
-        education: form.education,
-        profession: form.profession,
-        biography: form.biography,
+        education_level_label: form.education,
+        profession_title: form.profession,
+        bio: form.biography,
         family_background: form.familyBackground,
         expectations: form.expectations,
         phone: form.phone,
-        email: form.email,
       });
       setStatus({ type: "success", message: "Profile updated successfully." });
     } catch (err) {
@@ -123,7 +113,7 @@ export default function ProfilePage() {
     try {
       const formData = new FormData();
       formData.append("photo", file);
-      const res = await apiInstance.post("/profiles/me/photo/", formData, {
+      const res = await apiInstance.post("/profile/photo/", formData, {
         headers: { "Content-Type": "multipart/form-data" },
       });
       setForm((prev) => ({ ...prev, photoUrl: res.data.photo || URL.createObjectURL(file) }));
@@ -195,14 +185,14 @@ export default function ProfilePage() {
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <LabeledInput label="Full Name" name="fullName" value={form.fullName} onChange={handleChange} cls={inputCls} style={inputStyle} />
-          <LabeledInput label="Age" name="age" type="number" value={form.age} onChange={handleChange} cls={inputCls} style={inputStyle} />
+          <LabeledInput label="Age" name="age" type="number" value={form.age} onChange={handleChange} cls={inputCls} style={inputStyle} disabled title="Computed from date of birth — not directly editable here" />
           <LabeledInput label="District" name="district" value={form.district} onChange={handleChange} cls={inputCls} style={inputStyle} />
           <LabeledInput label="Province" name="province" value={form.province} onChange={handleChange} cls={inputCls} style={inputStyle} />
           <LabeledInput label="Religion" name="religion" value={form.religion} onChange={handleChange} cls={inputCls} style={inputStyle} />
           <LabeledInput label="Education" name="education" value={form.education} onChange={handleChange} cls={inputCls} style={inputStyle} />
           <LabeledInput label="Profession" name="profession" value={form.profession} onChange={handleChange} cls={inputCls} style={inputStyle} />
           <LabeledInput label="Phone" name="phone" value={form.phone} onChange={handleChange} cls={inputCls} style={inputStyle} />
-          <LabeledInput label="Email" name="email" value={form.email} onChange={handleChange} cls={inputCls} style={inputStyle} className="md:col-span-2" />
+          <LabeledInput label="Email" name="email" value={form.email} onChange={handleChange} cls={inputCls} style={inputStyle} className="md:col-span-2" disabled title="Your login email — change this from Settings" />
         </div>
 
         <div className="grid grid-cols-1 gap-4 mt-4">
@@ -226,12 +216,21 @@ export default function ProfilePage() {
 }
 
 function LabeledInput({
-  label, name, value, onChange, cls, style, type = "text", className = "",
+  label, name, value, onChange, cls, style, type = "text", className = "", disabled, title,
 }: any) {
   return (
     <div className={className}>
       <label className="block text-xs font-bold uppercase tracking-wider mb-1" style={{ color: "var(--text-muted)" }}>{label}</label>
-      <input type={type} name={name} value={value} onChange={onChange} className={cls} style={style} />
+      <input
+        type={type}
+        name={name}
+        value={value}
+        onChange={onChange}
+        className={cls}
+        style={disabled ? { ...style, opacity: 0.6, cursor: "not-allowed" } : style}
+        disabled={disabled}
+        title={title}
+      />
     </div>
   );
 }

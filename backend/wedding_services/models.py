@@ -160,6 +160,12 @@ class FamilyMember(models.Model):
     name = models.CharField(max_length=120)
     email = models.EmailField()
     relation = models.CharField(max_length=60, default="Parent")
+    # Linked once the invited email matches (or later registers as) a real
+    # account — lets that account log in and view the owner's wedding
+    # dashboard read-only. Null until then.
+    user = models.ForeignKey(
+        User, null=True, blank=True, on_delete=models.SET_NULL, related_name="family_member_links"
+    )
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
