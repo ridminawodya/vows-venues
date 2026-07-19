@@ -1712,6 +1712,39 @@ body {
 .vv-home-petal.h5 { left: 73%; width: 23px; height: 16px; animation-duration: 18.9s, 6.6s; animation-delay: 3.5s, 1s; }
 .vv-home-petal.h6 { left: 89%; width: 19px; height: 14px; animation-duration: 19.7s, 5.9s; animation-delay: 0.9s, 1.2s; }
 
+@keyframes vv-qm-crossfade {
+  0%, 46% { opacity: 1; }
+  50%, 96% { opacity: 0; }
+  100% { opacity: 1; }
+}
+
+@keyframes vv-qm-kenburns {
+  0% { transform: scale(1.02) translate3d(0, 0, 0); }
+  100% { transform: scale(1.12) translate3d(-1.2%, -0.8%, 0); }
+}
+
+.vv-qm-bg {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.vv-qm-slide {
+  position: absolute;
+  inset: -4%;
+  background-size: cover;
+  background-position: center;
+  filter: saturate(1.14) contrast(1.12) brightness(1.03);
+  opacity: 1;
+  animation: vv-qm-crossfade 18s ease-in-out infinite, vv-qm-kenburns 18s linear infinite;
+}
+
+.vv-qm-slide-delayed {
+  opacity: 0;
+  animation-delay: 9s, 9s;
+}
+
 .howit-petal-trail {
   height: 2px;
   width: min(560px, 90%);

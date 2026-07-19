@@ -41,14 +41,14 @@ export default function Testimonials() {
     <section
       id="success-stories"
       className="py-24 px-6 md:px-16 scroll-mt-20"
-      style={{ background: "linear-gradient(180deg, #fff0f7 0%, #fde8f1 100%)" }}
+      style={{ background: "linear-gradient(180deg, #fff2f9 0%, #fddfec 100%)" }}
     >
       <div className="max-w-7xl mx-auto">
         <p className="text-[0.65rem] tracking-[0.2em] uppercase text-[#cc2d71] mb-3">
           Success Stories
         </p>
         <h2
-          className="font-cormorant font-light text-[#2f0f27]"
+          className="font-cormorant font-light text-[#3e0f30]"
           style={{ fontSize: "clamp(2rem, 3.5vw, 3rem)", lineHeight: 1.2 }}
         >
           Families who found their <em className="italic text-[#e63f88]">blessing</em>
@@ -61,12 +61,12 @@ export default function Testimonials() {
           {testimonials.map((t) => (
             <div
               key={t.name}
-              className="reveal p-8 rounded-2xl border border-[#e63f88]/15 bg-white/80 backdrop-blur-sm hover:bg-white/95 transition-colors duration-300 flex flex-col justify-between shadow-[0_14px_40px_rgba(230,63,136,0.08)]"
+              className="reveal p-8 rounded-2xl border border-[#e63f88]/22 bg-white/88 backdrop-blur-sm hover:bg-white/96 transition-colors duration-300 flex flex-col justify-between shadow-[0_14px_40px_rgba(230,63,136,0.12)]"
             >
               <div>
                 <div className="text-[#e63f88] text-xs mb-3 tracking-widest tracking-[0.3em]">★★★★★</div>
                 <div className="font-cormorant text-5xl leading-none mb-1 text-[#e63f88]/20">"</div>
-                <p className="text-sm italic leading-relaxed text-[#5e1f47]/80 font-light mb-8">
+                <p className="text-sm italic leading-relaxed text-[#5a2545]/88 font-light mb-8">
                   {t.text}
                 </p>
               </div>
