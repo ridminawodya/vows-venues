@@ -20,6 +20,9 @@ class Profile(models.Model):
     religion = models.CharField(max_length=50, blank=True)
     caste = models.CharField(max_length=50, blank=True)
     district = models.CharField(max_length=50, blank=True)
+    province = models.CharField(max_length=100, blank=True)
+    family_background = models.CharField(max_length=100, blank=True)
+    expectations = models.TextField(blank=True)
     height_cm = models.SmallIntegerField(null=True, blank=True)
     education_level = models.ForeignKey(EducationLevel, null=True, blank=True, on_delete=models.SET_NULL)
     profession_category = models.CharField(max_length=50, blank=True)
@@ -130,3 +133,67 @@ class UserAction(models.Model):
 
     class Meta:
         unique_together = ('profile', 'target', 'action')
+
+
+class MatchInterest(models.Model):
+    """
+    One-directional 'I'm interested' action from one profile toward
+    another. Powers the consent -> paid photo unlock -> mutual unlock
+    flow used by MatchProfileCard / useMatchInterface on the frontend.
+ 
+    A "mutual match" is NOT stored directly — it's derived: it exists
+    when BOTH directions (A->B and B->A) reach status='accepted'.
+    See the `mutual` / `contact_unlocked` properties below, which are
+    exactly what MatchInterestSerializer exposes to the frontend.
+    """
+    STATUS_CHOICES = [
+        ('pending', 'Pending'),       # sent, awaiting the target's response
+        ('accepted', 'Accepted'),     # target said yes
+        ('declined', 'Declined'),     # target said no
+        ('withdrawn', 'Withdrawn'),   # initiator recalled it
+    ]
+ 
+    initiator = models.ForeignKey(
+        Profile, related_name='interests_sent', on_delete=models.CASCADE
+    )
+    target = models.ForeignKey(
+        Profile, related_name='interests_received', on_delete=models.CASCADE
+    )
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='pending')
+ 
+    # Set once the initiator pays to unlock the TARGET's photo.
+    # This is one-directional — it does not unlock the initiator's own
+    # photo for the target. Both sides pay independently if they want to
+    # see each other's photo before a mutual match is confirmed.
+    photo_unlocked = models.BooleanField(default=False)
+    photo_payment = models.ForeignKey(
+        'payments.Payment', null=True, blank=True, on_delete=models.SET_NULL,
+        related_name='unlocked_interest'
+    )
+ 
+    created_at = models.DateTimeField(auto_now_add=True)
+    responded_at = models.DateTimeField(null=True, blank=True)
+ 
+    class Meta:
+        unique_together = ('initiator', 'target')
+        db_table = 'profiles_match_interest'
+        ordering = ['-created_at']
+ 
+    def __str__(self):
+        return f"{self.initiator_id} -> {self.target_id} ({self.status})"
+ 
+    @property
+    def mutual(self) -> bool:
+        """True once the target has independently sent + had accepted
+        their own interest back toward the initiator."""
+        return MatchInterest.objects.filter(
+            initiator=self.target, target=self.initiator, status='accepted'
+        ).exists()
+
+    @property
+    def contact_unlocked(self) -> bool:
+        """Contact details + chat unlock as soon as the initiator pays to
+        unlock the photo — no reciprocal accept required. Still blocked if
+        the target declined, or the initiator withdrew, after the fact."""
+        return self.photo_unlocked and self.status not in ('declined', 'withdrawn')
+ 

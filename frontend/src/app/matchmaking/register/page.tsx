@@ -62,6 +62,7 @@ export default function ProgressiveRegistrationWizard() {
 
       if (res.ok) {
         alert("Registration compiled! Redirecting to your active live feed dashboard...");
+        localStorage.setItem("vv_trial_email", form.email);
         router.push("/matchmaking/dashboard");
       } else {
         // Capture dynamic validation errors sent back by your Django/FastAPI endpoint

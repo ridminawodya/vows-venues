@@ -1,13 +1,17 @@
 from django.utils import timezone
 from rest_framework import status
 from rest_framework.views import APIView
+from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
-from users.models import User
+from django.conf import settings
+User = settings.AUTH_USER_MODEL
 from .models import Conversation, Message
 from .serializers import ConversationListSerializer, MessageSerializer
 
 
 class ConversationListCreateView(APIView):
+    permission_classes = [IsAuthenticated]
+
     def get(self, request):
         convos = Conversation.objects.filter(participants=request.user)
         serializer = ConversationListSerializer(convos, many=True, context={'request': request})
@@ -35,6 +39,8 @@ class ConversationListCreateView(APIView):
 
 
 class MessageListSendView(APIView):
+    permission_classes = [IsAuthenticated]
+
     def _get_conversation(self, request, pk):
         try:
             convo = Conversation.objects.get(pk=pk, participants=request.user)

@@ -130,6 +130,7 @@ export default function MultiStepProfileForm() {
 
       if (res.ok) {
         alert("Matchmaking Matrix Saved Successfully!");
+        localStorage.setItem("vv_trial_email", profileData.email); 
         router.push("/matchmaking/dashboard");
       } else {
         const errors = await res.json().catch(() => "Payload sync fault occurred.");

@@ -2,31 +2,22 @@
 
 import { useEffect, useState } from "react";
 import VendorSidebar from "../../VendorSidebar";
+import apiInstance from "@/lib/api";
 
 export default function NotificationsPage() {
   const [notifications, setNotifications] = useState([]);
   const [loading, setLoading] = useState(true);
 
-  // Fetch notifications from backend
+  // Fetch notifications from backend — already scoped server-side to
+  // the logged-in vendor's own account.
   useEffect(() => {
     fetchNotifications();
   }, []);
 
   const fetchNotifications = async () => {
     try {
-      const response = await fetch(
-        "http://127.0.0.1:8000/api/notifications/"
-      );
-
-      if (!response.ok) {
-        throw new Error("Failed to fetch notifications");
-      }
-
-      const data = await response.json();
-
-      console.log("Notifications:", data);
-
-      setNotifications(data.results??data);
+      const res = await apiInstance.get("/notifications/");
+      setNotifications(res.data.results ?? res.data);
     } catch (error) {
       console.error(error);
     } finally {
@@ -34,22 +25,27 @@ export default function NotificationsPage() {
     }
   };
 
-  // UI only
-  const markAsRead = (id) => {
+  const markAsRead = async (id) => {
     setNotifications((prev) =>
-      prev.map((item) =>
-        item.id === id
-          ? { ...item, is_read: true }
-          : item
-      )
+      prev.map((item) => (item.id === id ? { ...item, is_read: true } : item))
     );
+    try {
+      await apiInstance.patch(`/notifications/${id}/`, { is_read: true });
+    } catch (error) {
+      console.error("Failed to mark as read", error);
+      fetchNotifications(); // revert the optimistic update on failure
+    }
   };
 
-  // UI only
-  const deleteNotification = (id) => {
-    setNotifications((prev) =>
-      prev.filter((item) => item.id !== id)
-    );
+  const deleteNotification = async (id) => {
+    const prev = notifications;
+    setNotifications((cur) => cur.filter((item) => item.id !== id));
+    try {
+      await apiInstance.delete(`/notifications/${id}/`);
+    } catch (error) {
+      console.error("Failed to delete notification", error);
+      setNotifications(prev); // revert on failure
+    }
   };
 
   return (

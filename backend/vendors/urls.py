@@ -1,6 +1,9 @@
 from django.urls import path
 
 from .views import (
+    VendorRegisterView,
+    VendorMeView,
+    VendorDashboardStatsView,
     VendorListView,
     VendorDetailView,
     PackageListCreateView,
@@ -24,6 +27,21 @@ from .views import (
 urlpatterns = [
 
     # Vendors
+    path(
+        "vendors/register/",
+        VendorRegisterView.as_view()
+    ),
+
+    path(
+        "vendors/me/",
+        VendorMeView.as_view()
+    ),
+
+    path(
+        "vendors/me/dashboard/",
+        VendorDashboardStatsView.as_view()
+    ),
+
     path(
         "vendors/",
         VendorListView.as_view()

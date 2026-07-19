@@ -6,8 +6,11 @@ import "react-calendar/dist/Calendar.css";
 import "./calendar.css";
 
 import VendorSidebar from "../../VendorSidebar";
+import apiInstance from "@/lib/api";
+import { useMyVendor } from "../../useMyVendor";
 
 export default function Availability() {
+  const { vendorId } = useMyVendor();
   const [date, setDate] = useState(new Date());
 
   const [blockedDates, setBlockedDates] = useState([]);
@@ -87,13 +90,12 @@ export default function Availability() {
     (item) => item.is_blocked && isWithinNext7Days(item.date)
   );
 
-  // Load availability data
+  // Load availability data — scoped to this vendor's own calendar
   const fetchAvailability = async () => {
+    if (!vendorId) return [];
     try {
-      const response = await fetch("http://127.0.0.1:8000/api/availability/");
-      const data = await response.json();
-
-      const list = data.results ?? data;
+      const res = await apiInstance.get(`/availability/?agent=${vendorId}`);
+      const list = res.data.results ?? res.data;
 
       setAvailabilityData(list);
 
@@ -110,7 +112,8 @@ export default function Availability() {
 
   useEffect(() => {
     fetchAvailability();
-  }, []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [vendorId]);
 
   // Load the cart for whichever date was clicked
   const loadCartForDate = (clickedDate, list = availabilityData) => {
@@ -139,7 +142,6 @@ export default function Availability() {
     const formattedDate = formatDate(date);
 
     const payload = {
-      agent: 1,
       date: formattedDate,
       is_blocked: blocked,
       booking_reason: bookingsArr.map((b) => b.reason).join("; "),
@@ -150,45 +152,30 @@ export default function Availability() {
     setSavingCart(true);
 
     try {
-      const response = await fetch(
-        cartRecord
-          ? `http://127.0.0.1:8000/api/availability/${cartRecord.id}/`
-          : "http://127.0.0.1:8000/api/availability/",
-        {
-          method: cartRecord ? "PUT" : "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify(payload),
-        }
-      );
+      const res = cartRecord
+        ? await apiInstance.put(`/availability/${cartRecord.id}/`, payload)
+        : await apiInstance.post("/availability/", payload);
 
-      if (response.ok) {
-        const savedRecord = await response.json();
+      const savedRecord = res.data;
 
-        // Update the cart directly from what the server just saved,
-        // instead of re-fetching the whole list and trying to match it
-        // back to the selected date. That match could silently fail
-        // (e.g. date formatting/timezone differences between what we
-        // send and what the backend stores) and made it look like
-        // "Add to Cart" wasn't doing anything even though it saved fine.
-        setCartRecord(savedRecord);
-        setCartBookings(parseBookings(savedRecord));
-        setNewCartReason("");
-        setEditingCartId(null);
-        setEditingCartValue("");
+      // Update the cart directly from what the server just saved,
+      // instead of re-fetching the whole list and trying to match it
+      // back to the selected date. That match could silently fail
+      // (e.g. date formatting/timezone differences between what we
+      // send and what the backend stores) and made it look like
+      // "Add to Cart" wasn't doing anything even though it saved fine.
+      setCartRecord(savedRecord);
+      setCartBookings(parseBookings(savedRecord));
+      setNewCartReason("");
+      setEditingCartId(null);
+      setEditingCartValue("");
 
-        // Still refresh the full list, so the calendar highlighting and
-        // the "Blocked Dates — Next 7 Days" section stay in sync.
-        await fetchAvailability();
-      } else {
-        const errorText = await response.text();
-        console.error("Save failed:", response.status, errorText);
-        alert("Failed to save booking.");
-      }
+      // Still refresh the full list, so the calendar highlighting and
+      // the "Blocked Dates — Next 7 Days" section stay in sync.
+      await fetchAvailability();
     } catch (error) {
-      console.error(error);
-      alert("Something went wrong.");
+      console.error("Save failed:", error);
+      alert("Failed to save booking.");
     } finally {
       setSavingCart(false);
     }

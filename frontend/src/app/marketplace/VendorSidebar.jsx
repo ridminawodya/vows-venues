@@ -12,21 +12,21 @@ import {
   LogOut,
   Bell,
 } from "lucide-react";
+import apiInstance from "@/lib/api";
+import { useMyVendor } from "./useMyVendor";
 
 export default function VendorSidebar() {
   const router = useRouter();
-
-  const vendorId = 1;
+  const { vendor: myVendor } = useMyVendor();
 
   const [notificationCount, setNotificationCount] = useState(0);
 
-  const [vendor, setVendor] = useState({
-    name: "Vendor",
-    verified: false,
-  });
+  const vendor = {
+    name: myVendor?.name || "Vendor",
+    verified: myVendor?.verified || false,
+  };
 
   useEffect(() => {
-    fetchVendor();
     fetchNotifications();
 
     // Auto refresh every 10 seconds
@@ -37,41 +37,13 @@ export default function VendorSidebar() {
     return () => clearInterval(interval);
   }, []);
 
-  // Fetch vendor details
-  const fetchVendor = async () => {
-    try {
-      const response = await fetch(
-        `http://127.0.0.1:8000/api/vendors/${vendorId}/`
-      );
-
-      if (!response.ok) return;
-
-      const data = await response.json();
-
-      setVendor(data);
-    } catch (error) {
-      console.log(error);
-    }
-  };
-
-  // Fetch notifications
+  // Fetch notifications — the API already scopes this to the logged-in
+  // vendor's own account, no client-side filtering needed.
   const fetchNotifications = async () => {
     try {
-      const response = await fetch(
-        "http://127.0.0.1:8000/api/notifications/"
-      );
-
-      if (!response.ok) return;
-
-      const data = await response.json();
-
-      // vendor 1 unread only
-      const unread = (data.results ?? data).filter(
-        (item) =>
-          item.vendor === vendorId &&
-          item.is_read === false
-      );
-
+      const res = await apiInstance.get("/notifications/");
+      const data = res.data;
+      const unread = (data.results ?? data).filter((item) => item.is_read === false);
       setNotificationCount(unread.length);
     } catch (error) {
       console.log(error);

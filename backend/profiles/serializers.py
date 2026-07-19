@@ -1,5 +1,5 @@
 from rest_framework import serializers
-from profiles.models import Profile, HardConstraint, SoftPreference, Horoscope, MatchResult, UserAction
+from profiles.models import Profile, HardConstraint, SoftPreference, Horoscope, MatchResult, UserAction, MatchInterest
 
 
 class HardConstraintSerializer(serializers.ModelSerializer):
@@ -85,3 +85,91 @@ class UserActionSerializer(serializers.ModelSerializer):
             profile=profile, target_id=target_id, action=validated_data['action'],
         )
         return action
+    
+
+class MatchInterestSerializer(serializers.ModelSerializer):
+    initiator_name = serializers.CharField(source='initiator.full_name', read_only=True)
+    target_name = serializers.CharField(source='target.full_name', read_only=True)
+    mutual = serializers.ReadOnlyField()
+    contact_unlocked = serializers.ReadOnlyField()
+    direction = serializers.SerializerMethodField()
+ 
+    def get_direction(self, obj):
+        request = self.context.get('request')
+        if not request or not hasattr(request.user, 'profile'):
+            return None
+        return 'sent' if obj.initiator_id == request.user.profile.id else 'received'
+ 
+    class Meta:
+        model = MatchInterest
+        fields = [
+            'id', 'initiator', 'initiator_name', 'target', 'target_name',
+            'status', 'photo_unlocked', 'mutual', 'contact_unlocked',
+            'created_at', 'responded_at',
+            'direction'
+        ]
+        read_only_fields = ['status', 'photo_unlocked', 'created_at', 'responded_at']
+ 
+ 
+class MatchCardSerializer(serializers.ModelSerializer):
+    """
+    Flat shape matching what useMatchInterface.tsx / MatchProfileCard.tsx
+    already expect from GET /profiles/ — see fetchProfile() in
+    useMatchInterface.tsx for the exact field list this mirrors.
+ 
+    Phone/email are only populated once the CALLING user's MatchInterest
+    toward this candidate has contact_unlocked=True — otherwise they come
+    back null, same as the frontend's "locked" state expects.
+    """
+    age_range = serializers.SerializerMethodField()
+    education_level = serializers.SerializerMethodField()
+    height_range = serializers.SerializerMethodField()
+    profession = serializers.CharField(source='profession_title')
+    interests = serializers.ListField(source='lifestyle_tags')
+    compatibility = serializers.SerializerMethodField()
+    is_kyc_verified = serializers.BooleanField(source='is_verified')
+    biography = serializers.CharField(source='bio')
+    phone = serializers.SerializerMethodField()
+    email = serializers.SerializerMethodField()
+ 
+    class Meta:
+        model = Profile
+        fields = [
+            'id', 'full_name', 'age', 'age_range', 'province', 'district',
+            'education_level', 'religion', 'height_range', 'profession',
+            'profession_category', 'interests', 'compatibility',
+            'is_kyc_verified', 'biography', 'family_background',
+            'expectations', 'phone', 'email',
+        ]
+ 
+    def get_age_range(self, obj):
+        return f"{max(obj.age - 2, 18)} - {obj.age + 2}"
+ 
+    def get_education_level(self, obj):
+        return obj.education_level.label if obj.education_level else ""
+ 
+    def get_height_range(self, obj):
+        if not obj.height_cm:
+            return ""
+        return f"{obj.height_cm - 3}cm - {obj.height_cm + 3}cm"
+ 
+    def get_compatibility(self, obj):
+        request = self.context.get('request')
+        if not request or not hasattr(request.user, 'profile'):
+            return 0
+        mr = MatchResult.objects.filter(profile_a=request.user.profile, profile_b=obj).first()
+        return float(mr.overall_score) if mr else 0
+ 
+    def _my_interest(self, obj):
+        request = self.context.get('request')
+        if not request or not hasattr(request.user, 'profile'):
+            return None
+        return MatchInterest.objects.filter(initiator=request.user.profile, target=obj).first()
+ 
+    def get_phone(self, obj):
+        interest = self._my_interest(obj)
+        return obj.user.phone if (interest and interest.contact_unlocked) else None
+ 
+    def get_email(self, obj):
+        interest = self._my_interest(obj)
+        return obj.user.email if (interest and interest.contact_unlocked) else None

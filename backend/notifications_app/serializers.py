@@ -1,6 +1,14 @@
 from rest_framework import serializers
+from django.contrib.auth import get_user_model
 from .models import Notification
-from users.serializers import PublicProfileSerializer
+
+User = get_user_model()
+
+
+class PublicProfileSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = User
+        fields = ['id', 'first_name', 'last_name', 'email']
 
 
 class NotificationSerializer(serializers.ModelSerializer):

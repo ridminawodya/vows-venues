@@ -1,6 +1,6 @@
 # backend/matchmaking/urls.py
 from django.urls import path
-from .views import SaveProfileAndPreferencesView, MatchFeedAndAdvancedFilterView
+from .views import SaveProfileAndPreferencesView, MatchFeedAndAdvancedFilterView,AcceptCandidateView, WhoAmITrialView 
 
 urlpatterns = [
     # Primary registration endpoint mapped to your Next.js wizard fetch call
@@ -11,4 +11,7 @@ urlpatterns = [
     
     # Dashboard matching feed path
     path('matches/', MatchFeedAndAdvancedFilterView.as_view(), name='matches-feed'),
+
+    path('accept/', AcceptCandidateView.as_view(), name='trial-accept'),
+     path('whoami/', WhoAmITrialView.as_view(), name='trial-whoami'),
 ]

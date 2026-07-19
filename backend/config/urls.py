@@ -33,7 +33,12 @@ urlpatterns = [
     path('api/', include('profiles.urls')),
     path('api/proposals/', include('proposals.urls')),
     path("api/wedding-services/", include("wedding_services.urls")),
-     # ADD THIS
+    path('api/payments/', include('payments.urls')),
+    path('api/messaging/', include('messaging.urls')),
+    # Distinct prefix from vendors.urls' own "notifications/" (that one is
+    # vendor-business notifications, keyed on ServiceAgent; this is the
+    # general per-user notification feed, keyed on the plain User model).
+    path('api/user-notifications/', include('notifications_app.urls')),
 
     # Commented out until these apps have a local urls.py file created:
     # path('api/', include('venues.urls')),
