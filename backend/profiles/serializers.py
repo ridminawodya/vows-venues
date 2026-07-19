@@ -26,15 +26,58 @@ class ProfileSerializer(serializers.ModelSerializer):
     hard_constraints = HardConstraintSerializer(many=True, read_only=True)
     soft_preferences = SoftPreferenceSerializer(many=True, read_only=True)
 
+    # Not Profile fields — pulled from / written to the linked User account,
+    # since login contact info lives there, not on Profile.
+    phone = serializers.CharField(source='user.phone', required=False, allow_blank=True)
+    email = serializers.EmailField(source='user.email', read_only=True)
+
+    # education_level is an EducationLevel FK (small int code) — the
+    # dashboard just wants a plain text label, not a dropdown wired to a
+    # reference table, so expose/accept it as a string and resolve the FK
+    # under the hood.
+    education_level_label = serializers.SerializerMethodField()
+
     class Meta:
         model = Profile
         fields = [
             'id', 'full_name', 'gender', 'date_of_birth', 'age', 'religion', 'caste',
-            'district', 'height_cm', 'education_level', 'profession_category',
-            'profession_title', 'lifestyle_tags', 'bio', 'profile_completion_pct',
-            'is_verified', 'hard_constraints', 'soft_preferences',
+            'district', 'province', 'height_cm', 'education_level', 'education_level_label',
+            'profession_category', 'profession_title', 'lifestyle_tags', 'bio',
+            'family_background', 'expectations', 'photo', 'phone', 'email',
+            'profile_completion_pct', 'is_verified', 'hard_constraints', 'soft_preferences',
         ]
-        read_only_fields = ['profile_completion_pct', 'is_verified']
+        read_only_fields = ['profile_completion_pct', 'is_verified', 'education_level']
+
+    def get_education_level_label(self, obj):
+        return obj.education_level.label if obj.education_level else ''
+
+    def update(self, instance, validated_data):
+        user_data = validated_data.pop('user', None)
+        label = self.initial_data.get('education_level_label')
+        if label is not None:
+            label = label.strip()
+            if label:
+                from profiles.models import EducationLevel
+                level, _ = EducationLevel.objects.get_or_create(
+                    label__iexact=label, defaults={'label': label, 'code': _next_education_code()}
+                )
+                instance.education_level = level
+            else:
+                instance.education_level = None
+
+        instance = super().update(instance, validated_data)
+
+        if user_data and 'phone' in user_data:
+            instance.user.phone = user_data['phone']
+            instance.user.save(update_fields=['phone'])
+
+        return instance
+
+
+def _next_education_code():
+    from profiles.models import EducationLevel
+    last = EducationLevel.objects.order_by('-code').first()
+    return (last.code + 1) if last else 1
 
 
 class ProfileCardSerializer(serializers.ModelSerializer):
@@ -131,7 +174,12 @@ class MatchCardSerializer(serializers.ModelSerializer):
     biography = serializers.CharField(source='bio')
     phone = serializers.SerializerMethodField()
     email = serializers.SerializerMethodField()
- 
+    # Anonymous matchmaking: the real name never goes over the wire until
+    # both sides have explicitly confirmed they're a couple — not just
+    # once chat/contact is paid for. Everything else on this serializer
+    # (age, district, profession, bio, etc.) is fair game at any stage.
+    full_name = serializers.SerializerMethodField()
+
     class Meta:
         model = Profile
         fields = [
@@ -169,7 +217,20 @@ class MatchCardSerializer(serializers.ModelSerializer):
     def get_phone(self, obj):
         interest = self._my_interest(obj)
         return obj.user.phone if (interest and interest.contact_unlocked) else None
- 
+
     def get_email(self, obj):
         interest = self._my_interest(obj)
         return obj.user.email if (interest and interest.contact_unlocked) else None
+
+    def get_full_name(self, obj):
+        request = self.context.get('request')
+        if not request or not getattr(request.user, 'is_authenticated', False):
+            return None
+        from wedding.models import CoupleProfile
+        from django.db.models import Q as DjangoQ
+        confirmed = CoupleProfile.objects.filter(
+            DjangoQ(user=request.user, partner_user=obj.user) |
+            DjangoQ(user=obj.user, partner_user=request.user),
+            status='confirmed',
+        ).exists()
+        return obj.full_name if confirmed else None

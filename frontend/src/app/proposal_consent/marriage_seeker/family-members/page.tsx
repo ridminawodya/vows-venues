@@ -66,7 +66,9 @@ export default function FamilyMembersPage() {
           <h2 className="text-2xl font-black" style={{ color: "var(--text-primary)" }}>Family Members</h2>
         </div>
         <p className="text-sm" style={{ color: "var(--text-muted)" }}>
-          Give trusted family members visibility into your matchmaking progress.
+          Invite trusted family members to log in and view your wedding progress — read-only, they
+          can't edit anything. If the email you enter already has an account, they're linked
+          instantly; otherwise they'll be linked automatically the moment they sign up.
         </p>
       </div>
 
@@ -114,7 +116,17 @@ export default function FamilyMembersPage() {
           members.map((m) => (
             <div key={m.id} className="rounded-2xl p-4 border border-white/10 flex items-center justify-between" style={{ background: "var(--bg-card)" }}>
               <div>
-                <p className="font-bold" style={{ color: "var(--text-primary)" }}>{m.name}</p>
+                <p className="font-bold flex items-center gap-2" style={{ color: "var(--text-primary)" }}>
+                  {m.name}
+                  {m.is_linked && (
+                    <span
+                      className="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full"
+                      style={{ background: "rgba(74,222,128,0.15)", color: "#4ade80" }}
+                    >
+                      Linked
+                    </span>
+                  )}
+                </p>
                 <p className="text-xs flex items-center gap-1" style={{ color: "var(--text-faint)" }}>
                   <Mail className="w-3 h-3" /> {m.email} · {m.relation}
                 </p>

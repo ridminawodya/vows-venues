@@ -16,10 +16,14 @@ from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated
 from rest_framework import status as drf_status
 
+from django.contrib.auth import get_user_model
+
 from .models import CustomerRequirement, VendorPackage, CoupleProfile
 from .matching import recommend_packages
 from .serializers import CoupleProposalSerializer
 from profiles.models import Profile, MatchInterest
+
+User = get_user_model()
 
 
 logger = logging.getLogger(__name__)
@@ -257,10 +261,14 @@ def manage_package(request, package_id):
 # ==========================================================
 
 def _mutual_contact_unlocked(profile_a, profile_b):
-    """True if the interest from profile_a toward profile_b has
-    reached contact_unlocked — i.e. a real, paid, mutual match."""
-    a_to_b = MatchInterest.objects.filter(initiator=profile_a, target=profile_b).first()
-    return bool(a_to_b and a_to_b.contact_unlocked)
+    """True if there's a paid, unlocked MatchInterest between these two
+    profiles in EITHER direction. Chat/contact unlock is one-directional
+    (only the initiator pays) — either side of that match may propose,
+    not just whoever happened to send the original interest."""
+    interest = MatchInterest.objects.filter(
+        Q(initiator=profile_a, target=profile_b) | Q(initiator=profile_b, target=profile_a)
+    ).first()
+    return bool(interest and interest.contact_unlocked)
 
 
 class ProposeCoupleView(APIView):
@@ -292,6 +300,50 @@ class ProposeCoupleView(APIView):
         couple = CoupleProfile.objects.create(
             user=request.user,
             partner_user=target_profile.user,
+            couple_id=CoupleProfile.generate_couple_id(),
+            status='pending',
+        )
+        return Response(
+            CoupleProposalSerializer(couple, context={'request': request}).data,
+            status=drf_status.HTTP_201_CREATED,
+        )
+
+
+class InviteCoupleView(APIView):
+    """
+    POST /api/couple-profile/invite/
+    Body: { "partner_email": "..." }
+    Direct partner invite for wedding-only accounts that skipped
+    matchmaking entirely — same CoupleProfile pending/confirm/decline
+    flow as ProposeCoupleView, just without the mutual-match requirement
+    (there's no MatchInterest to check since these two never matched).
+    """
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request):
+        partner_email = (request.data.get('partner_email') or '').strip()
+        if not partner_email:
+            return Response({'error': 'partner_email is required'}, status=drf_status.HTTP_400_BAD_REQUEST)
+
+        if partner_email.lower() == request.user.email.lower():
+            return Response({'error': 'You cannot invite yourself.'}, status=drf_status.HTTP_400_BAD_REQUEST)
+
+        partner_user = User.objects.filter(email__iexact=partner_email).first()
+        if not partner_user:
+            return Response(
+                {'error': "We couldn't find an account with that email. Ask your partner to sign up first, then invite them."},
+                status=drf_status.HTTP_404_NOT_FOUND,
+            )
+
+        if CoupleProfile.objects.filter(user=request.user).exists():
+            return Response({'error': 'You already have an active couple proposal.'}, status=drf_status.HTTP_400_BAD_REQUEST)
+
+        if CoupleProfile.objects.filter(partner_user=partner_user, status__in=['pending', 'confirmed']).exists():
+            return Response({'error': 'That person already has a pending or confirmed couple proposal.'}, status=drf_status.HTTP_400_BAD_REQUEST)
+
+        couple = CoupleProfile.objects.create(
+            user=request.user,
+            partner_user=partner_user,
             couple_id=CoupleProfile.generate_couple_id(),
             status='pending',
         )
