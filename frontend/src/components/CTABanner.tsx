@@ -7,7 +7,7 @@ export default function CTABanner() {
     <div
       className="relative py-24 px-6 text-center overflow-hidden border-t border-b"
       style={{
-        background: "linear-gradient(135deg, #e63f88 0%, #cc2d71 58%, #aa2e63 100%)",
+        background: "linear-gradient(135deg, #f0418f 0%, #d82f77 52%, #b2245f 100%)",
         borderColor: "rgba(255, 255, 255, 0.28)",
       }}
     >
@@ -27,14 +27,14 @@ export default function CTABanner() {
           Your story begins <em className="italic text-white">here</em>
         </h2>
 
-        <p className="text-sm leading-relaxed max-w-md mx-auto mb-10 text-white/85 font-light">
+        <p className="text-sm leading-relaxed max-w-md mx-auto mb-10 text-white/94 font-light">
           Join thousands of Sri Lankan families who trust Vows &amp; Venues to guide life&apos;s most beautiful legacy.
         </p>
 
         <div className="flex flex-wrap gap-4 justify-center items-center">
           <Link
             href="/registration/register"
-            className="vv-home-btn-primary px-10 py-4 text-xs"
+            className="vv-home-btn-primary px-10 py-4 text-xs ring-1 ring-white/35"
           >
             Create Free Account
           </Link>

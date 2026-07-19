@@ -1,6 +1,4 @@
 'use client';
-// Change this to match your backend's "api/" prefix
-const API_BASE = "http://127.0.0.1:8000/api";
 
 import { useEffect, useState } from "react";
 import {
@@ -16,10 +14,30 @@ import {
 
 import { ViewType } from "../NavigationMenu";
 import {
-  DUMMY_SUMMARY,
-  DUMMY_BOOKINGS,
   BookingRecord,
 } from "../reportsData";
+import api from "@/lib/api";
+
+const EMPTY_SUMMARY = {
+  total_users: 0,
+  total_bookings: 0,
+  pending_bookings: 0,
+  confirmed_bookings: 0,
+  completed_bookings: 0,
+  cancelled_bookings: 0,
+  revenue: 0,
+  customer_requests: 0,
+  total_vendors: 0,
+};
+
+const toBookingStatus = (status?: string): BookingRecord["status"] => {
+  if (!status) return "Pending";
+  const s = status.toLowerCase();
+  if (s === "assigned") return "Confirmed";
+  if (s === "matched") return "Completed";
+  if (s === "cancelled" || s === "rejected") return "Cancelled";
+  return "Pending";
+};
 
 // ─── Status badge ────────────────────────────────────────────────────────────
 
@@ -39,11 +57,7 @@ function StatusBadge({ status }: { status: string }) {
 
 // ─── Recent activity (read-only — admin does not action anything here) ──────
 
-function RecentBookingsPanel() {
-  const bookings: BookingRecord[] = [...DUMMY_BOOKINGS]
-    .sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1))
-    .slice(0, 6);
-
+function RecentBookingsPanel({ bookings }: { bookings: BookingRecord[] }) {
   return (
     <div className="space-y-3">
       {bookings.map((b) => (
@@ -78,20 +92,80 @@ export default function AdminDashboard({
 }: {
   onNavigate: (view: ViewType) => void;
 }) {
-  const [stats, setStats] = useState(DUMMY_SUMMARY);
+  const [stats, setStats] = useState(EMPTY_SUMMARY);
+  const [recentBookings, setRecentBookings] = useState<BookingRecord[]>([]);
   const [loading, setLoading] = useState(true);
 
-  // Try the real backend first; fall back to the seeded dummy summary
-  // (reportsData.ts) so the dashboard is always fully populated.
   useEffect(() => {
     const loadStats = async () => {
       try {
-        const res = await fetch(`${API_BASE}/dashboard/`);
-        if (!res.ok) throw new Error("Request failed");
-        const data = await res.json();
-        setStats((prev) => ({ ...prev, ...data }));
+        const [dashboardRes, customersRes, packagesRes, usersRes] = await Promise.all([
+          api.get<any>("/dashboard/"),
+          api.get<any>("/customers/"),
+          api.get<any>("/packages/"),
+          api.get<any>("/auth/all-users/"),
+        ]);
+
+        const dashboardData = dashboardRes?.data ?? {};
+        const customerPayload = customersRes?.data ?? {};
+        const packagePayload = packagesRes?.data ?? {};
+        const userPayload = usersRes?.data ?? [];
+
+        const customerRows = Array.isArray(customerPayload?.customers) ? customerPayload.customers : [];
+        const packageRows = Array.isArray(packagePayload?.packages) ? packagePayload.packages : [];
+        const userRows = Array.isArray(userPayload) ? userPayload : [];
+
+        const packageById = new Map<number, any>();
+        const packageByName = new Map<string, any>();
+        packageRows.forEach((p: any) => {
+          packageById.set(Number(p.id), p);
+          packageByName.set(String(p.package_name || "").trim().toLowerCase(), p);
+        });
+
+        const mappedBookings: BookingRecord[] = customerRows.map((c: any) => {
+          const pkg = (c.assigned_package_id && packageById.get(Number(c.assigned_package_id)))
+            || packageByName.get(String(c.assigned_package || "").trim().toLowerCase());
+          const amount = Number(pkg?.price ?? c.budget ?? 0);
+          return {
+            id: Number(c.id),
+            customerName: String(c.full_name || "—"),
+            vendorName: String(pkg?.vendor_name || "Unassigned"),
+            packageName: String(c.assigned_package || pkg?.package_name || "—"),
+            location: String(c.location || "—"),
+            weddingDate: String(c.wedding_date || "—"),
+            guestCount: Number(c.guest_count || 0),
+            amount,
+            status: toBookingStatus(c.status),
+            createdAt: String(c.submitted_at || c.wedding_date || "").slice(0, 10),
+          };
+        });
+
+        const pending = mappedBookings.filter((b) => b.status === "Pending").length;
+        const confirmed = mappedBookings.filter((b) => b.status === "Confirmed").length;
+        const completed = mappedBookings.filter((b) => b.status === "Completed").length;
+        const cancelled = mappedBookings.filter((b) => b.status === "Cancelled").length;
+        const revenue = mappedBookings
+          .filter((b) => b.status === "Confirmed" || b.status === "Completed")
+          .reduce((sum, b) => sum + b.amount, 0);
+
+        setStats({
+          total_users: Number(dashboardData?.total_users ?? userRows.length),
+          total_bookings: Number(dashboardData?.total_bookings ?? mappedBookings.length),
+          pending_bookings: Number(dashboardData?.pending_bookings ?? pending),
+          confirmed_bookings: Number(dashboardData?.confirmed_bookings ?? confirmed),
+          completed_bookings: completed,
+          cancelled_bookings: cancelled,
+          revenue,
+          customer_requests: mappedBookings.length,
+          total_vendors: Number(dashboardData?.total_vendors ?? packageRows.length),
+        });
+
+        const sortedRecent = [...mappedBookings]
+          .sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1))
+          .slice(0, 6);
+        setRecentBookings(sortedRecent);
       } catch (error) {
-        console.log("Falling back to dummy dashboard stats:", error);
+        console.log("Failed to load admin dashboard stats:", error);
       } finally {
         setLoading(false);
       }
@@ -163,7 +237,7 @@ export default function AdminDashboard({
             <BarChart3 className="text-[#D4AF37]" />
             Recent Booking Activity
           </h2>
-          <RecentBookingsPanel />
+          <RecentBookingsPanel bookings={recentBookings} />
           <p className="text-xs text-[#8A4A64]/70 mt-4">
             This is a read-only summary. For detailed breakdowns, filters, and downloadable
             documentation, use the Reports Center.
