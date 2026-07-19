@@ -135,15 +135,19 @@ class ServicePackage(models.Model):
 
     STATUS_CHOICES = (
         ("pending", "Pending"),
-        ("Approved", "Approved"),
-        ("Rejected", "Rejected"),
+        ("approved", "Approved"),
+        ("rejected", "Rejected"),
     )
 
     status = models.CharField(
         max_length=20,
         choices=STATUS_CHOICES,
-        default="Pending"
+        default="pending"
     )
+
+    # Set by an admin when rejecting a package (see accounts app's admin
+    # package-review UI) so the vendor sees why.
+    rejection_reason = models.TextField(blank=True, default="")
 
     created_at = models.DateTimeField(
         auto_now_add=True

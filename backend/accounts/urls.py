@@ -38,4 +38,9 @@ urlpatterns = [
     path('matches/review-queue/<int:pk>/', views.review_match_action,  name='review_match_action'),
 
     path('profile/<str:couple_id>/', views.couple_profile),
+
+    path('service-mode/', views.set_service_mode),
+    
+    path('trial-claim/', views.trial_claim_check),
+    path('trial-claim/confirm/', views.trial_claim_confirm),
 ]

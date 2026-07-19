@@ -5,12 +5,19 @@ class ServiceAgentSerializer(serializers.ModelSerializer):
     class Meta:
         model = ServiceAgent
         fields = '__all__'
+        # `user` links this business record to its owning login — never
+        # writable by the client, or a vendor could hijack another
+        # vendor's record by PATCHing this field to their own id.
+        read_only_fields = ['user']
 
 
 class ServicePackageSerializer(serializers.ModelSerializer):
     class Meta:
         model = ServicePackage
         fields = '__all__'
+        # `agent` is set server-side from the authenticated vendor
+        # (see PackageListCreateView) — never client-writable.
+        read_only_fields = ['agent']
 
 
 class AvailabilitySerializer(serializers.ModelSerializer):
@@ -21,12 +28,14 @@ class AvailabilitySerializer(serializers.ModelSerializer):
     class Meta:
         model = Availability
         fields = '__all__'
+        read_only_fields = ['agent']
 
 
 class PortfolioImageSerializer(serializers.ModelSerializer):
     class Meta:
         model = PortfolioImage
         fields = '__all__'
+        read_only_fields = ['agent']
 
 
 class ReviewSerializer(serializers.ModelSerializer):
@@ -39,3 +48,4 @@ class NotificationSerializer(serializers.ModelSerializer):
     class Meta:
         model = Notification
         fields = '__all__'
+        read_only_fields = ['vendor']

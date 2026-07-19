@@ -1,11 +1,15 @@
 from rest_framework import serializers
 from .models import Conversation, Message
-from users.serializers import PublicProfileSerializer
-from users.models import User
+from django.contrib.auth import get_user_model
+User = get_user_model()
 
-
+class PublicProfileSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = User
+        fields = ['id', 'first_name', 'last_name', 'email']
+        
 class MessageSerializer(serializers.ModelSerializer):
-    sender_id = serializers.UUIDField(source='sender.id', read_only=True)
+    sender_id = serializers.IntegerField(source='sender.id', read_only=True)
 
     class Meta:
         model = Message

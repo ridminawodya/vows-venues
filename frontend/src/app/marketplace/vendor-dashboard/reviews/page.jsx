@@ -2,19 +2,22 @@
 
 import { useEffect, useState } from "react";
 import VendorSidebar from "../../VendorSidebar";
+import apiInstance from "@/lib/api";
+import { useMyVendor } from "../../useMyVendor";
 
 export default function Reviews() {
+  const { vendorId } = useMyVendor();
   const [customerName, setCustomerName] = useState("");
   const [rating, setRating] = useState(5);
   const [comment, setComment] = useState("");
   const [reviews, setReviews] = useState([]);
 
-  // Fetch Reviews
+  // Fetch Reviews — scoped to this vendor's own reviews
   const fetchReviews = async () => {
+    if (!vendorId) return;
     try {
-      const response = await fetch("http://127.0.0.1:8000/api/reviews/");
-      const data = await response.json();
-      setReviews(data.results??data);
+      const res = await apiInstance.get(`/reviews/?agent=${vendorId}`);
+      setReviews(res.data.results ?? res.data);
     } catch (error) {
       console.error(error);
     }
@@ -22,7 +25,8 @@ export default function Reviews() {
 
   useEffect(() => {
     fetchReviews();
-  }, []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [vendorId]);
 
   // Submit Review
   const submitReview = async () => {
@@ -30,32 +34,23 @@ export default function Reviews() {
       alert("Please fill all fields.");
       return;
     }
+    if (!vendorId) return;
 
     try {
-      const response = await fetch("http://127.0.0.1:8000/api/reviews/", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          agent: 1,
-          customer_name: customerName,
-          rating: rating,
-          comment: comment,
-        }),
+      await apiInstance.post("/reviews/", {
+        agent: vendorId,
+        customer_name: customerName,
+        rating: rating,
+        comment: comment,
       });
-
-      if (response.ok) {
-        alert("Review Added Successfully!");
-        setCustomerName("");
-        setRating(5);
-        setComment("");
-        fetchReviews();
-      } else {
-        alert("Failed to add review.");
-      }
+      alert("Review Added Successfully!");
+      setCustomerName("");
+      setRating(5);
+      setComment("");
+      fetchReviews();
     } catch (error) {
       console.error(error);
+      alert("Failed to add review.");
     }
   };
 

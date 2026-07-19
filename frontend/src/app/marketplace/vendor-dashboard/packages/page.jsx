@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from "react";
 import VendorSidebar from "../../VendorSidebar";
+import apiInstance from "@/lib/api";
+import { useMyVendor } from "../../useMyVendor";
 
 const STATUS_BADGE = {
   pending: { label: "Pending Approval", className: "vv-badge-pending" },
@@ -11,7 +13,8 @@ const STATUS_BADGE = {
 
 export default function PackagesPage() {
 
-  const vendorId = 1;
+  const { vendor: myVendor } = useMyVendor();
+  const vendorId = myVendor?.id ?? null;
 
   const [vendorCategories, setVendorCategories] = useState([]);
 
@@ -37,53 +40,29 @@ export default function PackagesPage() {
   const [tempDescription, setTempDescription] = useState("");
   const [categoryEntries, setCategoryEntries] = useState([]);
 
-  // Load packages
+  // Load packages — scoped to this vendor's own packages only
   const fetchPackages = async () => {
+    if (!vendorId) return;
     try {
-      const response = await fetch(
-        "http://127.0.0.1:8000/api/packages/"
-      );
-
-      const data = await response.json();
-
-      setPackages(data.results??data);
-
+      const res = await apiInstance.get(`/packages/?agent=${vendorId}`);
+      setPackages(res.data.results ?? res.data);
     } catch (error) {
       console.error(error);
     }
   };
 
-  // Load vendor's approved categories
-  const fetchVendorCategories = async () => {
-    try {
-      const response = await fetch(
-        `http://127.0.0.1:8000/api/vendors/${vendorId}/`
-      );
-
-      if (!response.ok) {
-        throw new Error("Vendor not found");
-      }
-
-      const data = await response.json();
-
-      if (data.category) {
-        setVendorCategories(
-          data.category
-            .split(",")
-            .map((item) => item.trim())
-        );
-      } else {
-        setVendorCategories([]);
-      }
-    } catch (error) {
-      console.error(error);
-    }
-  };
+  // Load vendor's approved categories from the resolved profile
+  useEffect(() => {
+    if (!myVendor) return;
+    setVendorCategories(
+      myVendor.category ? myVendor.category.split(",").map((item) => item.trim()) : []
+    );
+  }, [myVendor]);
 
   useEffect(() => {
     fetchPackages();
-    fetchVendorCategories();
-  }, []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [vendorId]);
 
   const handleChange = (e) => {
     setNewPackage({
@@ -183,25 +162,20 @@ export default function PackagesPage() {
     });
   };
 
-  // Notify admin whenever a vendor submits/updates a package for approval
+  // Notify admin whenever a vendor submits/updates a package for approval.
+  // NOTE: there's currently no real admin-facing notification inbox —
+  // Notification.vendor always points back at a ServiceAgent, so this
+  // just records the event on the vendor's own account. Left in place
+  // (now at least authenticated) but flagging this as a known gap.
   const notifyAdmin = async (packageName, isEdit) => {
     try {
-      await fetch("http://127.0.0.1:8000/api/notifications/", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          audience: "admin",
-          vendor: vendorId,
-          title: isEdit ? "Package Updated — Approval Needed" : "New Package Submitted",
-          message: `Vendor #${vendorId} ${isEdit ? "updated" : "submitted"} the package "${packageName}". Please review and approve or reject it.`,
-          is_read: false,
-        }),
+      await apiInstance.post("/notifications/", {
+        title: isEdit ? "Package Updated — Approval Needed" : "New Package Submitted",
+        message: `"${packageName}" was ${isEdit ? "updated" : "submitted"} and is awaiting admin review.`,
+        is_read: false,
       });
     } catch (error) {
-      // Non-blocking: package save should still succeed even if the
-      // notification call fails (e.g. backend endpoint not ready yet).
+      // Non-blocking: package save should still succeed even if this fails.
       console.error("Failed to notify admin:", error);
     }
   };
@@ -220,8 +194,6 @@ export default function PackagesPage() {
 
     try {
 
-      let response;
-
       // Combine the categories added in the inner table into a single
       // comma-separated string for the main "category" field, and build
       // the description/inclusions text straight from those rows since
@@ -235,7 +207,6 @@ export default function PackagesPage() {
         .join("\n");
 
       const payload = {
-        agent: 1,
         name: newPackage.name,
         category: combinedCategories,
         category_details: JSON.stringify(categoryEntries),
@@ -252,67 +223,41 @@ export default function PackagesPage() {
       const isEdit = Boolean(editingId);
 
       if (isEdit) {
-
-        response = await fetch(
-          `http://127.0.0.1:8000/api/packages/${editingId}/`,
-          {
-            method: "PUT",
-            headers: {
-              "Content-Type": "application/json",
-            },
-            body: JSON.stringify(payload),
-          }
-        );
-
+        await apiInstance.put(`/packages/${editingId}/`, payload);
       } else {
-
-        response = await fetch(
-          "http://127.0.0.1:8000/api/packages/",
-          {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-            },
-            body: JSON.stringify(payload),
-          }
-        );
+        await apiInstance.post("/packages/", payload);
       }
 
-      if (response.ok) {
+      alert(
+        isEdit
+          ? "Package updated and sent for admin re-approval."
+          : "Package submitted! It will go live once an admin approves it."
+      );
 
-        alert(
-          isEdit
-            ? "Package updated and sent for admin re-approval."
-            : "Package submitted! It will go live once an admin approves it."
-        );
+      // Let the admin know a package is waiting for review
+      notifyAdmin(newPackage.name, isEdit);
 
-        // Let the admin know a package is waiting for review
-        notifyAdmin(newPackage.name, isEdit);
+      setEditingId(null);
 
-        setEditingId(null);
+      setNewPackage({
+        name: "",
+        category: "",
+        price: "",
+        image: "",
+        description: "",
+        inclusions: "",
+        deliveryTime: "",
+      });
 
-        setNewPackage({
-          name: "",
-          category: "",
-          price: "",
-          image: "",
-          description: "",
-          inclusions: "",
-          deliveryTime: "",
-        });
+      setCategoryEntries([]);
+      setTempCategory("");
+      setTempDescription("");
 
-        setCategoryEntries([]);
-        setTempCategory("");
-        setTempDescription("");
-
-        fetchPackages();
-
-      } else {
-        alert("Something went wrong");
-      }
+      fetchPackages();
 
     } catch (error) {
       console.error(error);
+      alert("Something went wrong");
     }
   };
 
@@ -326,18 +271,8 @@ export default function PackagesPage() {
     if (!confirmDelete) return;
 
     try {
-
-      const response = await fetch(
-        `http://127.0.0.1:8000/api/packages/${id}/`,
-        {
-          method: "DELETE",
-        }
-      );
-
-      if (response.ok) {
-        fetchPackages();
-      }
-
+      await apiInstance.delete(`/packages/${id}/`);
+      fetchPackages();
     } catch (error) {
       console.error(error);
     }

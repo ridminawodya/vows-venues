@@ -2,9 +2,12 @@
 
 import { useEffect, useState } from "react";
 import VendorSidebar from "../../VendorSidebar";
+import apiInstance from "@/lib/api";
+import { useMyVendor } from "../../useMyVendor";
 
 export default function Portfolio() {
 
+  const { vendorId } = useMyVendor();
   const [gallery, setGallery] = useState([]);
 
   // Images picked but not yet uploaded. Each item is
@@ -13,18 +16,12 @@ export default function Portfolio() {
 
   const [uploading, setUploading] = useState(false);
 
-  // Load Images
+  // Load Images — scoped to this vendor's own portfolio
   const fetchImages = async () => {
+    if (!vendorId) return;
     try {
-
-      const response = await fetch(
-        "http://127.0.0.1:8000/api/portfolio/"
-      );
-
-      const data = await response.json();
-
-      setGallery(data.results ?? data);
-
+      const res = await apiInstance.get(`/portfolio/?agent=${vendorId}`);
+      setGallery(res.data.results ?? res.data);
     } catch (error) {
       console.error(error);
     }
@@ -32,7 +29,8 @@ export default function Portfolio() {
 
   useEffect(() => {
     fetchImages();
-  }, []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [vendorId]);
 
   // Handle picking one or more PNG/JPG files. Converts each file to a
   // base64 data URL and adds it to the pending "selectedImages" list
@@ -96,23 +94,10 @@ export default function Portfolio() {
     try {
 
       for (const img of selectedImages) {
-
-        const response = await fetch(
-          "http://127.0.0.1:8000/api/portfolio/",
-          {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-            },
-            body: JSON.stringify({
-              agent: 1,
-              image_url: img.preview,
-            }),
-          }
-        );
-
-        if (!response.ok) {
-          console.error("Failed to upload one of the images");
+        try {
+          await apiInstance.post("/portfolio/", { image_url: img.preview });
+        } catch (error) {
+          console.error("Failed to upload one of the images", error);
         }
       }
 
@@ -139,18 +124,8 @@ export default function Portfolio() {
     if (!confirmDelete) return;
 
     try {
-
-      const response = await fetch(
-        `http://127.0.0.1:8000/api/portfolio/${id}/`,
-        {
-          method: "DELETE",
-        }
-      );
-
-      if (response.ok) {
-        fetchImages();
-      }
-
+      await apiInstance.delete(`/portfolio/${id}/`);
+      fetchImages();
     } catch (error) {
       console.error(error);
     }

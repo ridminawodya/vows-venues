@@ -1,11 +1,3 @@
-/**
- * api.ts
- * ------
- * Axios-backed wrapper over the Django REST backend.
- * All functions throw ApiError on non-2xx responses.
- * Base URL reads from NEXT_PUBLIC_API_URL env var (falls back to '/api' proxy).
- */
-
 import axios, { AxiosError } from "axios";
 import type {
   CoupleProfile, CoupleProfileUpdate,
@@ -13,6 +5,20 @@ import type {
   Proposal, Payment,
   CouplePreference, VendorScore,
   PaginatedResponse,
+  AdminStats,
+  AdminUser,
+  Conversation,
+  FamilyDetails,
+  LifestyleDetails,
+  MatchScore,
+  Message,
+  PartnerPreferences,
+  ProfileCompletion,
+  PublicUser,
+  ReligiousDetails,
+  SearchParams,
+  SurveyWeight,
+  UserProfile,
 } from "./types";
 
 const BASE = process.env.NEXT_PUBLIC_API_URL ?? "/api";
@@ -274,6 +280,17 @@ async function requestFetch(path: string, options: RequestInit = {}) {
   return res.json();
 }
 
+// Builds a query string from a plain params object, skipping undefined values.
+function toQueryString(params?: Record<string, unknown>): string {
+  if (!params) return "";
+  const qs = new URLSearchParams();
+  Object.entries(params).forEach(([key, value]) => {
+    if (value !== undefined && value !== null) qs.set(key, String(value));
+  });
+  const str = qs.toString();
+  return str ? `?${str}` : "";
+}
+
 export const api = {
   getProfile: () => requestFetch("/profile/"),
   updateProfile: (data: any) =>
@@ -317,83 +334,115 @@ export const api = {
 
   getMatches: (minScore = 0) => requestFetch(`/matches/?min_score=${minScore}`),
   recomputeMatches: () => requestFetch("/matches/recompute/", { method: "POST" }),
+
+  // ── Generic verb methods ──────────────────────────────────────────────
+  // Added so profileApi/matchApi/msgApi/notifApi/adminApi below actually
+  // compile. `params` support added for matchApi.search's usage.
+  // NOTE: the endpoints these are called against below (e.g.
+  // /matches/suggestions/, /admin-panel/stats/) do not exist in the
+  // Django backend yet — see the file-level note at the top.
+  get: <T = any>(path: string, opts?: { params?: Record<string, unknown> }): Promise<T> =>
+    requestFetch(`${path}${toQueryString(opts?.params)}`),
+
+  post: <T = any>(path: string, body?: any, opts?: { headers?: Record<string, string> }): Promise<T> => {
+    const isFormData = typeof FormData !== "undefined" && body instanceof FormData;
+    return requestFetch(path, {
+      method: "POST",
+      body: isFormData ? (body as any) : body !== undefined ? JSON.stringify(body) : undefined,
+      headers: isFormData ? { "Content-Type": undefined as any, ...opts?.headers } : opts?.headers,
+    });
+  },
+
+  patch: <T = any>(path: string, body?: any): Promise<T> =>
+    requestFetch(path, { method: "PATCH", body: body !== undefined ? JSON.stringify(body) : undefined }),
+
+  delete: <T = any>(path: string): Promise<T> =>
+    requestFetch(path, { method: "DELETE" }),
 };
 
 export const profileApi = {
-  getPersonal: () => api.get<UserProfile>('/auth/me/profile/').then(data),
+  getPersonal: () => api.get<UserProfile>('/auth/me/profile/'),
   patchPersonal: (d: Partial<UserProfile>) =>
-    api.patch<UserProfile>('/auth/me/profile/', d).then(data),
+    api.patch<UserProfile>('/auth/me/profile/', d),
 
-  getFamily: () => api.get<FamilyDetails>('/auth/me/family/').then(data),
+  getFamily: () => api.get<FamilyDetails>('/auth/me/family/'),
   patchFamily: (d: Partial<FamilyDetails>) =>
-    api.patch<FamilyDetails>('/auth/me/family/', d).then(data),
+    api.patch<FamilyDetails>('/auth/me/family/', d),
 
-  getReligion: () => api.get<ReligiousDetails>('/auth/me/religion/').then(data),
+  getReligion: () => api.get<ReligiousDetails>('/auth/me/religion/'),
   patchReligion: (d: Partial<ReligiousDetails>) =>
-    api.patch<ReligiousDetails>('/auth/me/religion/', d).then(data),
+    api.patch<ReligiousDetails>('/auth/me/religion/', d),
 
-  getLifestyle: () => api.get<LifestyleDetails>('/auth/me/lifestyle/').then(data),
+  getLifestyle: () => api.get<LifestyleDetails>('/auth/me/lifestyle/'),
   patchLifestyle: (d: Partial<LifestyleDetails>) =>
-    api.patch<LifestyleDetails>('/auth/me/lifestyle/', d).then(data),
+    api.patch<LifestyleDetails>('/auth/me/lifestyle/', d),
 
-  getPreferences: () => api.get<PartnerPreferences>('/auth/me/preferences/').then(data),
+  getPreferences: () => api.get<PartnerPreferences>('/auth/me/preferences/'),
   patchPreferences: (d: Partial<PartnerPreferences>) =>
-    api.patch<PartnerPreferences>('/auth/me/preferences/', d).then(data),
+    api.patch<PartnerPreferences>('/auth/me/preferences/', d),
 
-  getPhotos: () => api.get<{ id: number; image: string; is_primary: boolean; order: number; uploaded_at: string }[]>('/auth/me/photos/').then(data),
-  uploadPhoto: (formData: FormData) =>
-    api.post('/auth/me/photos/', formData, {
-      headers: { 'Content-Type': 'multipart/form-data' },
-    }).then(data),
-  deletePhoto: (id: number) => api.delete(`/auth/me/photos/${id}/`).then(data),
+  getPhotos: () => api.get<{ id: number; image: string; is_primary: boolean; order: number; uploaded_at: string }[]>('/auth/me/photos/'),
+  uploadPhoto: (formData: FormData) => api.post('/auth/me/photos/', formData),
+  deletePhoto: (id: number) => api.delete(`/auth/me/photos/${id}/`),
   patchPhoto: (id: number, d: { is_primary?: boolean }) =>
-    api.patch(`/auth/me/photos/${id}/`, d).then(data),
+    api.patch(`/auth/me/photos/${id}/`, d),
 
-  getCompletion: () => api.get<ProfileCompletion>('/auth/me/completion/').then(data),
+  getCompletion: () => api.get<ProfileCompletion>('/auth/me/completion/'),
 
-  getPublic: (id: string) => api.get<PublicUser>(`/profiles/${id}/`).then(data),
+  getPublic: (id: string) => api.get<PublicUser>(`/profiles/${id}/`),
 };
 
+// NOTE: this `matchApi` is a DIFFERENT export from the one in
+// proposal_consent/marriage_seeker/lib/matchApi.ts — same name, two
+// unrelated modules. That naming collision is worth resolving (rename
+// one of them) before it causes an import mix-up.
 export const matchApi = {
-  suggestions: () => api.get<MatchScore[]>('/matches/suggestions/').then(data),
+  suggestions: () => api.get<MatchScore[]>('/matches/suggestions/'),
   compatibility: (id: string) =>
-    api.get<MatchScore>(`/matches/${id}/compatibility/`).then(data),
-  like: (id: string) => api.post(`/matches/${id}/like/`).then(data),
-  shortlist: (id: string) => api.post(`/matches/${id}/shortlist/`).then(data),
-  removeShortlist: (id: string) => api.delete(`/matches/${id}/shortlist/`).then(data),
-  shortlisted: () => api.get<PublicUser[]>('/matches/shortlisted/').then(data),
+    api.get<MatchScore>(`/matches/${id}/compatibility/`),
+  like: (id: string) => api.post(`/matches/${id}/like/`),
+  shortlist: (id: string) => api.post(`/matches/${id}/shortlist/`),
+  removeShortlist: (id: string) => api.delete(`/matches/${id}/shortlist/`),
+  shortlisted: () => api.get<PublicUser[]>('/matches/shortlisted/'),
   search: (params: SearchParams) =>
-    api.get<PublicUser[]>('/search/', { params }).then(data),
+    api.get<PublicUser[]>('/search/', { params }),
 };
 
 // ─── MESSAGING ────────────────────────────────────────────────────────────────
 export const msgApi = {
-  list: () => api.get<Conversation[]>('/messages/').then(data),
+  list: () => api.get<Conversation[]>('/messages/'),
   start: (userId: string) =>
-    api.post<{ conversation_id: string }>('/messages/', { user_id: userId }).then(data),
+    api.post<{ conversation_id: string }>('/messages/', { user_id: userId }),
   messages: (convoId: string) =>
-    api.get<Message[]>(`/messages/${convoId}/`).then(data),
+    api.get<Message[]>(`/messages/${convoId}/`),
   send: (convoId: string, content: string) =>
-    api.post<Message>(`/messages/${convoId}/`, { content }).then(data),
+    api.post<Message>(`/messages/${convoId}/`, { content }),
 };
 
 // ─── NOTIFICATIONS ────────────────────────────────────────────────────────────
+export interface AppNotification {
+  id: string;
+  title: string;
+  body: string;
+  is_read: boolean;
+  created_at: string;
+}
+
 export const notifApi = {
-  list: () => api.get<{ unread_count: number; notifications: Notification[] }>('/notifications/').then(data),
+  list: () => api.get<{ unread_count: number; notifications: AppNotification[] }>('/user-notifications/'),
   markRead: (id: string) =>
-    api.post(`/notifications/${id}/read/`).then(data),
-  markAllRead: () => api.post('/notifications/read-all/').then(data),
+    api.post(`/user-notifications/${id}/read/`),
+  markAllRead: () => api.post('/user-notifications/read-all/'),
 };
 
 // ─── ADMIN ────────────────────────────────────────────────────────────────────
 export const adminApi = {
-  stats: () => api.get<AdminStats>('/admin-panel/stats/').then(data),
+  stats: () => api.get<AdminStats>('/admin-panel/stats/'),
   users: (status?: string) =>
-    api.get<AdminUser[]>('/admin-panel/users/', { params: { status } }).then(data),
+    api.get<AdminUser[]>('/admin-panel/users/', { params: { status } }),
   userAction: (id: string, action: 'approve' | 'reject' | 'ban' | 'unban') =>
-    api.post(`/admin-panel/users/${id}/action/`, { action }).then(data),
-  weights: () => api.get<SurveyWeight[]>('/admin-panel/weights/').then(data),
+    api.post(`/admin-panel/users/${id}/action/`, { action }),
+  weights: () => api.get<SurveyWeight[]>('/admin-panel/weights/'),
   updateWeights: (weights: { factor: string; weight: number }[]) =>
-    api.patch<SurveyWeight[]>('/admin-panel/weights/', weights).then(data),
+    api.patch<SurveyWeight[]>('/admin-panel/weights/', weights),
 };
-

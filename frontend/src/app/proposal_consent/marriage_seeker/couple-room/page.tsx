@@ -1,0 +1,627 @@
+// UPDATED FILE — proposal_consent/marriage_seeker/couple-room/page.tsx
+//
+// Built on your original couple-room. Kept: propose / confirm / decline, the
+// reveal screen, and the "already confirmed → dashboard" redirect. Added, per
+// the goal (show match details + chat only, then the dashboard):
+//   • real match details, pulled from fetchCards() by profile id, shown as
+//     ANONYMOUS attributes (age / city / job / bio) — no name or contact until
+//     the couple is confirmed;
+//   • the chat embedded inline (no more routing out to /chat);
+//   • a background poll so the initiator's "waiting" flips to the reveal
+//     screen the moment the other side confirms.
+"use client";
+
+import React, { useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import {
+  Lock,
+  Send,
+  Heart,
+  MapPin,
+  Briefcase,
+  GraduationCap,
+  Sparkles,
+  Check,
+  Loader2,
+  ShieldCheck,
+} from "lucide-react";
+
+import CoupleRoomShell from "../../Coupleroomshell";
+import { useMatchInterface } from "../../hooks/useMatchInterface";
+import IncomingMatchRequestsPanel from "../IncomingMatchRequestsPanel";
+import {
+  listMyInterests,
+  getInterestStatus,
+  MatchInterestDTO,
+  getMyCoupleProfile,
+  proposeCouple,
+  listPendingCoupleProposals,
+  confirmCoupleProposal,
+  declineCoupleProposal,
+  CoupleProfileDTO,
+  fetchCards,
+  MatchCard,
+  listConversations,
+  fetchMessages,
+  sendMessage,
+  ChatMessage,
+} from "../lib/matchApi";
+
+// Confirmed couples land in the same shared Wedding Services area that
+// direct (non-matchmaking) signups use — see ServiceModeGate.tsx.
+const MAIN_DASHBOARD_ROUTE = "/proposal_consent/marriage_seeker/wedding-services";
+const STATUS_POLL_MS = 4000;
+const MESSAGE_POLL_MS = 5000;
+
+interface MutualMatch {
+  interest: MatchInterestDTO;
+  otherProfileId: number;
+  conversationId: string | null;
+  otherUserId: number | null; // the other participant's USER id, for chat alignment
+  card: MatchCard | null; // anonymous attributes (age/city/job/bio…)
+}
+
+type CtaKind = "propose" | "waiting" | "respond" | "blocked";
+
+export default function CoupleRoomPage() {
+  const router = useRouter();
+  const { renderMatchInterface, matchModals } = useMatchInterface();
+
+  const [loading, setLoading] = useState(true);
+  const [myCouple, setMyCouple] = useState<CoupleProfileDTO | null>(null);
+  const [pendingProposals, setPendingProposals] = useState<CoupleProfileDTO[]>([]);
+  const [mutualMatches, setMutualMatches] = useState<MutualMatch[]>([]);
+  const [actingId, setActingId] = useState<number | string | null>(null);
+  const [error, setError] = useState("");
+  const [revealedCouple, setRevealedCouple] = useState<CoupleProfileDTO | null>(null);
+
+  const [selectedId, setSelectedId] = useState<number | null>(null);
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [draft, setDraft] = useState("");
+  const [sending, setSending] = useState(false);
+  const bottomRef = useRef<HTMLDivElement>(null);
+
+  const selected =
+    mutualMatches.find((m) => m.interest.id === selectedId) ?? mutualMatches[0] ?? null;
+  const selectedConversationId = selected?.conversationId ?? null;
+  const selectedOtherUserId = selected?.otherUserId ?? null;
+
+  // ── Initial load ────────────────────────────────────────────────────
+  // `silent` skips the full-page loading placeholder — used by the
+  // background poll below so refreshing doesn't blank the screen every
+  // few seconds while the user is still browsing/paying inline.
+  const load = async (silent = false) => {
+    if (!silent) setLoading(true);
+    setError("");
+    try {
+      const couple = await getMyCoupleProfile();
+      setMyCouple(couple);
+
+      // Already confirmed from a previous session — straight to the dashboard.
+      if (couple.exists && couple.status === "confirmed") {
+        router.push(MAIN_DASHBOARD_ROUTE);
+        return;
+      }
+
+      const [pending, interests, cards, convs] = await Promise.all([
+        listPendingCoupleProposals(),
+        listMyInterests(),
+        fetchCards().catch(() => [] as MatchCard[]),
+        listConversations().catch(() => []),
+      ]);
+      setPendingProposals(pending);
+
+      const mutual = interests.filter((i) => i.contact_unlocked);
+
+      const resolved: MutualMatch[] = await Promise.all(
+        mutual.map(async (interest) => {
+          const otherProfileId =
+            interest.direction === "sent" ? interest.target : interest.initiator;
+
+          let conversationId: string | null = interest.conversation_id ?? null;
+          if (!conversationId) {
+            try {
+              const status = await getInterestStatus(interest.id);
+              conversationId = status.conversation_id || null;
+            } catch {
+              // non-fatal — chat just won't be available yet
+            }
+          }
+
+          const conv = conversationId
+            ? convs.find((c) => c.id === conversationId)
+            : undefined;
+
+          return {
+            interest,
+            otherProfileId,
+            conversationId,
+            otherUserId: conv?.other_user?.id ?? null,
+            card: cards.find((c) => c.id === otherProfileId) ?? null,
+          };
+        })
+      );
+
+      setMutualMatches(resolved);
+      setSelectedId((prev) => prev ?? resolved[0]?.interest.id ?? null);
+    } catch (err) {
+      console.error("Failed to load couple room", err);
+      if (!silent) setError("Could not load your matches. Please refresh.");
+      setLoading(false);
+      return;
+    }
+    setLoading(false);
+  };
+
+  useEffect(() => {
+    load();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // ── Poll for a newly-unlocked match: browsing/paying happens inline on
+  // this same page now, so silently re-check until a mutual match shows up.
+  useEffect(() => {
+    if (mutualMatches.length > 0) return;
+    const iv = setInterval(() => load(true), STATUS_POLL_MS);
+    return () => clearInterval(iv);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mutualMatches.length]);
+
+  // ── Poll couple status: flips "waiting" → reveal when they confirm ───
+  useEffect(() => {
+    if (revealedCouple) return;
+    const iv = setInterval(async () => {
+      try {
+        const cp = await getMyCoupleProfile();
+        setMyCouple(cp);
+        if (cp.exists && cp.status === "confirmed") {
+          setRevealedCouple(cp);
+          return;
+        }
+        setPendingProposals(await listPendingCoupleProposals());
+      } catch (err) {
+        console.error("Failed to refresh couple status", err);
+      }
+    }, STATUS_POLL_MS);
+    return () => clearInterval(iv);
+  }, [revealedCouple]);
+
+  // ── Poll messages for the selected match ────────────────────────────
+  useEffect(() => {
+    if (!selectedConversationId) {
+      setMessages([]);
+      return;
+    }
+    let cancelled = false;
+    async function loadMsgs() {
+      try {
+        const m = await fetchMessages(selectedConversationId as string);
+        if (!cancelled) setMessages(m);
+      } catch (err) {
+        console.error("Failed to load messages", err);
+      }
+    }
+    loadMsgs();
+    const iv = setInterval(loadMsgs, MESSAGE_POLL_MS);
+    return () => {
+      cancelled = true;
+      clearInterval(iv);
+    };
+  }, [selectedConversationId]);
+
+  useEffect(() => {
+    bottomRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, [messages]);
+
+  // ── Actions ─────────────────────────────────────────────────────────
+  const handlePropose = async (otherProfileId: number) => {
+    setActingId(otherProfileId);
+    try {
+      const couple = await proposeCouple(otherProfileId);
+      setMyCouple(couple);
+    } catch (err: any) {
+      console.error("Failed to propose", err);
+      setError(err?.response?.data?.error || "Could not send the proposal. Please try again.");
+    } finally {
+      setActingId(null);
+    }
+  };
+
+  const handleConfirm = async (coupleId: number) => {
+    setActingId(coupleId);
+    try {
+      const couple = await confirmCoupleProposal(coupleId);
+      if (couple.status === "confirmed") {
+        setRevealedCouple(couple); // show reveal first, then redirect
+        return;
+      }
+      await load();
+    } catch (err) {
+      console.error("Failed to confirm", err);
+      setError("Could not confirm. Please try again.");
+    } finally {
+      setActingId(null);
+    }
+  };
+
+  const handleDecline = async (coupleId: number) => {
+    setActingId(coupleId);
+    try {
+      await declineCoupleProposal(coupleId);
+      await load();
+    } catch (err) {
+      console.error("Failed to decline", err);
+      setError("Could not decline. Please try again.");
+    } finally {
+      setActingId(null);
+    }
+  };
+
+  const handleSend = async () => {
+    if (!selectedConversationId || !draft.trim()) return;
+    setSending(true);
+    try {
+      const msg = await sendMessage(selectedConversationId, draft.trim());
+      setMessages((prev) => [...prev, msg]);
+      setDraft("");
+    } catch (err) {
+      console.error("Failed to send message", err);
+    } finally {
+      setSending(false);
+    }
+  };
+
+  // Couple CTA for a given match, derived from couple + pending state.
+  const ctaFor = (otherProfileId: number): { kind: CtaKind; proposalId?: number } => {
+    if (myCouple?.exists && myCouple.partner_profile_id === otherProfileId) {
+      if (myCouple.status === "pending" && myCouple.am_i_initiator) return { kind: "waiting" };
+      if (myCouple.status === "pending" && !myCouple.am_i_initiator)
+        return { kind: "respond", proposalId: myCouple.id };
+    }
+    const inc = pendingProposals.find((p) => p.partner_profile_id === otherProfileId);
+    if (inc) return { kind: "respond", proposalId: inc.id };
+    if (myCouple?.exists && myCouple.status === "confirmed") return { kind: "blocked" };
+    return { kind: "propose" };
+  };
+
+  // ── Loading ─────────────────────────────────────────────────────────
+  if (loading) {
+    return (
+      <CoupleRoomShell>
+        <p style={{ color: "var(--text-muted)" }}>Loading your match…</p>
+      </CoupleRoomShell>
+    );
+  }
+
+  // ── Reveal (shown once, right after confirmation) ───────────────────
+  if (revealedCouple) {
+    const revealedEmail = revealedCouple.am_i_initiator
+      ? revealedCouple.partner_email
+      : revealedCouple.initiator_email;
+
+    return (
+      <CoupleRoomShell>
+        <div
+          className="rounded-3xl p-8 border border-white/10 text-center space-y-4"
+          style={{ background: "var(--bg-card)" }}
+        >
+          <div
+            className="w-16 h-16 rounded-full flex items-center justify-center mx-auto"
+            style={{ background: "var(--gold-soft)" }}
+          >
+            <Sparkles className="w-7 h-7" style={{ color: "var(--gold)" }} />
+          </div>
+          <h2 className="text-2xl font-black" style={{ color: "var(--gold)" }}>
+            You're a Couple!
+          </h2>
+          <p className="text-sm" style={{ color: "var(--text-muted)" }}>
+            Here's who you'll be planning your wedding with.
+          </p>
+
+          <div className="flex flex-col items-center gap-1 mt-2">
+            <p className="text-lg font-bold" style={{ color: "var(--text-primary)" }}>
+              {revealedCouple.partner_name || "Your partner"}
+            </p>
+            {revealedEmail && (
+              <p className="text-sm" style={{ color: "var(--text-muted)" }}>
+                {revealedEmail}
+              </p>
+            )}
+          </div>
+
+          <button
+            onClick={() => router.push(MAIN_DASHBOARD_ROUTE)}
+            className="mt-6 px-6 py-3 rounded-xl text-sm font-bold text-white"
+            style={{ background: "var(--purple)" }}
+          >
+            Continue to Wedding Planning
+          </button>
+        </div>
+      </CoupleRoomShell>
+    );
+  }
+
+  // ── Main: match details + inline chat ───────────────────────────────
+  const cta = selected ? ctaFor(selected.otherProfileId) : null;
+  const card = selected?.card ?? null;
+
+  return (
+    <CoupleRoomShell>
+      <div className="space-y-4">
+        <div className="rounded-3xl p-6 border border-white/10" style={{ background: "var(--bg-card)" }}>
+          <h2 className="text-2xl font-black" style={{ color: "var(--text-primary)" }}>
+            Couple Room
+          </h2>
+          <p className="text-sm mt-1" style={{ color: "var(--text-muted)" }}>
+            Chat here first. Once you're both ready, confirm you're a couple to reveal each other's
+            details and unlock wedding planning.
+          </p>
+        </div>
+
+        {error && (
+          <div className="rounded-2xl p-4 border border-red-400/30 bg-red-400/10 text-sm text-red-300">
+            {error}
+          </div>
+        )}
+
+        {mutualMatches.length === 0 ? (
+          <div className="space-y-4">
+            {renderMatchInterface()}
+            {matchModals}
+            <IncomingMatchRequestsPanel />
+          </div>
+        ) : (
+          <div className="flex flex-col lg:flex-row gap-4">
+            {/* Match list (anonymous) — only shown when there's more than one */}
+            {mutualMatches.length > 1 && (
+              <div className="w-full lg:w-56 flex-shrink-0 space-y-2">
+                {mutualMatches.map((m, i) => {
+                  const c = m.card;
+                  const isActive = m.interest.id === selected?.interest.id;
+                  return (
+                    <button
+                      key={m.interest.id}
+                      onClick={() => setSelectedId(m.interest.id)}
+                      className="w-full text-left p-3 rounded-xl transition-colors"
+                      style={{
+                        background: isActive ? "var(--purple)" : "var(--bg-input)",
+                        color: isActive ? "white" : "var(--text-primary)",
+                      }}
+                    >
+                      <p className="text-sm font-bold">Match #{i + 1}</p>
+                      <p className="text-xs opacity-70 truncate mt-0.5">
+                        {[c?.age ? `${c.age}` : null, c?.district || c?.province, c?.profession]
+                          .filter(Boolean)
+                          .join(" · ") || "Anonymous"}
+                      </p>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+
+            {/* Details + CTA */}
+            <div className="w-full lg:w-80 flex-shrink-0 space-y-4">
+              <div
+                className="rounded-3xl p-5 border border-white/10 space-y-4"
+                style={{ background: "var(--bg-card)" }}
+              >
+                <div className="flex items-center gap-3">
+                  <div
+                    className="w-14 h-14 rounded-2xl flex items-center justify-center"
+                    style={{ background: "var(--purple)" }}
+                  >
+                    <Heart className="w-6 h-6 text-white" />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="font-black truncate" style={{ color: "var(--text-primary)" }}>
+                      Anonymous Match
+                    </p>
+                    <p className="text-xs" style={{ color: "var(--text-muted)" }}>
+                      {card?.age ? `${card.age} yrs` : card?.age_range || "—"} ·{" "}
+                      {card?.compatibility ?? 0}% match
+                    </p>
+                  </div>
+                </div>
+
+                <div className="space-y-2">
+                  <DetailRow
+                    icon={<MapPin className="w-4 h-4" />}
+                    text={[card?.district, card?.province].filter(Boolean).join(", ")}
+                  />
+                  <DetailRow icon={<Briefcase className="w-4 h-4" />} text={card?.profession} />
+                  <DetailRow icon={<GraduationCap className="w-4 h-4" />} text={card?.education_level} />
+                </div>
+
+                {card?.biography && (
+                  <p
+                    className="text-xs leading-relaxed italic rounded-xl p-3"
+                    style={{ background: "var(--bg-input)", color: "var(--text-muted)" }}
+                  >
+                    &ldquo;{card.biography}&rdquo;
+                  </p>
+                )}
+
+                <div
+                  className="rounded-xl p-3 flex items-center gap-2 text-[11px]"
+                  style={{ background: "var(--bg-input)", color: "var(--text-faint)" }}
+                >
+                  <Lock className="w-3.5 h-3.5" /> Name and contact stay hidden until you both confirm
+                  you're a couple.
+                </div>
+              </div>
+
+              {/* CTA */}
+              <div
+                className="rounded-3xl p-5 border border-white/10 space-y-3"
+                style={{ background: "var(--bg-card)" }}
+              >
+                {cta?.kind === "propose" && (
+                  <>
+                    <p className="text-sm font-bold" style={{ color: "var(--text-primary)" }}>
+                      Ready to make it official?
+                    </p>
+                    <p className="text-xs" style={{ color: "var(--text-muted)" }}>
+                      Confirm you're a couple to reveal each other's details and open your shared
+                      wedding dashboard.
+                    </p>
+                    <button
+                      onClick={() => selected && handlePropose(selected.otherProfileId)}
+                      disabled={actingId === selected?.otherProfileId}
+                      className="w-full py-3 rounded-xl font-black text-sm flex items-center justify-center gap-2 disabled:opacity-50"
+                      style={{ background: "var(--gold)", color: "#1a0f2e" }}
+                    >
+                      {actingId === selected?.otherProfileId ? (
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                      ) : (
+                        <Heart className="w-4 h-4" />
+                      )}
+                      We're a Couple
+                    </button>
+                  </>
+                )}
+
+                {cta?.kind === "waiting" && (
+                  <>
+                    <p
+                      className="text-sm font-bold flex items-center gap-2"
+                      style={{ color: "var(--text-primary)" }}
+                    >
+                      <Loader2 className="w-4 h-4 animate-spin" style={{ color: "var(--gold)" }} />{" "}
+                      Waiting on your match
+                    </p>
+                    <p className="text-xs" style={{ color: "var(--text-muted)" }}>
+                      You've proposed. As soon as they confirm, details unlock and you'll both move
+                      into wedding planning.
+                    </p>
+                  </>
+                )}
+
+                {cta?.kind === "respond" && (
+                  <>
+                    <p className="text-sm font-bold" style={{ color: "var(--text-primary)" }}>
+                      They want to make it official 💛
+                    </p>
+                    <p className="text-xs" style={{ color: "var(--text-muted)" }}>
+                      Confirm back to reveal each other's details and open your shared wedding
+                      dashboard.
+                    </p>
+                    <div className="flex gap-2">
+                      <button
+                        onClick={() => cta.proposalId != null && handleConfirm(cta.proposalId)}
+                        disabled={actingId === cta.proposalId}
+                        className="flex-1 py-2.5 rounded-xl text-xs font-bold text-white flex items-center justify-center gap-1.5 disabled:opacity-50"
+                        style={{ background: "var(--purple)" }}
+                      >
+                        <Check className="w-3.5 h-3.5" /> Confirm
+                      </button>
+                      <button
+                        onClick={() => cta.proposalId != null && handleDecline(cta.proposalId)}
+                        disabled={actingId === cta.proposalId}
+                        className="px-4 py-2.5 rounded-xl text-xs font-bold disabled:opacity-50"
+                        style={{ color: "var(--text-muted)" }}
+                      >
+                        Decline
+                      </button>
+                    </div>
+                  </>
+                )}
+
+                {cta?.kind === "blocked" && (
+                  <p className="text-xs" style={{ color: "var(--text-muted)" }}>
+                    You're already in a confirmed couple, so you can't start a new one here.
+                  </p>
+                )}
+              </div>
+            </div>
+
+            {/* Inline chat */}
+            <div
+              className="flex-1 flex flex-col rounded-3xl border border-white/10 overflow-hidden"
+              style={{ background: "var(--bg-input)" }}
+            >
+              <div className="p-4 border-b border-white/10 flex items-center justify-between">
+                <p className="font-bold" style={{ color: "var(--text-primary)" }}>
+                  Anonymous Match
+                </p>
+                <span
+                  className="text-[10px] font-bold px-2 py-1 rounded-full flex items-center gap-1"
+                  style={{ background: "var(--bg-card)", color: "var(--text-faint)" }}
+                >
+                  <Lock className="w-3 h-3" /> Anonymous chat
+                </span>
+              </div>
+
+              <div className="flex-1 overflow-y-auto p-4 space-y-2 min-h-[360px] max-h-[520px]">
+                {!selectedConversationId ? (
+                  <p className="text-xs text-center mt-8" style={{ color: "var(--text-faint)" }}>
+                    Chat is being set up for this match.
+                  </p>
+                ) : messages.length === 0 ? (
+                  <p className="text-xs text-center mt-8" style={{ color: "var(--text-faint)" }}>
+                    Say hello — this is the start of your conversation.
+                  </p>
+                ) : (
+                  messages.map((m) => {
+                    const mine =
+                      selectedOtherUserId != null && m.sender_id !== selectedOtherUserId;
+                    return (
+                      <div key={m.id} className={`flex ${mine ? "justify-end" : "justify-start"}`}>
+                        <div
+                          className="max-w-[75%] px-3.5 py-2.5 rounded-2xl text-sm"
+                          style={{
+                            background: mine ? "var(--purple)" : "var(--bg-card)",
+                            color: mine ? "white" : "var(--text-primary)",
+                            borderTopRightRadius: mine ? 4 : undefined,
+                            borderTopLeftRadius: mine ? undefined : 4,
+                          }}
+                        >
+                          {m.content}
+                        </div>
+                      </div>
+                    );
+                  })
+                )}
+                <div ref={bottomRef} />
+              </div>
+
+              <div className="p-4 border-t border-white/10 flex gap-2">
+                <input
+                  value={draft}
+                  onChange={(e) => setDraft(e.target.value)}
+                  onKeyDown={(e) => e.key === "Enter" && handleSend()}
+                  placeholder="Type a message…"
+                  disabled={!selectedConversationId}
+                  className="flex-1 px-4 py-2.5 rounded-xl text-sm outline-none disabled:opacity-50"
+                  style={{
+                    background: "var(--bg-card)",
+                    color: "var(--text-primary)",
+                    border: "1px solid rgba(255,255,255,0.1)",
+                  }}
+                />
+                <button
+                  onClick={handleSend}
+                  disabled={sending || !draft.trim() || !selectedConversationId}
+                  className="px-4 py-2.5 rounded-xl text-sm font-bold text-white disabled:opacity-50 flex items-center"
+                  style={{ background: "var(--purple)" }}
+                >
+                  <Send className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+    </CoupleRoomShell>
+  );
+}
+
+function DetailRow({ icon, text }: { icon: React.ReactNode; text?: string }) {
+  if (!text) return null;
+  return (
+    <div className="flex items-center gap-2 text-xs" style={{ color: "var(--text-muted)" }}>
+      <span style={{ color: "var(--text-faint)" }}>{icon}</span>
+      <span className="truncate">{text}</span>
+    </div>
+  );
+}

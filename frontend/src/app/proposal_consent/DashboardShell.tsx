@@ -66,7 +66,7 @@ function ShellInner({ children }: { children: React.ReactNode }) {
     serviceMode,
     isServiceModeReady,
     resetServiceMode,
-  } = useAppState();
+  } = useAppState(); 
 
   const visibleNavItems = navItems.filter((item) => {
     if (item.onlyFor && serviceMode === "wedding_only") return false;

@@ -1,16 +1,18 @@
 from django.urls import path
 from rest_framework.routers import DefaultRouter
 from profiles.views import (
-    ProfileDetailView, HardConstraintViewSet, SoftPreferenceViewSet,
+    MatchCardFeedView, ProfileDetailView, HardConstraintViewSet, SoftPreferenceViewSet,
     HoroscopeView, MatchListView, MatchRecomputeView, PoolSizeEstimateView,
-    TeaserCountView, UserActionCreateView,
+    TeaserCountView, UserActionCreateView,MatchCardFeedView, MatchInterestViewSet
 )
 
 router = DefaultRouter()
 router.register(r'constraints', HardConstraintViewSet, basename='constraint')
 router.register(r'preferences', SoftPreferenceViewSet, basename='preference')
+router.register(r'interests', MatchInterestViewSet, basename='interest')
 
 urlpatterns = [
+    path('cards/', MatchCardFeedView.as_view(), name='match-card-feed'),
     path('profile/', ProfileDetailView.as_view(), name='profile-detail'),
     path('horoscope/', HoroscopeView.as_view(), name='horoscope-detail'),
     path('matches/', MatchListView.as_view(), name='match-list'),
