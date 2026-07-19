@@ -84,12 +84,30 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   const [isServiceModeReady, setIsServiceModeReady] = useState(false);
 
   useEffect(() => {
-    if (typeof window === "undefined") return;
-    const stored = window.localStorage.getItem(SERVICE_MODE_KEY);
-    if (stored === "matchmaking" || stored === "wedding_only") {
-      setServiceMode(stored);
+    async function initServiceMode() {
+      if (typeof window === "undefined") return;
+      const stored = window.localStorage.getItem(SERVICE_MODE_KEY);
+      if (stored === "matchmaking" || stored === "wedding_only") {
+        setServiceMode(stored);
+      }
+      // The server record is authoritative — localStorage is only a fast,
+      // per-browser hint and won't survive a new device/session, which
+      // previously meant a returning wedding-only user could get
+      // mis-treated as matchmaking-mode (or re-prompted) after the local
+      // flag was gone even though their account already had a mode set.
+      try {
+        const me = await apiInstance.get("/auth/me/");
+        if (me.data.service_mode === "matchmaking" || me.data.service_mode === "wedding_only") {
+          setServiceMode(me.data.service_mode);
+          window.localStorage.setItem(SERVICE_MODE_KEY, me.data.service_mode);
+        }
+      } catch {
+        // Not logged in yet, or the call failed — fall back to whatever
+        // localStorage/the picker resolves.
+      }
+      setIsServiceModeReady(true);
     }
-    setIsServiceModeReady(true);
+    initServiceMode();
   }, []);
 
   const chooseServiceMode = (mode: Exclude<ServiceMode, null>) => {
@@ -97,9 +115,8 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     if (typeof window !== "undefined") {
       window.localStorage.setItem(SERVICE_MODE_KEY, mode);
     }
-    // Best-effort — the client-side flag above is what actually gates the
-    // UI; this just keeps the backend record in sync for anything that
-    // reads it server-side later.
+    // Persist server-side — this is the authoritative record other pages
+    // (and a fresh session/device) read back via /auth/me/ above.
     apiInstance.patch("/auth/service-mode/", { service_mode: mode }).catch(() => {});
   };
 
