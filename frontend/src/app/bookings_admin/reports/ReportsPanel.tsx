@@ -11,6 +11,21 @@ import {
   FileText,
   History,
 } from "lucide-react";
+import {
+  ResponsiveContainer,
+  ComposedChart,
+  CartesianGrid,
+  XAxis,
+  YAxis,
+  Tooltip,
+  Legend,
+  Bar,
+  Line,
+  PieChart,
+  Pie,
+  Cell,
+  BarChart,
+} from "recharts";
 
 import jsPDF from "jspdf";
 
@@ -274,6 +289,38 @@ export default function ReportsPanel({
   };
 
   const maxRevenue = Math.max(...DUMMY_MONTHLY_REVENUE.map((m) => m.revenue));
+  const monthlyTrendData = useMemo(
+    () => DUMMY_MONTHLY_REVENUE.map((m) => ({
+      ...m,
+      revenueLkr: Number((m.revenue / 1_000_000).toFixed(2)),
+    })),
+    []
+  );
+
+  const bookingStatusData = useMemo(
+    () => [
+      { name: "Confirmed", value: summary.confirmed_bookings, color: "#e63f88" },
+      { name: "Pending", value: summary.pending_bookings, color: "#f59e0b" },
+      { name: "Completed", value: summary.completed_bookings, color: "#10b981" },
+      { name: "Cancelled", value: summary.cancelled_bookings, color: "#64748b" },
+    ],
+    [
+      summary.confirmed_bookings,
+      summary.pending_bookings,
+      summary.completed_bookings,
+      summary.cancelled_bookings,
+    ]
+  );
+
+  const vendorRevenueData = useMemo(
+    () => DUMMY_VENDORS
+      .map((v) => ({
+        name: v.vendorName.length > 18 ? `${v.vendorName.slice(0, 16)}…` : v.vendorName,
+        revenueM: Number((v.totalRevenue / 1_000_000).toFixed(2)),
+      }))
+      .sort((a, b) => b.revenueM - a.revenueM),
+    []
+  );
 
   return (
     <div className="p-6 md:p-8 max-w-6xl mx-auto">
@@ -369,20 +416,55 @@ export default function ReportsPanel({
             <h3 className="text-lg font-bold text-[#3B0764] mb-4 flex items-center gap-2">
               <ClipboardList size={18} /> Monthly Revenue Trend
             </h3>
-            <div className="flex items-end gap-3 h-40 mb-2">
-              {DUMMY_MONTHLY_REVENUE.map((m) => (
-                <div key={m.month} className="flex-1 flex flex-col items-center gap-1">
-                  <div
-                    className="w-full bg-gradient-to-t from-[#6B21A8] to-[#D4AF37] rounded-t-lg"
-                    style={{ height: `${(m.revenue / maxRevenue) * 100}%` }}
-                    title={`LKR ${m.revenue.toLocaleString()}`}
-                  />
-                  <span className="text-[10px] text-gray-500">{m.month}</span>
-                </div>
-              ))}
+            <div className="grid grid-cols-1 xl:grid-cols-5 gap-5 mb-2">
+              <div className="xl:col-span-3 h-[260px] rounded-2xl border border-[#f2d8e7] bg-[#fff9fd] p-3">
+                <ResponsiveContainer width="100%" height="100%">
+                  <ComposedChart data={monthlyTrendData}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="#f5d9e8" />
+                    <XAxis dataKey="month" tick={{ fill: "#6b7280", fontSize: 11 }} />
+                    <YAxis yAxisId="left" tick={{ fill: "#6b7280", fontSize: 11 }} />
+                    <YAxis yAxisId="right" orientation="right" tick={{ fill: "#6b7280", fontSize: 11 }} />
+                    <Tooltip
+                      formatter={(value: number, name: string) =>
+                        name === "Revenue (LKR)"
+                          ? [`LKR ${(value * 1_000_000).toLocaleString()}`, name]
+                          : [value, name]
+                      }
+                      contentStyle={{ borderRadius: 12, borderColor: "#f2d8e7" }}
+                    />
+                    <Legend wrapperStyle={{ fontSize: 12 }} />
+                    <Bar yAxisId="left" dataKey="revenueLkr" name="Revenue (LKR)" fill="#e63f88" radius={[8, 8, 0, 0]} />
+                    <Line yAxisId="right" type="monotone" dataKey="bookings" name="Bookings" stroke="#6b21a8" strokeWidth={2.5} dot={{ r: 3 }} />
+                  </ComposedChart>
+                </ResponsiveContainer>
+              </div>
+
+              <div className="xl:col-span-2 h-[260px] rounded-2xl border border-[#f2d8e7] bg-[#fff9fd] p-3">
+                <p className="text-sm font-semibold text-[#4c1d5f] mb-2">Booking Status Split</p>
+                <ResponsiveContainer width="100%" height="92%">
+                  <PieChart>
+                    <Tooltip formatter={(value: number) => value.toLocaleString()} />
+                    <Legend wrapperStyle={{ fontSize: 12 }} />
+                    <Pie
+                      data={bookingStatusData}
+                      dataKey="value"
+                      nameKey="name"
+                      cx="50%"
+                      cy="46%"
+                      outerRadius={78}
+                      label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`}
+                      labelLine={false}
+                    >
+                      {bookingStatusData.map((entry) => (
+                        <Cell key={entry.name} fill={entry.color} />
+                      ))}
+                    </Pie>
+                  </PieChart>
+                </ResponsiveContainer>
+              </div>
             </div>
             <p className="text-xs text-gray-400 mt-2">
-              Hover a bar for the exact monthly figure. Full breakdown available in the Revenue tab.
+              Revenue bars and booking line are shown together. Full breakdown remains in Revenue and Bookings tabs.
             </p>
           </div>
         )}
@@ -447,32 +529,49 @@ export default function ReportsPanel({
         )}
 
         {activeTab === "vendors" && (
-          <div className="overflow-x-auto">
-            <h3 className="text-lg font-bold text-[#3B0764] mb-4">Vendor Performance</h3>
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="text-left text-gray-400 text-xs uppercase border-b">
-                  <th className="pb-2">Vendor</th>
-                  <th className="pb-2">Category</th>
-                  <th className="pb-2">Location</th>
-                  <th className="pb-2">Bookings</th>
-                  <th className="pb-2">Revenue</th>
-                  <th className="pb-2">Rating</th>
-                </tr>
-              </thead>
-              <tbody>
-                {DUMMY_VENDORS.map((v) => (
-                  <tr key={v.id} className="border-b last:border-0">
-                    <td className="py-2 font-semibold text-[#3B0764]">{v.vendorName}</td>
-                    <td className="py-2">{v.category}</td>
-                    <td className="py-2">{v.location}</td>
-                    <td className="py-2">{v.totalBookings}</td>
-                    <td className="py-2">LKR {v.totalRevenue.toLocaleString()}</td>
-                    <td className="py-2">⭐ {v.rating}</td>
+          <div className="space-y-5">
+            <div>
+              <h3 className="text-lg font-bold text-[#3B0764] mb-3">Top Vendors by Revenue</h3>
+              <div className="h-[250px] rounded-2xl border border-[#f2d8e7] bg-[#fff9fd] p-3">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={vendorRevenueData}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="#f5d9e8" />
+                    <XAxis dataKey="name" tick={{ fill: "#6b7280", fontSize: 11 }} />
+                    <YAxis tick={{ fill: "#6b7280", fontSize: 11 }} />
+                    <Tooltip formatter={(value: number) => `LKR ${(value * 1_000_000).toLocaleString()}`} />
+                    <Bar dataKey="revenueM" name="Revenue (LKR)" fill="#cc2d71" radius={[8, 8, 0, 0]} />
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+            </div>
+
+            <div className="overflow-x-auto">
+              <h3 className="text-lg font-bold text-[#3B0764] mb-4">Vendor Performance</h3>
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="text-left text-gray-400 text-xs uppercase border-b">
+                    <th className="pb-2">Vendor</th>
+                    <th className="pb-2">Category</th>
+                    <th className="pb-2">Location</th>
+                    <th className="pb-2">Bookings</th>
+                    <th className="pb-2">Revenue</th>
+                    <th className="pb-2">Rating</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {DUMMY_VENDORS.map((v) => (
+                    <tr key={v.id} className="border-b last:border-0">
+                      <td className="py-2 font-semibold text-[#3B0764]">{v.vendorName}</td>
+                      <td className="py-2">{v.category}</td>
+                      <td className="py-2">{v.location}</td>
+                      <td className="py-2">{v.totalBookings}</td>
+                      <td className="py-2">LKR {v.totalRevenue.toLocaleString()}</td>
+                      <td className="py-2">⭐ {v.rating}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </div>
         )}
 
