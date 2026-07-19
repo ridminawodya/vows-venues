@@ -5,19 +5,20 @@ import { useRouter } from "next/navigation";
 
 interface Match {
   id: number;
-  email: string;
-  preferred_name: string;
+  // Anonymous matchmaking — no name, exact age, exact height, email,
+  // phone, NIC, address, or photo ever comes back from this endpoint.
+  // Only coarse categorical details plus a compatibility score.
+  age_range: string;
+  height_range: string;
   gender: string;
-  age: number;
   province: string;
   district: string;
-  city: string;
   occupation: string;
-  profile_picture: string | null;
   religion: string;
   caste: string;
   horoscope_available: boolean;
   family_background: string;
+  compatibility: number;
 }
 
 const TRIAL_EMAIL_KEY = "vv_trial_email";
@@ -175,13 +176,17 @@ export default function MatchmakingDashboard() {
                       <div className="flex justify-between items-start gap-4 mb-4">
                         <div>
                           <div className="flex items-center gap-2">
-                            <h4 className="font-cormorant text-2xl text-[#fdf8f0] font-light">{match.preferred_name || "Premium Member"}</h4>
+                            <h4 className="font-cormorant text-2xl text-[#fdf8f0] font-light">Anonymous Member</h4>
                             {match.horoscope_available && (
                               <span className="bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 text-[8px] px-2 py-0.5 tracking-widest uppercase font-semibold">Horoscope Up</span>
                             )}
                           </div>
-                          <p className="text-xs text-gray-400 mt-1">{match.age} Yrs Old • {match.occupation || "Professional"}</p>
-                          <p className="text-[10px] tracking-wider text-gray-500 mt-0.5">{match.city}, {match.district} District</p>
+                          <p className="text-xs text-gray-400 mt-1">{match.age_range} Yrs • {match.occupation || "Professional"}</p>
+                          <p className="text-[10px] tracking-wider text-gray-500 mt-0.5">{match.district} District</p>
+                        </div>
+                        <div className="flex-shrink-0 bg-[#C5A059]/10 border border-[#C5A059]/30 px-3 py-1.5 text-center">
+                          <div className="text-lg font-bold text-[#dfc07a] leading-none">{match.compatibility}%</div>
+                          <div className="text-[7px] tracking-widest uppercase text-gray-400 mt-0.5">Match</div>
                         </div>
                       </div>
                     </div>
@@ -209,14 +214,22 @@ export default function MatchmakingDashboard() {
               <div className="bg-[#0f0620] border border-[#C5A059]/30 max-w-2xl w-full p-8 overflow-y-auto max-h-[90vh] shadow-[0_25px_60px_rgba(0,0,0,0.8)] rounded-none">
                 <div className="flex justify-between items-start border-b border-[#C5A059]/10 pb-4 mb-6">
                   <div>
-                    <h3 className="font-cormorant text-3xl text-[#dfc07a] font-light">{selectedMatch.preferred_name || "Profile Specifications"}</h3>
-                    <p className="text-[10px] tracking-widest uppercase text-gray-400 mt-1">Detailed Heritage Mapping Report</p>
+                    <h3 className="font-cormorant text-3xl text-[#dfc07a] font-light">Anonymous Member</h3>
+                    <p className="text-[10px] tracking-widest uppercase text-gray-400 mt-1">Name and contact stay hidden until you're both confirmed</p>
                   </div>
-                  <button onClick={() => setSelectedMatch(null)} className="text-[#C5A059] hover:text-white transition font-mono text-lg">✕</button>
+                  <div className="flex items-center gap-3">
+                    <div className="bg-[#C5A059]/10 border border-[#C5A059]/30 px-3 py-1.5 text-center">
+                      <div className="text-lg font-bold text-[#dfc07a] leading-none">{selectedMatch.compatibility}%</div>
+                      <div className="text-[7px] tracking-widest uppercase text-gray-400 mt-0.5">Match</div>
+                    </div>
+                    <button onClick={() => setSelectedMatch(null)} className="text-[#C5A059] hover:text-white transition font-mono text-lg">✕</button>
+                  </div>
                 </div>
 
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 mb-8">
                   {[
+                    { title: "Age Range", value: selectedMatch.age_range },
+                    { title: "Height Range", value: selectedMatch.height_range },
                     { title: "Core Religion", value: selectedMatch.religion },
                     { title: "Caste Lineage", value: selectedMatch.caste },
                     { title: "Region Province", value: selectedMatch.province },
