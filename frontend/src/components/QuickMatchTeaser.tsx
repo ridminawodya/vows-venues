@@ -20,9 +20,22 @@ export default function QuickMatchTeaser() {
 
   return (
     <section className="relative min-h-screen flex items-center justify-center py-20 px-6 md:px-16 overflow-hidden bg-[#FCEDEA]">
-      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[70%] h-[60%] rounded-full bg-[#F4A7A3]/30 blur-[120px] pointer-events-none" />
-      <div className="max-w-5xl w-full mx-auto relative z-10">
-        <div className="bg-[#FFF8F5]/70 backdrop-blur-md border border-[#D96C6C]/20 rounded-sm p-8 md:p-12 shadow-[0_20px_50px_rgba(216,108,108,0.15)]">
+      <div className="vv-qm-bg" aria-hidden="true">
+        <div
+          className="vv-qm-slide"
+          style={{
+            backgroundImage: "url('/images/1.jpeg')",
+            backgroundPosition: "16% 54%",
+            backgroundSize: "contain",
+            backgroundRepeat: "no-repeat",
+          }}
+        />
+        <div className="vv-qm-slide vv-qm-slide-delayed" style={{ backgroundImage: "url('/images/2.jpeg')", backgroundPosition: "center 46%" }} />
+      </div>
+      <div className="absolute inset-0 bg-[linear-gradient(120deg,rgba(26,12,20,0.2)_0%,rgba(74,26,57,0.15)_35%,rgba(255,219,234,0.08)_100%)] pointer-events-none" />
+      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[64%] h-[52%] rounded-full bg-[#F4A7A3]/20 blur-[110px] pointer-events-none" />
+      <div className="w-full max-w-6xl mx-auto relative z-10 flex justify-end">
+        <div className="w-full max-w-[820px] bg-[#fff9fd]/76 backdrop-blur-sm border border-[#f39bc4]/28 rounded-sm p-7 md:p-8 shadow-[0_18px_42px_rgba(122,28,72,0.18)]">
           <form onSubmit={handleQuickEvaluation} className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
             
             <div className="lg:col-span-7 space-y-5 text-center lg:text-left">
@@ -44,7 +57,7 @@ export default function QuickMatchTeaser() {
               <button
                 type="submit"
                 disabled={isLoading}
-                className="group relative vv-home-btn-primary w-full sm:w-auto min-w-[240px] px-8 py-5 text-xs text-center disabled:opacity-50"
+                className="group relative vv-home-btn-primary w-full sm:w-auto min-w-[240px] px-8 py-5 text-xs text-center disabled:opacity-50 shadow-[0_12px_30px_rgba(204,45,113,0.35)] ring-1 ring-white/35"
               >
                 {isLoading ? "Redirecting..." : "Proceed to Matchmaking"}
                 <span className="inline-block transition-transform duration-300 group-hover:translate-x-1 ml-2">→</span>

@@ -94,7 +94,7 @@ export default function Vendors() {
       id="for-vendors"
       className="py-24 px-6 md:px-16 scroll-mt-20 relative"
       style={{
-        background: "linear-gradient(180deg, #FCEDEA 0%, #F8C8BE 60%, #FCEDEA 100%)",
+        background: "linear-gradient(180deg, #fff3fa 0%, #ffd8e9 52%, #fff0f8 100%)",
         borderTop: "1px solid rgba(230,126,122,0.15)",
         borderBottom: "1px solid rgba(230,126,122,0.15)",
       }}
@@ -115,7 +115,7 @@ export default function Vendors() {
               business with <em className="italic text-[#E67E7A]">Vows&amp;Venues</em>
             </h2>
           </div>
-          <p className="text-sm font-light leading-relaxed max-w-sm text-[#2E2E2E]/60">
+          <p className="text-sm font-light leading-relaxed max-w-sm text-[#4a1a39]/82">
             Join Sri Lanka's most trusted wedding platform and connect with thousands of couples actively planning their big day.
           </p>
         </div>
@@ -130,7 +130,7 @@ export default function Vendors() {
               <div className="font-cormorant text-3xl md:text-4xl font-semibold text-[#E67E7A] mb-1">
                 {s.num}
               </div>
-              <div className="text-[0.65rem] tracking-widest uppercase text-[#2E2E2E]/40">
+              <div className="text-[0.65rem] tracking-widest uppercase text-[#4a1a39]/70">
                 {s.label}
               </div>
             </div>
@@ -145,7 +145,7 @@ export default function Vendors() {
           {benefits.map((b) => (
             <div
               key={b.title}
-              className="reveal flex gap-5 p-8 bg-[#FFF8F5] hover:bg-[rgba(230,126,122,0.05)] transition-all duration-300 group"
+              className="reveal flex gap-5 p-8 bg-[#fff9fd] hover:bg-[rgba(230,126,122,0.08)] transition-all duration-300 group"
             >
               <div className="flex-shrink-0 mt-1 transform group-hover:scale-110 group-hover:rotate-3 transition-transform duration-300">
                 {b.icon}
@@ -154,7 +154,7 @@ export default function Vendors() {
                 <h4 className="font-cormorant text-lg text-[#2E2E2E] mb-2 tracking-wide group-hover:text-[#E67E7A] transition-colors duration-200">
                   {b.title}
                 </h4>
-                <p className="text-[0.8rem] leading-relaxed text-[#2E2E2E]/50 font-light">
+                <p className="text-[0.88rem] leading-relaxed text-[#4a1a39]/84 font-light">
                   {b.desc}
                 </p>
               </div>

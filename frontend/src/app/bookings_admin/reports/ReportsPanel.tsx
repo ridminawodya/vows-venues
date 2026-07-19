@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import {
   DollarSign,
   Download,
@@ -33,17 +33,15 @@ import api from "@/lib/api";
 
 import { ViewType } from "../NavigationMenu";
 import {
-  DUMMY_SUMMARY,
-  DUMMY_BOOKINGS,
-  DUMMY_VENDORS,
-  DUMMY_CUSTOMERS,
-  DUMMY_MONTHLY_REVENUE,
   BookingRecord,
+  VendorRecord,
+  CustomerRecord,
+  MonthlyRevenue,
 } from "../reportsData";
 
 type ReportTab = "overview" | "revenue" | "bookings" | "vendors" | "customers";
 
-const TABS: { key: ReportTab; label: string; icon: JSX.Element }[] = [
+const TABS: { key: ReportTab; label: string; icon: ReactNode }[] = [
   { key: "overview", label: "Overview", icon: <FileText size={15} /> },
   { key: "revenue", label: "Revenue", icon: <DollarSign size={15} /> },
   { key: "bookings", label: "Bookings", icon: <Calendar size={15} /> },
@@ -61,27 +59,163 @@ interface GeneratedReportLogEntry {
 }
 
 const HISTORY_KEY = "vv_admin_generated_reports";
+const EMPTY_SUMMARY = {
+  total_users: 0,
+  total_bookings: 0,
+  pending_bookings: 0,
+  confirmed_bookings: 0,
+  completed_bookings: 0,
+  cancelled_bookings: 0,
+  revenue: 0,
+  customer_requests: 0,
+  total_vendors: 0,
+};
+
+const toBookingStatus = (status?: string): BookingRecord["status"] => {
+  if (!status) return "Pending";
+  const s = status.toLowerCase();
+  if (s === "assigned") return "Confirmed";
+  if (s === "matched") return "Completed";
+  if (s === "cancelled" || s === "rejected") return "Cancelled";
+  return "Pending";
+};
 
 export default function ReportsPanel({
   onNavigate,
 }: {
   onNavigate: (view: ViewType) => void;
 }) {
-  const [summary, setSummary] = useState(DUMMY_SUMMARY);
+  const [summary, setSummary] = useState(EMPTY_SUMMARY);
+  const [bookingsData, setBookingsData] = useState<BookingRecord[]>([]);
+  const [vendorsData, setVendorsData] = useState<VendorRecord[]>([]);
+  const [customersData, setCustomersData] = useState<CustomerRecord[]>([]);
+  const [monthlyRevenueData, setMonthlyRevenueData] = useState<MonthlyRevenue[]>([]);
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState<ReportTab>("overview");
   const [dateFrom, setDateFrom] = useState("");
   const [dateTo, setDateTo] = useState("");
   const [history, setHistory] = useState<GeneratedReportLogEntry[]>([]);
 
-  // ── Load platform summary (real backend first, dummy data as fallback) ──
+  // ── Load platform datasets from connected DB endpoints ──
   useEffect(() => {
     const loadReport = async () => {
       try {
-        const response = await api.get("/dashboard/");
-        setSummary((prev) => ({ ...prev, ...response.data }));
+        const [dashboardRes, customersRes, packagesRes, usersRes] = await Promise.all([
+          api.get<any>("/dashboard/"),
+          api.get<any>("/customers/"),
+          api.get<any>("/packages/"),
+          api.get<any>("/auth/all-users/"),
+        ]);
+
+        const dashboardData = dashboardRes?.data ?? {};
+        const customerPayload = customersRes?.data ?? {};
+        const packagePayload = packagesRes?.data ?? {};
+        const userPayload = usersRes?.data ?? [];
+        const customerRows = Array.isArray(customerPayload?.customers) ? customerPayload.customers : [];
+        const packageRows = Array.isArray(packagePayload?.packages) ? packagePayload.packages : [];
+        const userRows = Array.isArray(userPayload) ? userPayload : [];
+
+        const packageById = new Map<number, any>();
+        const packageByName = new Map<string, any>();
+        packageRows.forEach((p: any) => {
+          packageById.set(Number(p.id), p);
+          packageByName.set(String(p.package_name || "").trim().toLowerCase(), p);
+        });
+
+        const mappedBookings: BookingRecord[] = customerRows.map((c: any) => {
+          const pkg = (c.assigned_package_id && packageById.get(Number(c.assigned_package_id)))
+            || packageByName.get(String(c.assigned_package || "").trim().toLowerCase());
+          const amount = Number(pkg?.price ?? c.budget ?? 0);
+          return {
+            id: Number(c.id),
+            customerName: String(c.full_name || "—"),
+            vendorName: String(pkg?.vendor_name || "Unassigned"),
+            packageName: String(c.assigned_package || pkg?.package_name || "—"),
+            location: String(c.location || "—"),
+            weddingDate: String(c.wedding_date || "—"),
+            guestCount: Number(c.guest_count || 0),
+            amount,
+            status: toBookingStatus(c.status),
+            createdAt: String(c.submitted_at || c.wedding_date || "").slice(0, 10),
+          };
+        });
+
+        const mappedCustomers: CustomerRecord[] = mappedBookings.map((b) => ({
+          id: b.id,
+          fullName: b.customerName,
+          email: String(customerRows.find((c: any) => Number(c.id) === b.id)?.email || "—"),
+          phone: String(customerRows.find((c: any) => Number(c.id) === b.id)?.phone || "—"),
+          location: b.location,
+          requestsSubmitted: 1,
+          totalSpend: b.amount,
+          joinedDate: b.createdAt || "—",
+        }));
+
+        const vendorMap = new Map<string, VendorRecord>();
+        mappedBookings.forEach((b) => {
+          if (b.vendorName === "Unassigned") return;
+          const existing = vendorMap.get(b.vendorName);
+          if (!existing) {
+            const pkg = packageByName.get(String(b.packageName || "").trim().toLowerCase());
+            vendorMap.set(b.vendorName, {
+              id: vendorMap.size + 1,
+              vendorName: b.vendorName,
+              category: "Wedding Services",
+              location: String(pkg?.location || b.location || "Sri Lanka"),
+              totalBookings: 1,
+              totalRevenue: b.amount,
+              rating: Number(pkg?.rating || 0),
+              joinedDate: b.createdAt || "—",
+            });
+            return;
+          }
+          existing.totalBookings += 1;
+          existing.totalRevenue += b.amount;
+        });
+        const mappedVendors = Array.from(vendorMap.values()).sort((a, b) => b.totalRevenue - a.totalRevenue);
+
+        const monthBucket = new Map<string, { month: string; revenue: number; bookings: number; sort: number }>();
+        mappedBookings.forEach((b) => {
+          if (!b.createdAt || b.vendorName === "Unassigned") return;
+          const d = new Date(b.createdAt);
+          if (Number.isNaN(d.getTime())) return;
+          const key = `${d.getFullYear()}-${d.getMonth() + 1}`;
+          const label = d.toLocaleString("en-US", { month: "short", year: "numeric" });
+          const sort = d.getFullYear() * 100 + (d.getMonth() + 1);
+          const prev = monthBucket.get(key) || { month: label, revenue: 0, bookings: 0, sort };
+          prev.revenue += b.amount;
+          prev.bookings += 1;
+          monthBucket.set(key, prev);
+        });
+        const mappedMonthly: MonthlyRevenue[] = Array.from(monthBucket.values())
+          .sort((a, b) => a.sort - b.sort)
+          .map(({ month, revenue, bookings }) => ({ month, revenue, bookings }));
+
+        const pending = mappedBookings.filter((b) => b.status === "Pending").length;
+        const confirmed = mappedBookings.filter((b) => b.status === "Confirmed").length;
+        const completed = mappedBookings.filter((b) => b.status === "Completed").length;
+        const cancelled = mappedBookings.filter((b) => b.status === "Cancelled").length;
+        const revenue = mappedBookings
+          .filter((b) => b.status === "Confirmed" || b.status === "Completed")
+          .reduce((sum, b) => sum + b.amount, 0);
+
+        setBookingsData(mappedBookings);
+        setCustomersData(mappedCustomers);
+        setVendorsData(mappedVendors);
+        setMonthlyRevenueData(mappedMonthly);
+        setSummary({
+          total_users: Number(dashboardData?.total_users ?? userRows.length),
+          total_bookings: Number(dashboardData?.total_bookings ?? mappedBookings.length),
+          pending_bookings: Number(dashboardData?.pending_bookings ?? pending),
+          confirmed_bookings: Number(dashboardData?.confirmed_bookings ?? confirmed),
+          completed_bookings: completed,
+          cancelled_bookings: cancelled,
+          revenue,
+          customer_requests: mappedCustomers.length,
+          total_vendors: mappedVendors.length,
+        });
       } catch (error) {
-        console.log("Falling back to dummy report data:", error);
+        console.log("Failed to load live report datasets:", error);
       } finally {
         setLoading(false);
       }
@@ -109,12 +243,12 @@ export default function ReportsPanel({
 
   // ── Date-filtered bookings (used by Bookings / Revenue tabs) ──
   const filteredBookings: BookingRecord[] = useMemo(() => {
-    return DUMMY_BOOKINGS.filter((b) => {
+    return bookingsData.filter((b) => {
       if (dateFrom && b.createdAt < dateFrom) return false;
       if (dateTo && b.createdAt > dateTo) return false;
       return true;
     });
-  }, [dateFrom, dateTo]);
+  }, [bookingsData, dateFrom, dateTo]);
 
   // ─────────────────────────── PDF generation ───────────────────────────
 
@@ -203,7 +337,7 @@ export default function ReportsPanel({
       doc,
       y,
       ["Month", "Revenue (LKR)", "Bookings"],
-      DUMMY_MONTHLY_REVENUE.map((m) => [m.month, m.revenue.toLocaleString(), m.bookings])
+      monthlyRevenueData.map((m) => [m.month, m.revenue.toLocaleString(), m.bookings])
     );
 
     const fileName = `VowsVenues_Overview_Report_${Date.now()}.pdf`;
@@ -222,7 +356,7 @@ export default function ReportsPanel({
       doc,
       y,
       ["Month", "Revenue (LKR)", "Bookings"],
-      DUMMY_MONTHLY_REVENUE.map((m) => [m.month, m.revenue.toLocaleString(), m.bookings])
+      monthlyRevenueData.map((m) => [m.month, m.revenue.toLocaleString(), m.bookings])
     );
 
     const fileName = `VowsVenues_Revenue_Report_${Date.now()}.pdf`;
@@ -254,7 +388,7 @@ export default function ReportsPanel({
       doc,
       y,
       ["Vendor", "Category", "Location", "Bookings", "Revenue", "Rating"],
-      DUMMY_VENDORS.map((v) => [v.vendorName, v.category, v.location, v.totalBookings, v.totalRevenue.toLocaleString(), v.rating])
+      vendorsData.map((v) => [v.vendorName, v.category, v.location, v.totalBookings, v.totalRevenue.toLocaleString(), v.rating])
     );
 
     const fileName = `VowsVenues_Vendor_Report_${Date.now()}.pdf`;
@@ -270,7 +404,7 @@ export default function ReportsPanel({
       doc,
       y,
       ["Name", "Email", "Location", "Requests", "Total Spend"],
-      DUMMY_CUSTOMERS.map((c) => [c.fullName, c.email, c.location, c.requestsSubmitted, c.totalSpend.toLocaleString()])
+      customersData.map((c) => [c.fullName, c.email, c.location, c.requestsSubmitted, c.totalSpend.toLocaleString()])
     );
 
     const fileName = `VowsVenues_Customer_Report_${Date.now()}.pdf`;
@@ -288,13 +422,12 @@ export default function ReportsPanel({
     }
   };
 
-  const maxRevenue = Math.max(...DUMMY_MONTHLY_REVENUE.map((m) => m.revenue));
   const monthlyTrendData = useMemo(
-    () => DUMMY_MONTHLY_REVENUE.map((m) => ({
+    () => monthlyRevenueData.map((m) => ({
       ...m,
       revenueLkr: Number((m.revenue / 1_000_000).toFixed(2)),
     })),
-    []
+    [monthlyRevenueData]
   );
 
   const bookingStatusData = useMemo(
@@ -313,13 +446,13 @@ export default function ReportsPanel({
   );
 
   const vendorRevenueData = useMemo(
-    () => DUMMY_VENDORS
+    () => vendorsData
       .map((v) => ({
         name: v.vendorName.length > 18 ? `${v.vendorName.slice(0, 16)}…` : v.vendorName,
         revenueM: Number((v.totalRevenue / 1_000_000).toFixed(2)),
       }))
       .sort((a, b) => b.revenueM - a.revenueM),
-    []
+    [vendorsData]
   );
 
   return (
@@ -481,7 +614,7 @@ export default function ReportsPanel({
                 </tr>
               </thead>
               <tbody>
-                {DUMMY_MONTHLY_REVENUE.map((m) => (
+                {monthlyRevenueData.map((m) => (
                   <tr key={m.month} className="border-b last:border-0">
                     <td className="py-2 font-semibold text-[#3B0764]">{m.month}</td>
                     <td className="py-2">LKR {m.revenue.toLocaleString()}</td>
@@ -559,7 +692,7 @@ export default function ReportsPanel({
                   </tr>
                 </thead>
                 <tbody>
-                  {DUMMY_VENDORS.map((v) => (
+                  {vendorsData.map((v) => (
                     <tr key={v.id} className="border-b last:border-0">
                       <td className="py-2 font-semibold text-[#3B0764]">{v.vendorName}</td>
                       <td className="py-2">{v.category}</td>
@@ -589,7 +722,7 @@ export default function ReportsPanel({
                 </tr>
               </thead>
               <tbody>
-                {DUMMY_CUSTOMERS.map((c) => (
+                {customersData.map((c) => (
                   <tr key={c.id} className="border-b last:border-0">
                     <td className="py-2 font-semibold text-[#3B0764]">{c.fullName}</td>
                     <td className="py-2">{c.email} · {c.phone}</td>

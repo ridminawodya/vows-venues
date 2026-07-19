@@ -10,7 +10,7 @@ import Footer from "@/components/Footer";
 
 export default function Home() {
   return (
-    <main className="relative min-h-screen bg-gradient-to-b from-[#fff4fb] via-[#fff0f7] to-[#fde8f1]">
+    <main className="relative min-h-screen bg-gradient-to-b from-[#fff2fa] via-[#ffeaf5] to-[#fddfeb]">
       <div className="pointer-events-none fixed inset-0 z-[4] vv-home-petals" aria-hidden="true">
         <span className="vv-home-petal h1" />
         <span className="vv-home-petal h2" />
