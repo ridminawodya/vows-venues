@@ -4,7 +4,9 @@ import apiInstance from "@/lib/api";
 
 export interface MatchCard {
   id: number;
-  full_name: string;
+  // Anonymous matchmaking — the backend only fills this in once both
+  // sides have confirmed they're a couple; null everywhere else.
+  full_name: string | null;
   age: number;
   age_range: string;
   province: string;
@@ -136,6 +138,10 @@ export interface CoupleProfileDTO {
   // "the other person in this couple", regardless of am_i_initiator.
   partner_profile_id?: number | null;
   partner_name?: string | null;
+  partner_phone?: string | null;
+  partner_district?: string | null;
+  partner_profession?: string | null;
+  partner_bio?: string | null;
   am_i_initiator?: boolean;
 }
 
@@ -146,6 +152,14 @@ export async function getMyCoupleProfile(): Promise<CoupleProfileDTO> {
 
 export async function proposeCouple(targetProfileId: number): Promise<CoupleProfileDTO> {
   const res = await apiInstance.post("/couple-profile/propose/", { target_profile_id: targetProfileId });
+  return { ...res.data, exists: true };
+}
+
+// Direct partner invite for wedding-only accounts that skip matchmaking
+// entirely — same pending/confirm/decline flow as proposeCouple, just
+// keyed by the partner's email instead of an existing mutual match.
+export async function inviteCouple(partnerEmail: string): Promise<CoupleProfileDTO> {
+  const res = await apiInstance.post("/couple-profile/invite/", { partner_email: partnerEmail });
   return { ...res.data, exists: true };
 }
 

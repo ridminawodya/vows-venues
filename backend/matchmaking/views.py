@@ -22,6 +22,58 @@ class PersonalInfoSerializer(serializers.ModelSerializer):
         fields = '__all__'
 
 
+class PersonalInfoCardSerializer(serializers.ModelSerializer):
+    """
+    Anonymous matchmaking feed card — deliberately excludes anything that
+    could identify a real person (name, exact age/height, email, NIC,
+    address, phone, photo). Only coarse categorical details plus a
+    computed compatibility score are exposed, same principle as the
+    profiles app's card serializer.
+    """
+    age_range = serializers.SerializerMethodField()
+    height_range = serializers.SerializerMethodField()
+    compatibility = serializers.SerializerMethodField()
+
+    class Meta:
+        model = PersonalInfo
+        fields = [
+            'id', 'age_range', 'height_range', 'gender', 'province', 'district',
+            'occupation', 'religion', 'caste', 'horoscope_available',
+            'family_background', 'compatibility',
+        ]
+
+    def get_age_range(self, obj):
+        return f"{max(obj.age - 2, 18)} - {obj.age + 2}"
+
+    def get_height_range(self, obj):
+        return f"{obj.height - 3}cm - {obj.height + 3}cm"
+
+    def get_compatibility(self, obj):
+        viewer_prefs = self.context.get('viewer_prefs')
+        if not viewer_prefs:
+            return 70  # neutral default — no trial profile/preferences to score against yet
+
+        checks = [
+            (viewer_prefs.min_age <= obj.age <= viewer_prefs.max_age),
+            (viewer_prefs.min_height <= obj.height <= viewer_prefs.max_height),
+        ]
+        weighted = [
+            (viewer_prefs.preferred_religions, obj.religion),
+            (viewer_prefs.preferred_castes, obj.caste),
+            (viewer_prefs.preferred_provinces, obj.province),
+            (viewer_prefs.preferred_districts, obj.district),
+            (viewer_prefs.preferred_occupations, obj.occupation),
+            (viewer_prefs.preferred_family_backgrounds, obj.family_background),
+        ]
+        for preferred_list, value in weighted:
+            if preferred_list:
+                checks.append(value in preferred_list)
+
+        if not checks:
+            return 70
+        return round(100 * sum(1 for c in checks if c) / len(checks))
+
+
 # ==========================================
 # API CONTROLLER VIEWS
 # ==========================================
@@ -151,10 +203,12 @@ class SaveProfileAndPreferencesView(APIView):
 
 class MatchFeedAndAdvancedFilterView(generics.ListAPIView):
     """
-    Handles returning lists of processed profile candidates to the dashboard feed
+    Handles returning lists of processed profile candidates to the dashboard feed.
+    Anonymous by design (AllowAny, pre-registration trial browsing) — see
+    PersonalInfoCardSerializer for exactly what that does and doesn't expose.
     """
     permission_classes = [AllowAny]
-    serializer_class = PersonalInfoSerializer
+    serializer_class = PersonalInfoCardSerializer
 
     def get_queryset(self):
         qs = PersonalInfo.objects.all()
@@ -162,6 +216,17 @@ class MatchFeedAndAdvancedFilterView(generics.ListAPIView):
         if viewer_email and viewer_email != 'anonymous':
             qs = qs.exclude(email__iexact=viewer_email)
         return qs
+
+    def get_serializer_context(self):
+        context = super().get_serializer_context()
+        viewer_email = self.request.query_params.get('userId', '').strip()
+        viewer_prefs = None
+        if viewer_email and viewer_email != 'anonymous':
+            viewer = PersonalInfo.objects.filter(email__iexact=viewer_email).first()
+            if viewer:
+                viewer_prefs = PartnerPreference.objects.filter(personal_info=viewer).first()
+        context['viewer_prefs'] = viewer_prefs
+        return context
     
 class AcceptCandidateView(APIView):
     """

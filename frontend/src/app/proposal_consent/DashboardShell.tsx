@@ -32,15 +32,25 @@ import { useAppState } from "./AppStateContext";
  * matchmaking, so Find Your Match / Chat / Blocked Profiles are hidden for
  * them and Wedding Services is unlocked outright (see `onlyFor` below).
  */
-const navItems = [
-  { key: "dashboard", href: "/proposal_consent/marriage_seeker", label: "Find Your Match", icon: Heart, onlyFor: "matchmaking" as const },
+interface NavItem {
+  key: string;
+  href: string;
+  label: string;
+  icon: React.ElementType;
+  onlyFor?: "matchmaking" | "wedding_only";
+  locked?: boolean;
+}
+
+const navItems: NavItem[] = [
+  { key: "dashboard", href: "/proposal_consent/marriage_seeker", label: "Find Your Match", icon: Heart, onlyFor: "matchmaking" },
+  { key: "find-partner", href: "/matchmaking/profile-form", label: "Find Your Partner", icon: Heart, onlyFor: "wedding_only" },
   { key: "wedding-services", href: "/proposal_consent/marriage_seeker/wedding-services", label: "Wedding Services", icon: Sparkles },
   { key: "profile", href: "/proposal_consent/marriage_seeker/profile", label: "Profile", icon: User },
   { key: "family-members", href: "/proposal_consent/marriage_seeker/family-members", label: "Family Members", icon: Users },
-  { key: "blocked-profiles", href: "/proposal_consent/marriage_seeker/blocked-profiles", label: "Blocked Profiles", icon: ShieldOff, onlyFor: "matchmaking" as const },
-  { key: "chat", href: "/proposal_consent/marriage_seeker/chat", label: "Chat", icon: MessageCircle, locked: true, onlyFor: "matchmaking" as const },
+  { key: "blocked-profiles", href: "/proposal_consent/marriage_seeker/blocked-profiles", label: "Blocked Profiles", icon: ShieldOff, onlyFor: "matchmaking" },
+  { key: "chat", href: "/proposal_consent/marriage_seeker/chat", label: "Chat", icon: MessageCircle, locked: true, onlyFor: "matchmaking" },
   { key: "settings", href: "/proposal_consent/marriage_seeker/settings", label: "Settings", icon: Settings },
-] as const;
+];
 
 /** Routes that only make sense for matchmaking seekers — wedding-only
  * seekers get redirected away from these if they land here directly. */
@@ -69,7 +79,8 @@ function ShellInner({ children }: { children: React.ReactNode }) {
   } = useAppState(); 
 
   const visibleNavItems = navItems.filter((item) => {
-    if (item.onlyFor && serviceMode === "wedding_only") return false;
+    if (item.onlyFor === "matchmaking" && serviceMode === "wedding_only") return false;
+    if (item.onlyFor === "wedding_only" && serviceMode !== "wedding_only") return false;
     return true;
   });
 
@@ -93,7 +104,13 @@ function ShellInner({ children }: { children: React.ReactNode }) {
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  const activeItem = navItems.find((item) => pathname?.startsWith(item.href));
+  // Several hrefs are prefixes of each other (e.g. the root dashboard href
+  // is a prefix of every sub-page under it), so pick the LONGEST matching
+  // href rather than the first one in array order — otherwise a sub-page
+  // like Wedding Services would always resolve back to "Find Your Match".
+  const activeItem = [...navItems]
+    .filter((item) => pathname?.startsWith(item.href))
+    .sort((a, b) => b.href.length - a.href.length)[0];
   const activeLabel = activeItem ? activeItem.label : "";
 
   const handleLogout = () => {
