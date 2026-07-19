@@ -172,7 +172,10 @@ def list_customers(request):
             "location": c.location,
             "budget": float(c.budget),
             "guest_count": c.guest_count,
+            "wedding_date": c.wedding_date.isoformat() if c.wedding_date else None,
+            "submitted_at": c.submitted_at.isoformat() if c.submitted_at else None,
             "status": c.status,
+            "assigned_package_id": c.assigned_package.id if c.assigned_package else None,
             "assigned_package": c.assigned_package.package_name if c.assigned_package else None,
         })
     return JsonResponse({"status": "success", "customers": data})
@@ -229,6 +232,8 @@ def list_packages(request):
             "vendor_name": p.vendor_name,
             "package_name": p.package_name,
             "price": float(p.price),
+            "location": p.location,
+            "rating": p.rating,
             "status": p.status,
         })
     return JsonResponse({"status": "success", "packages": data})
