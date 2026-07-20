@@ -16,6 +16,29 @@ interface TrialPreview {
   occupation: string;
 }
 
+const inputCls =
+  "w-full p-2.5 text-sm outline-none rounded-lg bg-white/90 border border-[#e63f88]/25 text-[#4a1a39] focus:border-[#e63f88]";
+const labelCls = "block text-[10px] tracking-widest uppercase text-gray-400 mb-1";
+
+function PageShell({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="min-h-screen flex items-center justify-center p-6 text-[#4a1a39]" style={{ background: "var(--mm-bg-main)" }}>
+      {children}
+    </div>
+  );
+}
+
+function Card({ children, className = "" }: { children: React.ReactNode; className?: string }) {
+  return (
+    <div
+      className={`max-w-md w-full mx-auto rounded-2xl border backdrop-blur-md shadow-[0_20px_50px_rgba(230,63,136,0.14)] p-8 ${className}`}
+      style={{ background: "var(--mm-panel)", borderColor: "var(--mm-border)" }}
+    >
+      {children}
+    </div>
+  );
+}
+
 export default function CompleteRegistrationPage() {
   const router = useRouter();
   const [step, setStep] = useState<Step>("register");
@@ -30,9 +53,33 @@ export default function CompleteRegistrationPage() {
     password: "",
     confirm: "",
   });
+  const [photoFile, setPhotoFile] = useState<File | null>(null);
+  const [photoPreviewUrl, setPhotoPreviewUrl] = useState<string | null>(null);
 
   const [trialId, setTrialId] = useState<number | null>(null);
   const [preview, setPreview] = useState<TrialPreview | null>(null);
+
+  const handlePhotoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0] || null;
+    setPhotoFile(file);
+    setPhotoPreviewUrl(file ? URL.createObjectURL(file) : null);
+  };
+
+  const uploadPhoto = async (accessToken: string) => {
+    if (!photoFile) return;
+    try {
+      const body = new FormData();
+      body.append("photo", photoFile);
+      await fetch("http://127.0.0.1:8000/api/profile/photo/", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${accessToken}` },
+        body,
+      });
+    } catch (err) {
+      // Non-fatal — registration itself already succeeded, so don't block the flow.
+      console.error("Photo upload failed", err);
+    }
+  };
 
   // Lock the email to whatever the trial wizard stored — this page only
   // exists to finish the accept-before-registration flow, so the account
@@ -81,6 +128,8 @@ export default function CompleteRegistrationPage() {
       const data = await res.json();
       localStorage.setItem("access_token", data.access);
       localStorage.setItem("refresh_token", data.refresh);
+
+      await uploadPhoto(data.access);
 
       setStep("claim_check");
       await checkTrialClaim(data.access);
@@ -142,146 +191,171 @@ export default function CompleteRegistrationPage() {
 
   if (step === "done") {
     return (
-      <div className="min-h-screen bg-[#0f0620] text-[#fdf8f0] flex items-center justify-center p-6">
-        <div className="max-w-md w-full bg-[#1e0f38]/60 border border-[#C5A059]/20 p-8 rounded-sm text-center space-y-4">
-          <h1 className="font-cormorant text-3xl text-[#dfc07a]">You're all set!</h1>
-          <p className="text-sm text-gray-300">
+      <PageShell>
+        <Card className="text-center space-y-4">
+          <h1 className="font-cormorant text-3xl font-light text-[#cc2d71]">You're all set!</h1>
+          <p className="text-sm text-[#7f4968]">
             Your account is active and any interests you sent or received during your trial have been carried over.
           </p>
           <button
             onClick={() => router.push("/proposal_consent/marriage_seeker/couple-room")}
-            className="w-full py-3 bg-[#C5A059] text-[#0f0620] font-bold text-xs tracking-widest uppercase rounded-none hover:brightness-110 transition"
+            className="w-full py-3 bg-gradient-to-r from-[#ff8eb8] to-[#e63f88] hover:brightness-110 text-white font-bold text-xs tracking-widest uppercase rounded-lg transition"
           >
             Go to My Dashboard
           </button>
-        </div>
-      </div>
+        </Card>
+      </PageShell>
     );
   }
 
   if (step === "claim_check") {
     return (
-      <div className="min-h-screen bg-[#0f0620] text-[#fdf8f0] flex items-center justify-center p-6">
-        <p className="text-sm text-gray-300">Activating your matches…</p>
-      </div>
+      <PageShell>
+        <p className="text-sm text-[#7f4968]">Activating your matches…</p>
+      </PageShell>
     );
   }
 
   if (step === "claim_preview" && preview) {
     return (
-      <div className="min-h-screen bg-[#0f0620] text-[#fdf8f0] flex items-center justify-center p-6">
-        <div className="max-w-md w-full bg-[#1e0f38]/60 border border-[#C5A059]/20 p-8 rounded-sm space-y-5">
-          <h1 className="font-cormorant text-2xl text-[#dfc07a]">Is this you?</h1>
-          <p className="text-xs text-gray-400">
+      <PageShell>
+        <Card className="space-y-5">
+          <h1 className="font-cormorant text-2xl font-light text-[#cc2d71]">Is this you?</h1>
+          <p className="text-xs text-[#7f4968]">
             We found a trial profile matching your email. Confirm it's yours to activate your matches.
           </p>
-          <div className="bg-[#0f0620] border border-white/10 p-4 space-y-1.5 text-xs">
-            <p><span className="text-gray-500">Name:</span> {preview.preferred_name}</p>
-            <p><span className="text-gray-500">District:</span> {preview.district}</p>
-            <p><span className="text-gray-500">Religion:</span> {preview.religion}</p>
-            <p><span className="text-gray-500">Occupation:</span> {preview.occupation}</p>
+          <div className="rounded-lg border p-4 space-y-1.5 text-xs" style={{ background: "var(--mm-panel-soft)", borderColor: "var(--mm-border)" }}>
+            <p><span className="text-gray-400">Name:</span> {preview.preferred_name}</p>
+            <p><span className="text-gray-400">District:</span> {preview.district}</p>
+            <p><span className="text-gray-400">Religion:</span> {preview.religion}</p>
+            <p><span className="text-gray-400">Occupation:</span> {preview.occupation}</p>
           </div>
-          {error && <p className="text-xs text-red-400">{error}</p>}
+          {error && <p className="text-xs text-rose-600">{error}</p>}
           <button
             onClick={confirmClaim}
             disabled={loading}
-            className="w-full py-3 bg-[#C5A059] text-[#0f0620] font-bold text-xs tracking-widest uppercase rounded-none hover:brightness-110 transition disabled:opacity-50"
+            className="w-full py-3 bg-gradient-to-r from-[#ff8eb8] to-[#e63f88] hover:brightness-110 text-white font-bold text-xs tracking-widest uppercase rounded-lg transition disabled:opacity-50"
           >
             {loading ? "Activating…" : "Yes, that's me — Activate"}
           </button>
-        </div>
-      </div>
+        </Card>
+      </PageShell>
     );
   }
 
   // step === "register"
   return (
-    <div className="min-h-screen bg-[#0f0620] text-[#fdf8f0] flex items-center justify-center p-6">
-      <form onSubmit={handleRegister} className="max-w-md w-full bg-[#1e0f38]/60 border border-[#C5A059]/20 p-8 rounded-sm space-y-4">
-        <h1 className="font-cormorant text-3xl text-[#dfc07a]">Create Your Account</h1>
-        <p className="text-xs text-gray-400">
-          Finish creating your account to activate the match interest you just sent.
-        </p>
+    <PageShell>
+      <form onSubmit={handleRegister} className="w-full">
+        <Card className="space-y-4">
+          <h1 className="font-cormorant text-3xl font-light text-[#cc2d71]">Create Your Account</h1>
+          <p className="text-xs text-[#7f4968]">
+            Finish creating your account to activate the match interest you just sent.
+          </p>
 
-        <div>
-          <label className="block text-[10px] tracking-widest uppercase text-gray-400 mb-1">Email (from your trial)</label>
-          <input
-            type="email"
-            value={email}
-            disabled
-            className="w-full bg-white/5 border border-white/10 p-2.5 text-sm text-gray-400 cursor-not-allowed"
-          />
-        </div>
+          <div className="flex items-center gap-4">
+            <div
+              className="w-16 h-16 rounded-full flex-shrink-0 overflow-hidden border-2 flex items-center justify-center bg-white/60"
+              style={{ borderColor: "var(--mm-border)" }}
+            >
+              {photoPreviewUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={photoPreviewUrl} alt="Profile preview" className="w-full h-full object-cover" />
+              ) : (
+                <span className="text-[9px] tracking-widest uppercase text-[#7f4968] text-center px-1">No Photo</span>
+              )}
+            </div>
+            <div>
+              <label className={labelCls}>Profile Picture (optional)</label>
+              <input
+                type="file"
+                accept="image/*"
+                onChange={handlePhotoChange}
+                className="text-xs text-[#7f4968] file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-[10px] file:tracking-widest file:uppercase file:font-bold file:bg-gradient-to-r file:from-[#ff8eb8] file:to-[#e63f88] file:text-white"
+              />
+            </div>
+          </div>
 
-        <div className="grid grid-cols-2 gap-3">
           <div>
-            <label className="block text-[10px] tracking-widest uppercase text-gray-400 mb-1">First Name</label>
+            <label className={labelCls}>Email (from your trial)</label>
             <input
-              type="text"
-              value={form.first_name}
-              onChange={(e) => setForm({ ...form, first_name: e.target.value })}
-              className="w-full bg-[#0f0620] border border-white/10 p-2.5 text-sm text-white focus:outline-none focus:border-[#C5A059]"
+              type="email"
+              value={email}
+              disabled
+              className="w-full p-2.5 text-sm rounded-lg bg-black/5 border border-[#e63f88]/15 text-[#7f4968] cursor-not-allowed"
+            />
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className={labelCls}>First Name</label>
+              <input
+                type="text"
+                value={form.first_name}
+                onChange={(e) => setForm({ ...form, first_name: e.target.value })}
+                className={inputCls}
+                required
+              />
+            </div>
+            <div>
+              <label className={labelCls}>Last Name</label>
+              <input
+                type="text"
+                value={form.last_name}
+                onChange={(e) => setForm({ ...form, last_name: e.target.value })}
+                className={inputCls}
+                required
+              />
+            </div>
+          </div>
+
+          <div>
+            <label className={labelCls}>Phone</label>
+            <input
+              type="tel"
+              value={form.phone}
+              onChange={(e) => setForm({ ...form, phone: e.target.value })}
+              className={inputCls}
               required
             />
           </div>
-          <div>
-            <label className="block text-[10px] tracking-widest uppercase text-gray-400 mb-1">Last Name</label>
-            <input
-              type="text"
-              value={form.last_name}
-              onChange={(e) => setForm({ ...form, last_name: e.target.value })}
-              className="w-full bg-[#0f0620] border border-white/10 p-2.5 text-sm text-white focus:outline-none focus:border-[#C5A059]"
-              required
-            />
+
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className={labelCls}>Password</label>
+              <input
+                type="password"
+                value={form.password}
+                onChange={(e) => setForm({ ...form, password: e.target.value })}
+                className={inputCls}
+                required
+                minLength={8}
+              />
+            </div>
+            <div>
+              <label className={labelCls}>Confirm</label>
+              <input
+                type="password"
+                value={form.confirm}
+                onChange={(e) => setForm({ ...form, confirm: e.target.value })}
+                className={inputCls}
+                required
+                minLength={8}
+              />
+            </div>
           </div>
-        </div>
 
-        <div>
-          <label className="block text-[10px] tracking-widest uppercase text-gray-400 mb-1">Phone</label>
-          <input
-            type="tel"
-            value={form.phone}
-            onChange={(e) => setForm({ ...form, phone: e.target.value })}
-            className="w-full bg-[#0f0620] border border-white/10 p-2.5 text-sm text-white focus:outline-none focus:border-[#C5A059]"
-            required
-          />
-        </div>
+          {error && <p className="text-xs text-rose-600">{error}</p>}
 
-        <div className="grid grid-cols-2 gap-3">
-          <div>
-            <label className="block text-[10px] tracking-widest uppercase text-gray-400 mb-1">Password</label>
-            <input
-              type="password"
-              value={form.password}
-              onChange={(e) => setForm({ ...form, password: e.target.value })}
-              className="w-full bg-[#0f0620] border border-white/10 p-2.5 text-sm text-white focus:outline-none focus:border-[#C5A059]"
-              required
-              minLength={8}
-            />
-          </div>
-          <div>
-            <label className="block text-[10px] tracking-widest uppercase text-gray-400 mb-1">Confirm</label>
-            <input
-              type="password"
-              value={form.confirm}
-              onChange={(e) => setForm({ ...form, confirm: e.target.value })}
-              className="w-full bg-[#0f0620] border border-white/10 p-2.5 text-sm text-white focus:outline-none focus:border-[#C5A059]"
-              required
-              minLength={8}
-            />
-          </div>
-        </div>
-
-        {error && <p className="text-xs text-red-400">{error}</p>}
-
-        <button
-          type="submit"
-          disabled={loading}
-          className="w-full py-3 bg-[#C5A059] text-[#0f0620] font-bold text-xs tracking-widest uppercase rounded-none hover:brightness-110 transition disabled:opacity-50"
-        >
-          {loading ? "Creating Account…" : "Create Account & Activate Match"}
-        </button>
+          <button
+            type="submit"
+            disabled={loading}
+            className="w-full py-3 bg-gradient-to-r from-[#ff8eb8] to-[#e63f88] hover:brightness-110 text-white font-bold text-xs tracking-widest uppercase rounded-lg transition disabled:opacity-50"
+          >
+            {loading ? "Creating Account…" : "Create Account & Activate Match"}
+          </button>
+        </Card>
       </form>
-    </div>
+    </PageShell>
   );
 }
