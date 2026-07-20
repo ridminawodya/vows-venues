@@ -22,6 +22,7 @@ import {
   ChevronRight,
 } from 'lucide-react';
 import { useAuthStore } from '@/lib/auth';
+import type { User as AuthUser } from '@/lib/types';
 
 /* ─── Types ──────────────────────────────────────────────────────────────── */
 interface NavLink {
@@ -189,7 +190,7 @@ function Sidebar({
   navLinks: NavLink[];
   adminLinks: NavLink[];
   pathname: string;
-  user: ReturnType<typeof useAuthStore>['user'];
+  user: AuthUser | null;
   onLogout: () => void;
   onClose?: () => void;
 }) 
