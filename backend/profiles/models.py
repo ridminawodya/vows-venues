@@ -14,6 +14,13 @@ class Profile(models.Model):
     GENDER_CHOICES = [('male', 'Male'), ('female', 'Female')]
 
     user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='profile')
+    # Set when this Profile was promoted from a matchmaking trial record
+    # (see profiles/promotion.py's promote_personal_info_to_profile). Null
+    # for accounts that never went through the trial flow (e.g. wedding-only
+    # signups, or profiles created some other way).
+    source_personal_info = models.OneToOneField(
+        'matchmaking.PersonalInfo', null=True, blank=True, on_delete=models.SET_NULL, related_name='promoted_profile'
+    )
     full_name = models.CharField(max_length=150)
     gender = models.CharField(max_length=10, choices=GENDER_CHOICES)
     date_of_birth = models.DateField()
