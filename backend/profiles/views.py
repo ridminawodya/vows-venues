@@ -41,7 +41,10 @@ class ProfilePhotoUploadView(APIView):
         import base64
         encoded = base64.b64encode(file.read()).decode('utf-8')
         data_url = f"data:{file.content_type};base64,{encoded}"
-        profile = request.user.profile
+        # get_or_create, not request.user.profile — this can now be called
+        # right after registration, before the trial-claim promotion flow
+        # (promote_personal_info_to_profile) has created the Profile row.
+        profile, _ = Profile.objects.get_or_create(user=request.user)
         profile.photo = data_url
         profile.save(update_fields=['photo'])
         return Response({'photo': data_url})

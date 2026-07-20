@@ -35,6 +35,7 @@ export default function MatchmakingDashboard() {
   const [acceptedIds, setAcceptedIds] = useState<Set<number>>(new Set());
   const [acceptingId, setAcceptingId] = useState<number | null>(null);
   const [skipping, setSkipping] = useState(false);
+  const [pendingSkip, setPendingSkip] = useState<Match | null>(null);
 
   const [filters, setFilters] = useState({
     ageMin: "",
@@ -138,6 +139,7 @@ export default function MatchmakingDashboard() {
       alert("Network error — please try again.");
     } finally {
       setSkipping(false);
+      setPendingSkip(null);
     }
   };
 
@@ -253,7 +255,7 @@ export default function MatchmakingDashboard() {
                     </button>
                     <div className="grid grid-cols-2 gap-2">
                       <button
-                        onClick={() => handleSkip(match.id)}
+                        onClick={() => setPendingSkip(match)}
                         disabled={skipping}
                         className="w-full py-2 bg-transparent border text-[#7f4968] hover:border-[#e63f88]/50 hover:text-[#cc2d71] text-[10px] tracking-widest uppercase font-semibold transition duration-300 rounded-lg disabled:opacity-50"
                         style={{ borderColor: "var(--mm-border)" }}
@@ -314,7 +316,7 @@ export default function MatchmakingDashboard() {
 
                 <div className="grid grid-cols-2 gap-2">
                   <button
-                    onClick={() => handleSkip(selectedMatch.id)}
+                    onClick={() => setPendingSkip(selectedMatch)}
                     disabled={skipping}
                     className="w-full py-3 bg-transparent border text-[#7f4968] hover:border-[#e63f88]/50 hover:text-[#cc2d71] text-xs tracking-widest uppercase font-semibold rounded-lg disabled:opacity-50"
                     style={{ borderColor: "var(--mm-border)" }}
@@ -327,6 +329,37 @@ export default function MatchmakingDashboard() {
                     className="w-full py-3 bg-gradient-to-r from-[#ff8eb8] to-[#e63f88] hover:brightness-110 text-white text-xs tracking-widest uppercase font-bold rounded-lg disabled:opacity-50"
                   >
                     {acceptedIds.has(selectedMatch.id) ? "Recorded ✓" : "I'm Interested"}
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {pendingSkip && (
+            <div className="fixed inset-0 bg-[#2a0e20]/60 backdrop-blur-sm flex justify-center items-center p-4 z-[60]">
+              <div
+                className="max-w-sm w-full p-6 rounded-2xl border shadow-[0_25px_60px_rgba(230,63,136,0.25)]"
+                style={{ background: "var(--mm-panel)", borderColor: "var(--mm-border)" }}
+              >
+                <h3 className="font-cormorant text-2xl text-[#cc2d71] font-light mb-2">Mark as Not Interested?</h3>
+                <p className="text-xs text-[#7f4968] mb-6">
+                  This profile won't be shown to you again. This can't be undone.
+                </p>
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    onClick={() => setPendingSkip(null)}
+                    disabled={skipping}
+                    className="w-full py-2.5 border text-[#7f4968] hover:text-[#cc2d71] text-[10px] tracking-widest uppercase font-semibold rounded-lg disabled:opacity-50"
+                    style={{ borderColor: "var(--mm-border)" }}
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    onClick={() => handleSkip(pendingSkip.id)}
+                    disabled={skipping}
+                    className="w-full py-2.5 bg-gradient-to-r from-[#ff8eb8] to-[#e63f88] hover:brightness-110 text-white text-[10px] tracking-widest uppercase font-bold rounded-lg disabled:opacity-50"
+                  >
+                    {skipping ? "…" : "Yes, Not Interested"}
                   </button>
                 </div>
               </div>
