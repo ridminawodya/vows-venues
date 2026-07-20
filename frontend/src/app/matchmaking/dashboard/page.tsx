@@ -109,6 +109,36 @@ export default function MatchmakingDashboard() {
     }
   };
 
+  const [skipping, setSkipping] = useState(false);
+
+  const handleSkip = async (candidateId: number) => {
+    if (!viewerEmail) {
+      alert("Please complete the trial form first so we know who you are.");
+      router.push("/matchmaking/register");
+      return;
+    }
+    setSkipping(true);
+    try {
+      const res = await fetch("http://127.0.0.1:8000/api/matchmaking/skip/", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ viewer_email: viewerEmail, candidate_id: candidateId }),
+      });
+      if (res.ok) {
+        setSelectedMatch(null);
+        await getMatchData(); // refetch — the skipped candidate is now excluded server-side
+      } else {
+        const err = await res.json().catch(() => ({}));
+        alert(`Could not skip this profile: ${err.error || res.statusText}`);
+      }
+    } catch (err) {
+      console.error("Failed to skip candidate", err);
+      alert("Network error — please try again.");
+    } finally {
+      setSkipping(false);
+    }
+  };
+
   return (
     <div className="min-h-screen bg-[#0f0620] text-[#fdf8f0]">
       {/* Header */}
@@ -167,46 +197,57 @@ export default function MatchmakingDashboard() {
               <p className="font-cormorant text-2xl text-gray-400 px-6">No profiles saved inside your registry database sandbox yet.</p>
             </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              {matches.map((match) => {
-                const accepted = acceptedIds.has(match.id);
-                return (
-                  <div key={match.id} className="bg-[#1e0f38]/30 border border-[#C5A059]/10 p-6 flex flex-col justify-between hover:border-[#C5A059]/40 transition duration-300 rounded-none">
-                    <div>
-                      <div className="flex justify-between items-start gap-4 mb-4">
-                        <div>
-                          <div className="flex items-center gap-2">
-                            <h4 className="font-cormorant text-2xl text-[#fdf8f0] font-light">Anonymous Member</h4>
-                            {match.horoscope_available && (
-                              <span className="bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 text-[8px] px-2 py-0.5 tracking-widest uppercase font-semibold">Horoscope Up</span>
-                            )}
-                          </div>
-                          <p className="text-xs text-gray-400 mt-1">{match.age_range} Yrs • {match.occupation || "Professional"}</p>
-                          <p className="text-[10px] tracking-wider text-gray-500 mt-0.5">{match.district} District</p>
+            // Only the single most-compatible candidate comes back from the
+            // API now (opposite gender, highest compatibility, excluding
+            // anyone already skipped or already expressed interest in).
+            (() => {
+              const match = matches[0];
+              const accepted = acceptedIds.has(match.id);
+              return (
+                <div className="max-w-md mx-auto bg-[#1e0f38]/30 border border-[#C5A059]/10 p-6 flex flex-col justify-between hover:border-[#C5A059]/40 transition duration-300 rounded-none">
+                  <div>
+                    <div className="flex justify-between items-start gap-4 mb-4">
+                      <div>
+                        <div className="flex items-center gap-2">
+                          <h4 className="font-cormorant text-2xl text-[#fdf8f0] font-light">Anonymous Member</h4>
+                          {match.horoscope_available && (
+                            <span className="bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 text-[8px] px-2 py-0.5 tracking-widest uppercase font-semibold">Horoscope Up</span>
+                          )}
                         </div>
-                        <div className="flex-shrink-0 bg-[#C5A059]/10 border border-[#C5A059]/30 px-3 py-1.5 text-center">
-                          <div className="text-lg font-bold text-[#dfc07a] leading-none">{match.compatibility}%</div>
-                          <div className="text-[7px] tracking-widest uppercase text-gray-400 mt-0.5">Match</div>
-                        </div>
+                        <p className="text-xs text-gray-400 mt-1">{match.age_range} Yrs • {match.occupation || "Professional"}</p>
+                        <p className="text-[10px] tracking-wider text-gray-500 mt-0.5">{match.district} District</p>
+                      </div>
+                      <div className="flex-shrink-0 bg-[#C5A059]/10 border border-[#C5A059]/30 px-3 py-1.5 text-center">
+                        <div className="text-lg font-bold text-[#dfc07a] leading-none">{match.compatibility}%</div>
+                        <div className="text-[7px] tracking-widest uppercase text-gray-400 mt-0.5">Match</div>
                       </div>
                     </div>
+                  </div>
 
-                    <div className="border-t border-[#C5A059]/10 pt-4 mt-6 space-y-2">
-                      <button onClick={() => setSelectedMatch(match)} className="w-full py-2 bg-[#0f0620] border border-[#C5A059]/30 hover:bg-[#1e0f38] text-[#dfc07a] text-[10px] tracking-widest uppercase font-semibold transition duration-300 rounded-none">
-                        View Profile Matrix Details
+                  <div className="border-t border-[#C5A059]/10 pt-4 mt-6 space-y-2">
+                    <button onClick={() => setSelectedMatch(match)} className="w-full py-2 bg-[#0f0620] border border-[#C5A059]/30 hover:bg-[#1e0f38] text-[#dfc07a] text-[10px] tracking-widest uppercase font-semibold transition duration-300 rounded-none">
+                      View Profile Matrix Details
+                    </button>
+                    <div className="grid grid-cols-2 gap-2">
+                      <button
+                        onClick={() => handleSkip(match.id)}
+                        disabled={skipping}
+                        className="w-full py-2 bg-transparent border border-[#C5A059]/20 hover:border-[#C5A059]/50 text-gray-400 hover:text-[#dfc07a] text-[10px] tracking-widest uppercase font-semibold transition duration-300 rounded-none disabled:opacity-50"
+                      >
+                        {skipping ? "…" : "Not Interested"}
                       </button>
                       <button
                         onClick={() => handleAccept(match.id)}
                         disabled={accepted || acceptingId === match.id}
                         className="w-full py-2 bg-[#C5A059] text-[#0f0620] text-[10px] tracking-widest uppercase font-bold transition duration-300 rounded-none disabled:opacity-50"
                       >
-                        {accepted ? "Interest Recorded ✓" : acceptingId === match.id ? "Recording…" : "I'm Interested"}
+                        {accepted ? "Recorded ✓" : acceptingId === match.id ? "…" : "I'm Interested"}
                       </button>
                     </div>
                   </div>
-                );
-              })}
-            </div>
+                </div>
+              );
+            })()
           )}
 
           {selectedMatch && (
@@ -244,13 +285,22 @@ export default function MatchmakingDashboard() {
                   ))}
                 </div>
 
-                <button
-                  onClick={() => handleAccept(selectedMatch.id)}
-                  disabled={acceptedIds.has(selectedMatch.id) || acceptingId === selectedMatch.id}
-                  className="w-full py-3 bg-[#C5A059] text-[#0f0620] text-xs tracking-widest uppercase font-bold rounded-none disabled:opacity-50"
-                >
-                  {acceptedIds.has(selectedMatch.id) ? "Interest Recorded ✓" : "I'm Interested — Continue"}
-                </button>
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    onClick={() => handleSkip(selectedMatch.id)}
+                    disabled={skipping}
+                    className="w-full py-3 bg-transparent border border-[#C5A059]/20 hover:border-[#C5A059]/50 text-gray-400 hover:text-[#dfc07a] text-xs tracking-widest uppercase font-semibold rounded-none disabled:opacity-50"
+                  >
+                    {skipping ? "…" : "Not Interested"}
+                  </button>
+                  <button
+                    onClick={() => handleAccept(selectedMatch.id)}
+                    disabled={acceptedIds.has(selectedMatch.id) || acceptingId === selectedMatch.id}
+                    className="w-full py-3 bg-[#C5A059] text-[#0f0620] text-xs tracking-widest uppercase font-bold rounded-none disabled:opacity-50"
+                  >
+                    {acceptedIds.has(selectedMatch.id) ? "Recorded ✓" : "I'm Interested"}
+                  </button>
+                </div>
               </div>
             </div>
           )}
