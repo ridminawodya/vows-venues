@@ -130,7 +130,11 @@ def wedding_request(request):
         return JsonResponse({"status": "error", "message": message}, status=400)
 
     try:
-        customer = CustomerRequirement.objects.create(**cleaned)
+        # Best-effort — this endpoint is a plain (non-DRF) view with no auth
+        # requirement, so request.user is only ever populated for
+        # session-authenticated callers (e.g. admin), not JWT bearer calls.
+        submitter = request.user if getattr(request, 'user', None) and request.user.is_authenticated else None
+        customer = CustomerRequirement.objects.create(user=submitter, **cleaned)
         return JsonResponse({
             "status": "success",
             "message": "Wedding request saved successfully!",
@@ -398,8 +402,9 @@ class ConfirmCoupleView(APIView):
         # couple status from its own Couple model, not this one — keep them
         # in sync so confirmed matchmaking couples actually unlock there.
         from wedding_services.models import Couple as ServicesCouple
-        ServicesCouple.objects.get_or_create(
+        ServicesCouple.objects.update_or_create(
             user_one=couple.user, user_two=couple.partner_user,
+            defaults={'couple_profile': couple},
         )
 
         return Response(

@@ -51,6 +51,11 @@ class CoupleProfile(models.Model):
                 return candidate
 
 class CustomerRequirement(models.Model):
+    # Set when the submitter is logged in (this endpoint also accepts
+    # anonymous submissions, so it stays nullable).
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name='wedding_customer_requirements'
+    )
     # Personal info
     full_name = models.CharField(max_length=200)
     email = models.EmailField()
@@ -93,6 +98,13 @@ class CustomerRequirement(models.Model):
         return f"{self.full_name} ({self.status})"
 
 class VendorPackage(models.Model):
+    # Set when this package corresponds to a real onboarded vendor — lets
+    # this catalog (used by the admin match/assign flow) be cross-referenced
+    # against the vendor's actual profile, availability, and reviews rather
+    # than only existing as a free-text vendor_name here.
+    agent = models.ForeignKey(
+        'vendors.ServiceAgent', null=True, blank=True, on_delete=models.SET_NULL, related_name='wedding_packages'
+    )
     vendor_name = models.CharField(max_length=200)
     package_name = models.CharField(max_length=200)
     description = models.TextField(blank=True)
