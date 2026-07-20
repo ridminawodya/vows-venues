@@ -27,14 +27,18 @@ class ServiceCategory(models.Model):
 
 
 # ──────────────────────────────────────────────────────────────────────────
-# Couple — created once two marriage-seeker accounts mutually match.
-# If you already have a Match/Connection model elsewhere in your
-# matchmaking app, replace this with a FK/OneToOne to that model instead
-# of duplicating the relationship — see README for the swap instructions.
+# Couple — local mirror created once a wedding.CoupleProfile is confirmed
+# (see wedding/views.py's ConfirmCoupleView). couple_profile links back to
+# that real record so wedding-date/budget/district etc. are reachable from
+# here instead of having to re-derive the pairing by (user_one, user_two).
 # ──────────────────────────────────────────────────────────────────────────
 class Couple(models.Model):
     user_one = models.ForeignKey(User, related_name="couple_as_one", on_delete=models.CASCADE)
     user_two = models.ForeignKey(User, related_name="couple_as_two", on_delete=models.CASCADE)
+    couple_profile = models.OneToOneField(
+        "wedding.CoupleProfile", related_name="service_mirror",
+        on_delete=models.SET_NULL, null=True, blank=True,
+    )
     matched_at = models.DateTimeField(auto_now_add=True)
     is_active = models.BooleanField(default=True)
 
@@ -142,6 +146,12 @@ class ChatRequest(models.Model):
     to_user = models.ForeignKey(User, related_name="chat_requests_received", on_delete=models.CASCADE)
     message = models.CharField(max_length=300, blank=True)
     status = models.CharField(max_length=10, choices=STATUS_CHOICES, default="pending")
+    # Set once accepted, via the same messaging.Conversation get-or-create
+    # helper profiles/views.py uses for matchmaking chat — so an "accepted"
+    # request actually has a real thread to open, not just a status flip.
+    conversation = models.ForeignKey(
+        "messaging.Conversation", null=True, blank=True, on_delete=models.SET_NULL, related_name="chat_requests"
+    )
     created_at = models.DateTimeField(auto_now_add=True)
     responded_at = models.DateTimeField(null=True, blank=True)
 

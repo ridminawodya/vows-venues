@@ -14,6 +14,7 @@ def promote_personal_info_to_profile(user, personal_info):
     profile, _created = Profile.objects.update_or_create(
         user=user,
         defaults={
+            'source_personal_info': personal_info,
             'full_name': personal_info.preferred_name or f"{user.first_name} {user.last_name}".strip() or user.email,
             'gender': GENDER_MAP.get(personal_info.gender, 'male'),
             'date_of_birth': personal_info.date_of_birth,
