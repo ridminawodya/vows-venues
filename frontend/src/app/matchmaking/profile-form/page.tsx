@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { Plus, X } from "lucide-react";
+import PartnerPreferenceQuiz from "./PartnerPreferenceQuiz";
 
 export default function MultiStepProfileForm() {
   const router = useRouter();
@@ -14,12 +15,6 @@ export default function MultiStepProfileForm() {
   const religionOptions = ["Buddhist", "Hindu", "Christian", "Muslim", "Other"];
   const casteOptions = ["Govi", "Karava", "Durava", "Salagama", "Rada", "Other", "Any"];
   const nakathaOptions = ["Aswida", "Berana", "Kethi", "Rohini", "Muwasira", "Ada", "Punasal", "Pusha", "Aslesha"];
-  const districtOptions = [
-    "Colombo", "Gampaha", "Kalutara", "Kandy", "Matale", "Nuwara Eliya", "Galle", "Matara", 
-    "Hambantota", "Jaffna", "Kilinochchi", "Mannar", "Vavuniya", "Mullaitivu", "Batticaloa", 
-    "Ampara", "Trincomalee", "Kurunegala", "Puttalam", "Anuradhapura", "Polonovaruwa", 
-    "Badulla", "Monaragala", "Ratnapura", "Kegalle"
-  ];
 
   // Primary State Data maps
   const [profileData, setProfileData] = useState({
@@ -58,19 +53,23 @@ export default function MultiStepProfileForm() {
     max_age: "35",
     min_height: "150",
     max_height: "190",
-    min_income: "80000",
-    pref_family_background: "Moderate"
+    min_income: "0",
+    family_background: "Moderate",
+    accepts_children: "Doesn't Matter",
+    horoscope_required: false,
   });
 
   // Dynamic Array trackers
   const [qualifications, setQualifications] = useState<string[]>(["Bachelors"]);
   const [selQual, setSelQual] = useState("Bachelors");
 
-  const [targetReligions, setTargetReligions] = useState<string[]>(["Buddhist"]);
-  const [selRel, setSelRel] = useState("Buddhist");
-
-  const [targetDistricts, setTargetDistricts] = useState<string[]>(["Colombo"]);
-  const [selDist, setSelDist] = useState("Colombo");
+  const [targetReligions, setTargetReligions] = useState<string[]>([]);
+  const [targetDistricts, setTargetDistricts] = useState<string[]>([]);
+  const [targetCastes, setTargetCastes] = useState<string[]>([]);
+  const [targetEducations, setTargetEducations] = useState<string[]>([]);
+  const [targetOccupations, setTargetOccupations] = useState<string[]>([]);
+  const [smokingAcceptable, setSmokingAcceptable] = useState<string[]>([]);
+  const [drinkingAcceptable, setDrinkingAcceptable] = useState<string[]>([]);
 
   // Raw Binary File Hooks
   const [profilePic, setProfilePic] = useState<File | null>(null);
@@ -107,8 +106,20 @@ export default function MultiStepProfileForm() {
 
     // Map profile text criteria
     Object.entries(profileData).forEach(([key, val]) => dataHub.append(key, val));
-    // Map preference text criteria
-    Object.entries(preferenceData).forEach(([key, val]) => dataHub.append(`pref_${key}`, val));
+
+    // Map preference criteria explicitly (rather than a generic prefixing
+    // loop) since some of these are booleans/lists that need their own
+    // encoding, and a couple of preferenceData keys share a name with a
+    // profileData key (e.g. family_background) — that ambiguity is exactly
+    // what silently dropped the family-background preference before.
+    dataHub.append("pref_min_age", preferenceData.min_age);
+    dataHub.append("pref_max_age", preferenceData.max_age);
+    dataHub.append("pref_min_height", preferenceData.min_height);
+    dataHub.append("pref_max_height", preferenceData.max_height);
+    dataHub.append("pref_min_income", preferenceData.min_income);
+    dataHub.append("pref_family_background", preferenceData.family_background);
+    dataHub.append("pref_accepts_children", preferenceData.accepts_children);
+    dataHub.append("pref_horoscope_required", String(preferenceData.horoscope_required));
 
     // Handle role calculations implicitly based on selected gender configurations
     dataHub.append("role", profileData.gender === "Male" ? "Groom" : "Bride");
@@ -117,6 +128,11 @@ export default function MultiStepProfileForm() {
     qualifications.forEach(q => dataHub.append("highest_qualifications[]", q));
     targetReligions.forEach(r => dataHub.append("pref_religions[]", r));
     targetDistricts.forEach(d => dataHub.append("pref_districts[]", d));
+    targetCastes.forEach(c => dataHub.append("pref_castes[]", c));
+    targetEducations.forEach(e => dataHub.append("pref_educations[]", e));
+    targetOccupations.forEach(o => dataHub.append("pref_occupations[]", o));
+    smokingAcceptable.forEach(s => dataHub.append("pref_smoking[]", s));
+    drinkingAcceptable.forEach(d => dataHub.append("pref_drinking[]", d));
 
     // Append direct binary uploads if present
     if (profilePic) dataHub.append("profile_picture", profilePic);
@@ -151,7 +167,7 @@ export default function MultiStepProfileForm() {
         {/* Step Indicator Header */}
         <div className="mb-10">
           <div className="flex justify-between items-center text-xs tracking-[0.2em] uppercase text-[#cc2d71] font-semibold">
-            <span>Step {step} of 4 • {step === 1 ? "Identity" : step === 2 ? "Career & Education" : step === 3 ? "Astrology" : "Requirements"}</span>
+            <span>Step {step} of 4 • {step === 1 ? "Identity" : step === 2 ? "Career & Education" : step === 3 ? "Astrology" : "Who Are You Looking For?"}</span>
             <span>{step * 25}% Complete</span>
           </div>
           <div className="w-full h-[2px] mt-3 bg-[#f2c8dd]">
@@ -275,78 +291,45 @@ export default function MultiStepProfileForm() {
           </div>
         )}
 
-        {/* STEP 4: Target Preferences Matrix */}
+        {/* STEP 4: Interactive partner-preference quiz — one quick question
+            at a time instead of a dense form, with its own back/continue
+            navigation (the generic wizard nav below is hidden for this step). */}
         {step === 4 && (
-          <div className="space-y-6">
-            <h3 className="font-cormorant text-3xl font-light text-[#cc2d71]">Strategic Match Demands</h3>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <div>
-                <label className="block text-[10px] tracking-widest uppercase text-gray-400 mb-2">Minimum Acceptable Age</label>
-                <input type="number" value={preferenceData.min_age} onChange={e => setPreferenceData({...preferenceData, min_age: e.target.value})} className="w-full p-3 text-sm outline-none rounded-lg bg-white/90 border border-[#e63f88]/25 text-[#4a1a39]" />
-              </div>
-              <div>
-                <label className="block text-[10px] tracking-widest uppercase text-gray-400 mb-2">Maximum Acceptable Age</label>
-                <input type="number" value={preferenceData.max_age} onChange={e => setPreferenceData({...preferenceData, max_age: e.target.value})} className="w-full p-3 text-sm outline-none rounded-lg bg-white/90 border border-[#e63f88]/25 text-[#4a1a39]" />
-              </div>
-
-              {/* Target Multi Religions Dropdown selection */}
-              <div className="p-4 border rounded-xl space-y-2 bg-[#fff6fb] border-[#f2cade]">
-                <label className="block text-[10px] tracking-widest uppercase text-gray-400">Target Religions Criteria</label>
-                <div className="flex gap-2">
-                  <select value={selRel} onChange={e => setSelRel(e.target.value)} className="p-2 text-sm flex-1 focus:outline-none rounded-lg bg-white border border-[#e63f88]/25 text-[#4a1a39]">
-                    {religionOptions.concat("Any").map(r => <option key={r} value={r}>{r}</option>)}
-                  </select>
-                  <button type="button" onClick={() => addTag(selRel, targetReligions, setTargetReligions)} className="px-3 bg-[#ffd5e8] border border-[#e63f88]/45 text-[#cc2d71] font-mono text-xs uppercase font-bold rounded-lg">Add</button>
-                </div>
-                <div className="flex flex-wrap gap-1.5">
-                  {targetReligions.map(r => (
-                    <span key={r} className="bg-white border border-[#e63f88]/35 text-[#4a1a39] pl-2 pr-1 py-0.5 font-mono text-[10px] flex items-center gap-1 rounded-lg">
-                      {r} <X className="w-3 h-3 text-red-400 cursor-pointer" onClick={() => removeTag(r, targetReligions, setTargetReligions)}/>
-                    </span>
-                  ))}
-                </div>
-              </div>
-
-              {/* Target Multi Districts Dropdown selection */}
-              <div className="p-4 border rounded-xl space-y-2 bg-[#fff6fb] border-[#f2cade]">
-                <label className="block text-[10px] tracking-widest uppercase text-gray-400">Target Geolocation Districts</label>
-                <div className="flex gap-2">
-                  <select value={selDist} onChange={e => setSelDist(e.target.value)} className="p-2 text-sm flex-1 focus:outline-none rounded-lg bg-white border border-[#e63f88]/25 text-[#4a1a39]">
-                    {districtOptions.map(d => <option key={d} value={d}>{d}</option>)}
-                  </select>
-                  <button type="button" onClick={() => addTag(selDist, targetDistricts, setTargetDistricts)} className="px-3 bg-[#ffd5e8] border border-[#e63f88]/45 text-[#cc2d71] font-mono text-xs uppercase font-bold rounded-lg">Add</button>
-                </div>
-                <div className="flex flex-wrap gap-1.5">
-                  {targetDistricts.map(d => (
-                    <span key={d} className="bg-white border border-[#e63f88]/35 text-[#4a1a39] pl-2 pr-1 py-0.5 font-mono text-[10px] flex items-center gap-1 rounded-lg">
-                      {d} <X className="w-3 h-3 text-red-400 cursor-pointer" onClick={() => removeTag(d, targetDistricts, setTargetDistricts)}/>
-                    </span>
-                  ))}
-                </div>
-              </div>
-            </div>
-          </div>
+          <PartnerPreferenceQuiz
+            preferenceData={preferenceData}
+            setPreferenceData={setPreferenceData}
+            religion={{ values: targetReligions, setValues: setTargetReligions }}
+            caste={{ values: targetCastes, setValues: setTargetCastes }}
+            education={{ values: targetEducations, setValues: setTargetEducations }}
+            occupation={{ values: targetOccupations, setValues: setTargetOccupations }}
+            district={{ values: targetDistricts, setValues: setTargetDistricts }}
+            smoking={{ values: smokingAcceptable, setValues: setSmokingAcceptable }}
+            drinking={{ values: drinkingAcceptable, setValues: setDrinkingAcceptable }}
+            religionOptions={religionOptions}
+            casteOptions={casteOptions}
+            educationOptions={qualificationOptions}
+            onExitToPreviousStep={() => setStep(3)}
+            onFinish={handleSubmit}
+            isLoading={isLoading}
+          />
         )}
 
-        {/* Wizard Navigation Controller System */}
-        <div className="mt-12 flex justify-between items-center pt-6 border-t border-[#efbfd8]">
-          {step > 1 && (
-            <button type="button" onClick={() => setStep(s => s - 1)} className="px-6 py-3 border border-[#e63f88]/30 text-xs tracking-widest uppercase text-[#cc2d71] hover:bg-[#ffe7f3] transition duration-300 rounded-lg">
-              Previous
-            </button>
-          )}
-          <div className="ml-auto">
-            {step < 4 ? (
+        {/* Wizard Navigation Controller System — steps 1-3 only; step 4
+            (the quiz) has its own back/continue built in. */}
+        {step < 4 && (
+          <div className="mt-12 flex justify-between items-center pt-6 border-t border-[#efbfd8]">
+            {step > 1 && (
+              <button type="button" onClick={() => setStep(s => s - 1)} className="px-6 py-3 border border-[#e63f88]/30 text-xs tracking-widest uppercase text-[#cc2d71] hover:bg-[#ffe7f3] transition duration-300 rounded-lg">
+                Previous
+              </button>
+            )}
+            <div className="ml-auto">
               <button type="button" onClick={() => setStep(s => s + 1)} className="px-8 py-3 bg-gradient-to-r from-[#ff8eb8] to-[#e63f88] hover:brightness-110 text-white text-xs font-bold tracking-widest uppercase transition duration-300 rounded-lg">
                 Next Step
               </button>
-            ) : (
-              <button type="button" onClick={handleSubmit} disabled={isLoading} className="px-8 py-3 bg-gradient-to-r from-[#ff8eb8] to-[#e63f88] hover:brightness-110 text-white text-xs font-bold tracking-widest uppercase transition duration-300 disabled:opacity-50 rounded-lg">
-                {isLoading ? "Compiling Matrix..." : "Save Setup & Finish"}
-              </button>
-            )}
+            </div>
           </div>
-        </div>
+        )}
 
       </div>
     </div>

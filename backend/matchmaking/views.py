@@ -31,6 +31,20 @@ def compute_compatibility(candidate, viewer_prefs):
         if preferred_list:
             checks.append(value in preferred_list)
 
+    # Education — both sides are lists (candidate may hold several
+    # qualifications), so any overlap counts as a match.
+    if viewer_prefs.preferred_educations:
+        checks.append(bool(set(viewer_prefs.preferred_educations) & set(candidate.highest_qualifications or [])))
+
+    # Lifestyle acceptability lists — empty means "doesn't matter".
+    if viewer_prefs.smoking_acceptable:
+        checks.append(candidate.smoking in viewer_prefs.smoking_acceptable)
+    if viewer_prefs.drinking_acceptable:
+        checks.append(candidate.drinking in viewer_prefs.drinking_acceptable)
+
+    if viewer_prefs.horoscope_required:
+        checks.append(bool(candidate.horoscope_available))
+
     if not checks:
         return 70
     return round(100 * sum(1 for c in checks if c) / len(checks))
@@ -110,6 +124,11 @@ class SaveProfileAndPreferencesView(APIView):
             qualifications_array = request.POST.getlist('highest_qualifications[]')
             target_religions_array = request.POST.getlist('pref_religions[]')
             target_districts_array = request.POST.getlist('pref_districts[]')
+            target_castes_array = request.POST.getlist('pref_castes[]')
+            target_educations_array = request.POST.getlist('pref_educations[]')
+            target_occupations_array = request.POST.getlist('pref_occupations[]')
+            smoking_acceptable_array = request.POST.getlist('pref_smoking[]')
+            drinking_acceptable_array = request.POST.getlist('pref_drinking[]')
 
             # Determine whether horoscope metrics are provided
             has_horoscope = 'horoscope_image' in request.FILES or bool(data.get('nakatha'))
@@ -174,6 +193,7 @@ class SaveProfileAndPreferencesView(APIView):
             )
 
             # 2. Store or update Target Preferences dataset linked to the above record
+            pref_family_background = data.get('pref_family_background', '').strip()
             PartnerPreference.objects.update_or_create(
                 personal_info=profile,
                 defaults={
@@ -182,10 +202,20 @@ class SaveProfileAndPreferencesView(APIView):
                     'min_height': safe_int(data.get('pref_min_height'), 120),
                     'max_height': safe_int(data.get('pref_max_height'), 220),
                     'min_income': safe_float(data.get('pref_min_income'), 0.0),
-                    
+
                     # Core preference multi-select mappings
                     'preferred_religions': target_religions_array,
                     'preferred_districts': target_districts_array,
+                    'preferred_castes': target_castes_array,
+                    'preferred_educations': target_educations_array,
+                    'preferred_occupations': target_occupations_array,
+                    'preferred_family_backgrounds': [pref_family_background] if pref_family_background else [],
+
+                    # Lifestyle
+                    'smoking_acceptable': smoking_acceptable_array,
+                    'drinking_acceptable': drinking_acceptable_array,
+                    'accepts_children': data.get('pref_accepts_children', "Doesn't Matter"),
+                    'horoscope_required': data.get('pref_horoscope_required') == 'true',
                 }
             )
 
