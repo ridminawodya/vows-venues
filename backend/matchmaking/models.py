@@ -139,10 +139,27 @@ class TrialInterest(models.Model):
         'matchmaking.PersonalInfo', related_name='interests_received', on_delete=models.CASCADE
     )
     created_at = models.DateTimeField(auto_now_add=True)
- 
+
     class Meta:
-        unique_together = ('viewer', 'candidate')
         db_table = 'matchmaking_trial_interest'
+        unique_together = ('viewer', 'candidate')
+
+
+class TrialSkip(models.Model):
+    """Records an anonymous trial user clicking 'Not Interested' on a
+    candidate, so the feed never shows that pairing again and instead
+    advances to the next most-compatible candidate."""
+    viewer = models.ForeignKey(
+        'matchmaking.PersonalInfo', related_name='skips_sent', on_delete=models.CASCADE
+    )
+    candidate = models.ForeignKey(
+        'matchmaking.PersonalInfo', related_name='skips_received', on_delete=models.CASCADE
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = 'matchmaking_trial_skip'
+        unique_together = ('viewer', 'candidate')
  
     def __str__(self):
         return f"{self.viewer_id} -> {self.candidate_id}"

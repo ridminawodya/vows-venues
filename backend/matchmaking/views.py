@@ -3,10 +3,37 @@ from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework.parsers import MultiPartParser, FormParser
 from rest_framework.permissions import AllowAny
-from .models import TrialInterest
+from .models import TrialInterest, TrialSkip
 from django.utils.dateparse import parse_date
 
 from .models import PersonalInfo, PartnerPreference
+
+
+def compute_compatibility(candidate, viewer_prefs):
+    """Shared by the card serializer (per-row display) and the feed view
+    (sorting/picking the best match) so the two never drift apart."""
+    if not viewer_prefs:
+        return 70  # neutral default — no trial profile/preferences to score against yet
+
+    checks = [
+        (viewer_prefs.min_age <= candidate.age <= viewer_prefs.max_age),
+        (viewer_prefs.min_height <= candidate.height <= viewer_prefs.max_height),
+    ]
+    weighted = [
+        (viewer_prefs.preferred_religions, candidate.religion),
+        (viewer_prefs.preferred_castes, candidate.caste),
+        (viewer_prefs.preferred_provinces, candidate.province),
+        (viewer_prefs.preferred_districts, candidate.district),
+        (viewer_prefs.preferred_occupations, candidate.occupation),
+        (viewer_prefs.preferred_family_backgrounds, candidate.family_background),
+    ]
+    for preferred_list, value in weighted:
+        if preferred_list:
+            checks.append(value in preferred_list)
+
+    if not checks:
+        return 70
+    return round(100 * sum(1 for c in checks if c) / len(checks))
 
 # ==========================================
 # REST FRAMEWORK SERIALIZERS
@@ -49,29 +76,7 @@ class PersonalInfoCardSerializer(serializers.ModelSerializer):
         return f"{obj.height - 3}cm - {obj.height + 3}cm"
 
     def get_compatibility(self, obj):
-        viewer_prefs = self.context.get('viewer_prefs')
-        if not viewer_prefs:
-            return 70  # neutral default — no trial profile/preferences to score against yet
-
-        checks = [
-            (viewer_prefs.min_age <= obj.age <= viewer_prefs.max_age),
-            (viewer_prefs.min_height <= obj.height <= viewer_prefs.max_height),
-        ]
-        weighted = [
-            (viewer_prefs.preferred_religions, obj.religion),
-            (viewer_prefs.preferred_castes, obj.caste),
-            (viewer_prefs.preferred_provinces, obj.province),
-            (viewer_prefs.preferred_districts, obj.district),
-            (viewer_prefs.preferred_occupations, obj.occupation),
-            (viewer_prefs.preferred_family_backgrounds, obj.family_background),
-        ]
-        for preferred_list, value in weighted:
-            if preferred_list:
-                checks.append(value in preferred_list)
-
-        if not checks:
-            return 70
-        return round(100 * sum(1 for c in checks if c) / len(checks))
+        return compute_compatibility(obj, self.context.get('viewer_prefs'))
 
 
 # ==========================================
@@ -203,31 +208,73 @@ class SaveProfileAndPreferencesView(APIView):
 
 class MatchFeedAndAdvancedFilterView(generics.ListAPIView):
     """
-    Handles returning lists of processed profile candidates to the dashboard feed.
-    Anonymous by design (AllowAny, pre-registration trial browsing) — see
-    PersonalInfoCardSerializer for exactly what that does and doesn't expose.
+    Returns the single most-compatible candidate for the viewer (opposite
+    gender only), so the dashboard shows one profile at a time rather than
+    a browsable grid — "Not Interested" (see SkipCandidateView) excludes
+    that candidate going forward and this endpoint naturally surfaces the
+    next-best one on refetch. Anonymous by design (AllowAny, pre-registration
+    trial browsing) — see PersonalInfoCardSerializer for exactly what that
+    does and doesn't expose.
     """
     permission_classes = [AllowAny]
     serializer_class = PersonalInfoCardSerializer
 
+    def _get_viewer(self):
+        viewer_email = self.request.query_params.get('userId', '').strip()
+        if not viewer_email or viewer_email == 'anonymous':
+            return None
+        return PersonalInfo.objects.filter(email__iexact=viewer_email).first()
+
     def get_queryset(self):
         qs = PersonalInfo.objects.all()
-        viewer_email = self.request.query_params.get('userId', '').strip()
-        if viewer_email and viewer_email != 'anonymous':
-            qs = qs.exclude(email__iexact=viewer_email)
+        viewer = self._get_viewer()
+
+        if viewer:
+            qs = qs.exclude(pk=viewer.pk)
+            # Opposite gender only.
+            opposite_gender = 'F' if viewer.gender == 'M' else 'M'
+            qs = qs.filter(gender=opposite_gender)
+            # Never resurface someone already skipped or already
+            # expressed interest in.
+            seen_ids = list(
+                TrialSkip.objects.filter(viewer=viewer).values_list('candidate_id', flat=True)
+            ) + list(
+                TrialInterest.objects.filter(viewer=viewer).values_list('candidate_id', flat=True)
+            )
+            qs = qs.exclude(pk__in=seen_ids)
+
+        params = self.request.query_params
+        if params.get('ageMin'):
+            qs = qs.filter(age__gte=params['ageMin'])
+        if params.get('ageMax'):
+            qs = qs.filter(age__lte=params['ageMax'])
+        if params.get('religion'):
+            qs = qs.filter(religion__icontains=params['religion'])
+        if params.get('caste'):
+            qs = qs.filter(caste__icontains=params['caste'])
+        if params.get('district'):
+            qs = qs.filter(district__icontains=params['district'])
+
         return qs
 
     def get_serializer_context(self):
         context = super().get_serializer_context()
-        viewer_email = self.request.query_params.get('userId', '').strip()
-        viewer_prefs = None
-        if viewer_email and viewer_email != 'anonymous':
-            viewer = PersonalInfo.objects.filter(email__iexact=viewer_email).first()
-            if viewer:
-                viewer_prefs = PartnerPreference.objects.filter(personal_info=viewer).first()
-        context['viewer_prefs'] = viewer_prefs
+        viewer = self._get_viewer()
+        context['viewer_prefs'] = (
+            PartnerPreference.objects.filter(personal_info=viewer).first() if viewer else None
+        )
         return context
-    
+
+    def list(self, request, *args, **kwargs):
+        queryset = self.filter_queryset(self.get_queryset())
+        viewer_prefs = self.get_serializer_context()['viewer_prefs']
+        candidates = sorted(
+            queryset, key=lambda c: compute_compatibility(c, viewer_prefs), reverse=True
+        )
+        top = candidates[:1]
+        serializer = self.get_serializer(top, many=True)
+        return Response(serializer.data)
+
 class AcceptCandidateView(APIView):
     """
     POST /api/matchmaking/accept/
@@ -263,8 +310,37 @@ class AcceptCandidateView(APIView):
             'viewer_id': viewer.id,
             'candidate_id': candidate.id,
         }, status=201)
- 
- 
+
+
+class SkipCandidateView(APIView):
+    """
+    POST /api/matchmaking/skip/
+    Body: { "viewer_email": "...", "candidate_id": <PersonalInfo id> }
+
+    Records a "Not Interested" so the feed never resurfaces this pairing —
+    the next call to MatchFeedAndAdvancedFilterView naturally returns the
+    next most-compatible candidate instead.
+    """
+    permission_classes = [AllowAny]
+
+    def post(self, request):
+        viewer_email = (request.data.get('viewer_email') or '').strip().lower()
+        candidate_id = request.data.get('candidate_id')
+        if not viewer_email or not candidate_id:
+            return Response({'error': 'viewer_email and candidate_id are required'}, status=400)
+
+        viewer = PersonalInfo.objects.filter(email__iexact=viewer_email).first()
+        if not viewer:
+            return Response({'error': 'No trial profile found for that email. Complete the trial form first.'}, status=404)
+
+        candidate = PersonalInfo.objects.filter(pk=candidate_id).first()
+        if not candidate:
+            return Response({'error': 'Candidate not found'}, status=404)
+
+        TrialSkip.objects.get_or_create(viewer=viewer, candidate=candidate)
+        return Response({'message': 'Skipped.', 'viewer_id': viewer.id, 'candidate_id': candidate.id}, status=201)
+
+
 class WhoAmITrialView(APIView):
     """
     GET /api/matchmaking/whoami/?email=...
