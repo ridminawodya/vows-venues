@@ -84,8 +84,8 @@ class ServiceUnlockSerializer(serializers.ModelSerializer):
 class ChatRequestSerializer(serializers.ModelSerializer):
     class Meta:
         model = ChatRequest
-        fields = ["id", "from_user", "to_user", "message", "status", "created_at", "responded_at"]
-        read_only_fields = ["id", "from_user", "status", "created_at", "responded_at"]
+        fields = ["id", "from_user", "to_user", "message", "status", "conversation", "created_at", "responded_at"]
+        read_only_fields = ["id", "from_user", "status", "conversation", "created_at", "responded_at"]
 
 
 class FamilyMemberSerializer(serializers.ModelSerializer):

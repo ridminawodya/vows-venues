@@ -1,6 +1,5 @@
 from django.contrib.auth.models import AbstractUser, BaseUserManager
 from django.db import models
-from django.contrib.postgres.fields import ArrayField # <-- Added for matchmaking preferences
 
 class UserManager(BaseUserManager):
     def create_user(self, email, password=None, **extra_fields):
@@ -197,46 +196,8 @@ class AuditLog(models.Model):
         return f'{self.actor} — {self.action} at {self.timestamp}'
 
 
-# ==========================================
-# NEW MATCHMAKING MODELS
-# ==========================================
-
-class PersonalInfo(models.Model):
-    GENDER_CHOICES = [('M', 'Male'), ('F', 'Female')]
-    BRIDE_GROOM_CHOICES = [('B', 'Bride'), ('G', 'Groom')]
-
-    user = models.OneToOneField(User, on_delete=models.CASCADE, related_name='personal_info')
-    
-    preferred_name = models.CharField(max_length=100, blank=True, null=True)
-    gender = models.CharField(max_length=1, choices=GENDER_CHOICES)
-    bride_or_groom = models.CharField(max_length=1, choices=BRIDE_GROOM_CHOICES)
-    date_of_birth = models.DateField()
-    age = models.PositiveIntegerField()
-    nic = models.CharField(max_length=20, unique=True)
-    whatsapp = models.CharField(max_length=20, blank=True, null=True)
-    address = models.TextField()
-    province = models.CharField(max_length=100)
-    district = models.CharField(max_length=100)
-    city = models.CharField(max_length=100)
-
-    def __str__(self):
-        return f"PersonalInfo for {self.user.email}"
-
-class PartnerPreference(models.Model):
-    user = models.OneToOneField(User, on_delete=models.CASCADE, related_name='preferences')
-    
-    min_age = models.PositiveIntegerField(default=18)
-    max_age = models.PositiveIntegerField(default=60)
-    
-    preferred_religions = ArrayField(models.CharField(max_length=100), blank=True, default=list)
-    preferred_castes = ArrayField(models.CharField(max_length=100), blank=True, default=list)
-    preferred_provinces = ArrayField(models.CharField(max_length=100), blank=True, default=list)
-    
-    min_income = models.PositiveIntegerField(blank=True, null=True)
-    max_income = models.PositiveIntegerField(blank=True, null=True)
-    horoscope_required = models.BooleanField(default=False)
-    smoking_acceptable = models.BooleanField(default=False)
-    drinking_acceptable = models.BooleanField(default=False)
-
-    def __str__(self):
-        return f"Preferences for {self.user.email}"
+# NOTE: This app previously had its own PersonalInfo/PartnerPreference models
+# here — they were dead duplicates of matchmaking.models.PersonalInfo/
+# PartnerPreference (nothing referenced them; the real matchmaking flow has
+# always used the matchmaking app's versions). Removed along with their
+# tables in migration 0006_remove_personalinfo_partnerpreference.

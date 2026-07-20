@@ -22,6 +22,12 @@ class Payment(models.Model):
     booking = models.ForeignKey(
         Booking, null=True, blank=True, on_delete=models.SET_NULL, related_name='payments'
     )
+    # bookings app is unreachable (commented out of config/urls.py) so
+    # `booking` above is never actually populated in practice. Real vendor
+    # payments (proposal advance/balance) link here instead.
+    proposal = models.ForeignKey(
+        'proposals.Proposal', null=True, blank=True, on_delete=models.SET_NULL, related_name='payments'
+    )
     purpose = models.CharField(max_length=30, choices=PURPOSE_CHOICES, default='booking')
     amount_lkr = models.DecimalField(max_digits=10, decimal_places=2)
     gateway_ref = models.CharField(max_length=255, blank=True, default='')

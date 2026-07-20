@@ -147,11 +147,14 @@ class ChatRequestViewSet(viewsets.ModelViewSet):
 
     @action(detail=True, methods=["post"])
     def accept(self, request, pk=None):
+        from profiles.views import _ensure_conversation
+
         chat_request = self.get_object()
         if chat_request.to_user_id != request.user.id:
             return Response({"detail": "Not allowed."}, status=status.HTTP_403_FORBIDDEN)
         chat_request.status = "accepted"
         chat_request.responded_at = timezone.now()
+        chat_request.conversation_id = _ensure_conversation(chat_request.from_user, chat_request.to_user)
         chat_request.save()
         return Response(ChatRequestSerializer(chat_request).data)
 
