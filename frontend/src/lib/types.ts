@@ -228,6 +228,7 @@ export interface SearchParams {
   gender?: string;
   age_min?: string;
   age_max?: string;
+  [key: string]: string | undefined;
 }
 
 // ══════════════════════════════════════════════════════════════════════════

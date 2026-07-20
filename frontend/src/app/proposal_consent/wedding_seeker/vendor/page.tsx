@@ -25,8 +25,7 @@ export default function VendorsPage() {
 const { data: vendors, loading, error } = useQuery(
   ["vendors"],
   async () => {
-    const res = await vendorsApi.list();
-    return res.data; // <-- Extract the array payload explicitly here
+    return await vendorsApi.list();
   }
 );
 
