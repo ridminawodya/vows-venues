@@ -16,12 +16,15 @@ import {
   ChevronRight,
   ShieldAlert,
   Lock,
+  CalendarDays,
 } from "lucide-react";
 
 import FloatingParticles from "./FloatingParticles";
 import NotificationBell from "./NotificationBell";
 import ServiceModeGate from "./ServiceModeGate";
 import { useAppState } from "./AppStateContext";
+
+
 
 /**
  * Couple Dashboard sidebar — purple theme.
@@ -45,6 +48,12 @@ const navItems: NavItem[] = [
   { key: "dashboard", href: "/proposal_consent/marriage_seeker", label: "Find Your Match", icon: Heart, onlyFor: "matchmaking" },
   { key: "find-partner", href: "/matchmaking/profile-form", label: "Find Your Partner", icon: Heart, onlyFor: "wedding_only" },
   { key: "wedding-services", href: "/proposal_consent/marriage_seeker/wedding-services", label: "Wedding Services", icon: Sparkles },
+  {
+  key: "availability-date",
+  href: "/proposal_consent/marriage_seeker/availability_date",
+  label: "Availability Date",
+  icon: CalendarDays,
+  },
   { key: "profile", href: "/proposal_consent/marriage_seeker/profile", label: "Profile", icon: User },
   { key: "family-members", href: "/proposal_consent/marriage_seeker/family-members", label: "Family Members", icon: Users },
   { key: "blocked-profiles", href: "/proposal_consent/marriage_seeker/blocked-profiles", label: "Blocked Profiles", icon: ShieldOff, onlyFor: "matchmaking" },
@@ -136,9 +145,9 @@ function ShellInner({ children }: { children: React.ReactNode }) {
           }`}
           style={{ background: "var(--bg-sidebar-grad)" }}
         >
-          <div className="flex flex-col h-full justify-between overflow-hidden">
+          <div className="flex flex-col justify-between h-full overflow-hidden">
             <div>
-              <div className="p-7 pt-10 pb-6 border-b border-white/10">
+              <div className="pt-10 pb-6 border-b p-7 border-white/10">
                 <p className="text-[13px] uppercase font-black tracking-[0.2em] leading-none" style={{ color: "var(--gold)" }}>
                   Couple Dashboard
                 </p>
@@ -172,9 +181,9 @@ function ShellInner({ children }: { children: React.ReactNode }) {
               </nav>
             </div>
 
-            <div className="p-5 border-t border-white/10 space-y-2">
+            <div className="p-5 space-y-2 border-t border-white/10">
               <div className="flex items-center gap-2.5 px-3 py-2.5 bg-white/5 rounded-xl hover:bg-white/10 transition-all duration-300">
-                <div className="w-7 h-7 rounded-full flex items-center justify-center" style={{ background: "var(--gold-soft)" }}>
+                <div className="flex items-center justify-center rounded-full w-7 h-7" style={{ background: "var(--gold-soft)" }}>
                   <ShieldAlert className="w-4 h-4" style={{ color: "var(--gold)" }} />
                 </div>
                 <div>
@@ -188,14 +197,14 @@ function ShellInner({ children }: { children: React.ReactNode }) {
                 className="w-full flex items-center gap-3.5 px-4 py-3 rounded-xl text-[13.5px] font-bold tracking-wide cursor-pointer transition-all duration-200 hover:bg-white/10"
                 style={{ color: "var(--text-muted)" }}
               >
-                <LogOut className="w-4 h-4 flex-shrink-0 stroke-2" />
+                <LogOut className="flex-shrink-0 w-4 h-4 stroke-2" />
                 <span>Logout</span>
               </button>
             </div>
           </div>
         </aside>
 
-        <div className="flex-1 flex flex-col h-full overflow-hidden relative z-10 w-full">
+        <div className="relative z-10 flex flex-col flex-1 w-full h-full overflow-hidden">
           <header
             className="w-full h-[72px] px-6 flex items-center justify-between border-b border-white/5 relative z-40 flex-shrink-0 shadow-sm"
             style={{ background: "var(--bg-header-grad)" }}
@@ -203,12 +212,12 @@ function ShellInner({ children }: { children: React.ReactNode }) {
             <div className="flex items-center gap-4">
               <button
                 onClick={() => setIsSidebarOpen(!isSidebarOpen)}
-                className="w-10 h-10 flex items-center justify-center bg-white/5 border border-white/10 text-white/80 hover:bg-white/10 hover:text-white rounded-xl cursor-pointer transition-all"
+                className="flex items-center justify-center w-10 h-10 transition-all border cursor-pointer bg-white/5 border-white/10 text-white/80 hover:bg-white/10 hover:text-white rounded-xl"
               >
                 <Menu className="w-4 h-4 stroke-2" />
               </button>
               <div className="flex items-center gap-3">
-                <div className="w-9 h-9 rounded-full border flex items-center justify-center" style={{ borderColor: "var(--gold-soft)", background: "rgba(255,255,255,0.05)" }}>
+                <div className="flex items-center justify-center border rounded-full w-9 h-9" style={{ borderColor: "var(--gold-soft)", background: "rgba(255,255,255,0.05)" }}>
                   <Heart className="w-4 h-4" style={{ color: "var(--gold)", fill: "var(--gold)" }} />
                 </div>
                 <span className="text-[14px] font-black tracking-widest uppercase" style={{ color: "var(--text-primary)" }}>
@@ -228,7 +237,7 @@ function ShellInner({ children }: { children: React.ReactNode }) {
           </header>
 
           <div
-            className="px-8 py-3 border-b border-white/5 flex items-center gap-2"
+            className="flex items-center gap-2 px-8 py-3 border-b border-white/5"
             style={{ background: "transparent" }}
           >
             <span className="text-[11px] font-black uppercase tracking-wider" style={{ color: "var(--text-faint)" }}>You are in</span>
@@ -238,7 +247,7 @@ function ShellInner({ children }: { children: React.ReactNode }) {
           </div>
 
           <main
-            className="flex-1 w-full h-full p-6 lg:p-8 overflow-y-auto flex flex-col items-stretch gap-6"
+            className="flex flex-col items-stretch flex-1 w-full h-full gap-6 p-6 overflow-y-auto lg:p-8"
             style={{ background: "transparent" }}
           >
             {children}
@@ -248,14 +257,14 @@ function ShellInner({ children }: { children: React.ReactNode }) {
 
       {dialog.isOpen && (
         <div className="fixed inset-0 bg-[#220a1b]/55 backdrop-blur-[6px] flex items-center justify-center p-4 z-[100] animate-in fade-in duration-200">
-          <div className="rounded-2xl max-w-sm w-full p-6 shadow-2xl border border-white/20" style={{ background: "var(--bg-alert-grad)" }}>
+          <div className="w-full max-w-sm p-6 border shadow-2xl rounded-2xl border-white/20" style={{ background: "var(--bg-alert-grad)" }}>
             <div className="flex items-center gap-3 mb-4">
-              <div className="w-10 h-10 rounded-xl flex items-center justify-center" style={{ background: "var(--gold-soft)" }}>
+              <div className="flex items-center justify-center w-10 h-10 rounded-xl" style={{ background: "var(--gold-soft)" }}>
                 <ShieldAlert className="w-5 h-5" style={{ color: "var(--gold)" }} />
               </div>
-              <h4 className="text-sm font-black uppercase tracking-wider" style={{ color: "var(--text-primary)" }}>{dialog.title}</h4>
+              <h4 className="text-sm font-black tracking-wider uppercase" style={{ color: "var(--text-primary)" }}>{dialog.title}</h4>
             </div>
-            <p className="text-sm font-medium leading-relaxed mb-6" style={{ color: "var(--text-muted)" }}>{dialog.message}</p>
+            <p className="mb-6 text-sm font-medium leading-relaxed" style={{ color: "var(--text-muted)" }}>{dialog.message}</p>
             <div className="flex gap-2">
               <button
                 onClick={closeDialog}
