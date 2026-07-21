@@ -65,7 +65,6 @@ type CtaKind = "propose" | "waiting" | "respond" | "blocked";
 
 export default function CoupleRoomPage() {
   const router = useRouter();
-  const { renderMatchInterface, matchModals } = useMatchInterface();
 
   const [loading, setLoading] = useState(true);
   const [myCouple, setMyCouple] = useState<CoupleProfileDTO | null>(null);
@@ -152,6 +151,12 @@ export default function CoupleRoomPage() {
     }
     setLoading(false);
   };
+
+  // Passing load(true) as the "chat just unlocked" callback means paying
+  // to unlock chat refetches immediately instead of waiting up to
+  // STATUS_POLL_MS for the background poll to notice — so the page
+  // switches straight into the chat view rather than looking stuck.
+  const { renderMatchInterface, matchModals } = useMatchInterface(() => load(true));
 
   useEffect(() => {
     load();

@@ -1,10 +1,13 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Heart, LogOut } from "lucide-react";
 
 import FloatingParticles from "./FloatingParticles";
+import NotificationBell from "./NotificationBell";
+import ConfirmDialog from "./ConfirmDialog";
+import { useAppState } from "./AppStateContext";
 
 /**
  * Couple Room's own shell — deliberately NOT DashboardShell.
@@ -15,9 +18,29 @@ import FloatingParticles from "./FloatingParticles";
  * belongs here: Couple Room is a narrow waypoint between "you matched"
  * and "you're confirmed as a couple" — it should only ever show match
  * details + chat, nothing from the merged dashboard's nav.
+ *
+ * It DOES need the notification bell and the shared confirm dialog,
+ * though — both read from the same AppStateContext that
+ * useMatchInterface.tsx's actions (I'm Interested / Not Interested /
+ * Withdraw, plus payment success/failure) fire into. Previously neither
+ * was mounted here, so those actions silently updated state nothing ever
+ * rendered — clicking the buttons appeared to do nothing.
  */
 export default function CoupleRoomShell({ children }: { children: React.ReactNode }) {
   const router = useRouter();
+  const { notifications, unreadCount, markAllAsRead } = useAppState();
+  const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
+  const notificationRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    function handleClickOutside(event: MouseEvent) {
+      if (notificationRef.current && !notificationRef.current.contains(event.target as Node)) {
+        setIsNotificationsOpen(false);
+      }
+    }
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
 
   const handleLogout = () => {
     if (typeof window !== "undefined") {
@@ -50,22 +73,34 @@ export default function CoupleRoomShell({ children }: { children: React.ReactNod
           </span>
         </div>
 
-        <button
-          onClick={handleLogout}
-          className="flex items-center gap-2 px-3 py-2 rounded-xl text-[12px] font-bold tracking-wide cursor-pointer hover:bg-white/10 transition-all"
-          style={{ color: "var(--text-muted)" }}
-        >
-          <LogOut className="w-4 h-4 stroke-2" />
-          <span>Logout</span>
-        </button>
+        <div className="flex items-center gap-2">
+          <NotificationBell
+            notifications={notifications}
+            isOpen={isNotificationsOpen}
+            setIsOpen={setIsNotificationsOpen}
+            markAllAsRead={markAllAsRead}
+            unreadCount={unreadCount}
+            dropdownRef={notificationRef}
+          />
+          <button
+            onClick={handleLogout}
+            className="flex items-center gap-2 px-3 py-2 rounded-xl text-[12px] font-bold tracking-wide cursor-pointer hover:bg-white/10 transition-all"
+            style={{ color: "var(--text-muted)" }}
+          >
+            <LogOut className="w-4 h-4 stroke-2" />
+            <span>Logout</span>
+          </button>
+        </div>
       </header>
 
       <main
         className="flex-1 w-full overflow-y-auto flex flex-col items-center px-4 py-10 relative z-10"
         style={{ background: "var(--bg-primary)" }}
       >
-        <div className="w-full max-w-2xl flex flex-col gap-6">{children}</div>
+        <div className="w-full max-w-6xl flex flex-col gap-6">{children}</div>
       </main>
+
+      <ConfirmDialog />
     </div>
   );
 }
