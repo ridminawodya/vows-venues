@@ -29,9 +29,12 @@ export interface MatchCard {
 export interface MatchInterestDTO {
   id: number;
   initiator: number;
-  initiator_name: string;
+  // Anonymous matchmaking — always null from the backend regardless of
+  // unlock status; the real name only ever appears via CoupleProfileDTO
+  // once both sides have confirmed they're a couple.
+  initiator_name: string | null;
   target: number;
-  target_name: string;
+  target_name: string | null;
   status: "pending" | "accepted" | "declined" | "withdrawn";
   photo_unlocked: boolean;
   mutual: boolean;
@@ -49,6 +52,14 @@ function unwrapList<T>(data: T[] | { results: T[] }): T[] {
 export async function fetchCards(): Promise<MatchCard[]> {
   const res = await apiInstance.get("/cards/");
   return unwrapList<MatchCard>(res.data);
+}
+
+// The general feed (fetchCards) excludes anyone you've already sent a
+// MatchInterest to, so once you've said "I'm Interested" their card can
+// only be re-fetched by id, not found in the list anymore.
+export async function fetchCardById(profileId: number): Promise<MatchCard> {
+  const res = await apiInstance.get(`/cards/${profileId}/`);
+  return res.data;
 }
 
 export async function sendInterest(targetProfileId: number): Promise<MatchInterestDTO> {

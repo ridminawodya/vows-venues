@@ -85,9 +85,16 @@ export default function CompleteRegistrationPage() {
   // exists to finish the accept-before-registration flow, so the account
   // being created MUST match the trial identity that sent/received interest.
   useEffect(() => {
+    // Already has a real account — this page only makes sense for
+    // finishing a NEW registration, so send them to their real dashboard
+    // instead of letting them attempt to register again.
+    if (typeof window !== "undefined" && localStorage.getItem("access_token")) {
+      router.push("/proposal_consent/marriage_seeker");
+      return;
+    }
     const stored = typeof window !== "undefined" ? localStorage.getItem(TRIAL_EMAIL_KEY) : null;
     if (stored) setEmail(stored);
-  }, []);
+  }, [router]);
 
   const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault();
