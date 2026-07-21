@@ -11,9 +11,14 @@ import {
   getUnlockStatus,
   giveServiceConsent,
   suggestWeddingPackage,
+  getServicePreferences,
+  setServicePreference,
   ServiceCategory,
   SuggestedPackage,
   UnlockStatus,
+  Choices,
+  ServicePreferenceEntry,
+  ServicePreferenceMap,
 } from "../lib/weddingApi";
 import { WEDDING_ONLY_REQUEST_KEY } from "./WeddingServicesForm";
 import PartnerCard from "./PartnerCard";
@@ -26,9 +31,8 @@ import PartnerCard from "./PartnerCard";
 /* ------------------------------------------------------------------ */
 
 type Field = { key: string; label: string; options: string[] };
-type Choices = Record<string, string>;
-type Pref = { you?: Choices; partner?: Choices };
-type PrefMap = Record<string, Pref>;
+type Pref = ServicePreferenceEntry;
+type PrefMap = ServicePreferenceMap;
 type CardStatus = "locked" | "conflict" | "matched";
 
 /* Form fields per service, keyed by a normalized label.
@@ -120,20 +124,23 @@ function CardBadge({ status }: { status: CardStatus }) {
   );
 }
 
-/* The pop-up form for one service, styled with your theme variables */
-function PreferenceModal({ category, pref, onChange, onClose }: {
+/* The pop-up form for one service, styled with your theme variables.
+   Only "You" is editable — "Your partner" reflects what the real partner
+   account saved on the backend, so it's read-only here. */
+function PreferenceModal({ category, pref, onSave, onClose, error }: {
   category: ServiceCategory;
   pref?: Pref;
-  onChange: (id: string, val: Pref) => void;
+  onSave: (id: string, choices: Choices) => void;
   onClose: () => void;
+  error?: string | null;
 }) {
   const fields = fieldsFor(category.label);
   const you = pref?.you || {};
   const partner = pref?.partner || {};
   const status = getCardStatus(category.label, pref);
 
-  const set = (role: "you" | "partner", key: string, value: string) => {
-    onChange(String(category.id), { ...pref, [role]: { ...(pref?.[role] || {}), [key]: value } });
+  const setYou = (key: string, value: string) => {
+    onSave(String(category.id), { ...you, [key]: value });
   };
 
   return (
@@ -149,32 +156,54 @@ function PreferenceModal({ category, pref, onChange, onClose }: {
           <button onClick={onClose} className="p-1 rounded-full" style={{ color: "var(--text-muted)" }}>✕</button>
         </div>
 
+        {error && (
+          <div className="flex items-center gap-2 px-3 py-2 mb-4 text-xs font-semibold rounded-lg"
+               style={{ background: "rgba(239,68,68,0.1)", color: "#f87171" }}>
+            <AlertTriangle className="w-4 h-4 shrink-0" /> {error}
+          </div>
+        )}
+
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          {([
-            { role: "you" as const, title: "You", values: you },
-            { role: "partner" as const, title: "Your partner", values: partner },
-          ]).map((col) => (
-            <div key={col.role} className="p-4 border rounded-2xl"
-                 style={{ borderColor: "rgba(255,255,255,0.08)" }}>
-              <h3 className="mb-3 text-xs font-bold tracking-wide uppercase" style={{ color: "var(--gold)" }}>
-                {col.title}
-              </h3>
-              {fields.map((f) => (
-                <label key={f.key} className="block mb-3">
-                  <span className="block mb-1 text-xs font-medium" style={{ color: "var(--text-muted)" }}>{f.label}</span>
-                  <select
-                    value={col.values[f.key] || ""}
-                    onChange={(e) => set(col.role, f.key, e.target.value)}
-                    className="w-full px-3 py-2 text-sm border rounded-lg focus:outline-none"
-                    style={{ background: "var(--bg-card)", color: "var(--text-primary)", borderColor: "rgba(255,255,255,0.15)" }}
-                  >
-                    <option value="">Select…</option>
-                    {f.options.map((o) => <option key={o} value={o}>{o}</option>)}
-                  </select>
-                </label>
-              ))}
-            </div>
-          ))}
+          <div className="p-4 border rounded-2xl" style={{ borderColor: "rgba(255,255,255,0.08)" }}>
+            <h3 className="mb-3 text-xs font-bold tracking-wide uppercase" style={{ color: "var(--gold)" }}>
+              You
+            </h3>
+            {fields.map((f) => (
+              <label key={f.key} className="block mb-3">
+                <span className="block mb-1 text-xs font-medium" style={{ color: "var(--text-muted)" }}>{f.label}</span>
+                <select
+                  value={you[f.key] || ""}
+                  onChange={(e) => setYou(f.key, e.target.value)}
+                  className="w-full px-3 py-2 text-sm border rounded-lg focus:outline-none"
+                  style={{ background: "var(--bg-card)", color: "var(--text-primary)", borderColor: "rgba(255,255,255,0.15)" }}
+                >
+                  <option value="">Select…</option>
+                  {f.options.map((o) => <option key={o} value={o}>{o}</option>)}
+                </select>
+              </label>
+            ))}
+          </div>
+
+          <div className="p-4 border rounded-2xl" style={{ borderColor: "rgba(255,255,255,0.08)" }}>
+            <h3 className="mb-3 text-xs font-bold tracking-wide uppercase" style={{ color: "var(--gold)" }}>
+              Your partner
+            </h3>
+            {fields.map((f) => (
+              <div key={f.key} className="block mb-3">
+                <span className="block mb-1 text-xs font-medium" style={{ color: "var(--text-muted)" }}>{f.label}</span>
+                <div
+                  className="w-full px-3 py-2 text-sm border rounded-lg"
+                  style={{
+                    background: "rgba(255,255,255,0.03)",
+                    color: partner[f.key] ? "var(--text-primary)" : "var(--text-faint)",
+                    borderColor: "rgba(255,255,255,0.15)",
+                  }}
+                >
+                  {partner[f.key] || "Not chosen yet"}
+                </div>
+              </div>
+            ))}
+          </div>
         </div>
 
         {/* Per-field agree / conflict feedback */}
@@ -244,6 +273,7 @@ export default function WeddingServicesPage() {
   // NEW: per-card preferences + which card's form is open
   const [prefs, setPrefs] = useState<PrefMap>({});
   const [openId, setOpenId] = useState<string | null>(null);
+  const [saveError, setSaveError] = useState<string | null>(null);
 
   const loadData = async () => {
     setLoading(true);
@@ -263,8 +293,9 @@ export default function WeddingServicesPage() {
           }
         }
       } else {
-        const unlock = await getUnlockStatus();
+        const [unlock, prefsMap] = await Promise.all([getUnlockStatus(), getServicePreferences()]);
         setStatus(unlock);
+        setPrefs(prefsMap);
       }
     } catch (err) {
       console.error("Failed to load wedding services", err);
@@ -277,6 +308,31 @@ export default function WeddingServicesPage() {
     loadData();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isWeddingOnly]);
+
+  const handleSavePreference = async (categoryId: string, choices: Choices) => {
+    // Preference matching needs a confirmed couple on the backend — fail fast
+    // with a clear message instead of letting the request 400.
+    if (isWeddingOnly || !status?.has_couple) {
+      setSaveError("You need a matched, confirmed partner before you can set preferences here.");
+      return;
+    }
+    // Optimistic update so the "You" select doesn't lag while the request is in flight.
+    setPrefs((p) => ({ ...p, [categoryId]: { ...p[categoryId], you: choices } }));
+    setSaveError(null);
+    try {
+      const res = await setServicePreference(categoryId, choices);
+      // Only take "partner" from the response — if two fields are changed in
+      // quick succession, an older request's response could otherwise arrive
+      // after a newer one and wipe out the field that was just picked.
+      setPrefs((p) => ({
+        ...p,
+        [categoryId]: { ...p[categoryId], partner: res.partner ?? undefined },
+      }));
+    } catch (err: any) {
+      console.error("Failed to save service preference", err);
+      setSaveError(err?.response?.data?.detail || "Could not save your choice. Please try again.");
+    }
+  };
 
   const handleConsent = async () => {
     setConsenting(true);
@@ -355,7 +411,7 @@ export default function WeddingServicesPage() {
             return (
               <button
                 key={cat.id}
-                onClick={() => setOpenId(String(cat.id))}
+                onClick={() => { setOpenId(String(cat.id)); setSaveError(null); }}
                 className="relative flex flex-col items-center justify-center gap-2 p-5 text-center transition-all border rounded-2xl hover:-translate-y-0.5 focus:outline-none"
                 style={{ background: "var(--bg-card)", borderColor: ring }}
               >
@@ -500,8 +556,9 @@ export default function WeddingServicesPage() {
         <PreferenceModal
           category={openCategory}
           pref={prefs[openId as string]}
-          onChange={(id, val) => setPrefs((p) => ({ ...p, [id]: val }))}
-          onClose={() => setOpenId(null)}
+          onSave={handleSavePreference}
+          onClose={() => { setOpenId(null); setSaveError(null); }}
+          error={saveError}
         />
       )}
     </DashboardShell>

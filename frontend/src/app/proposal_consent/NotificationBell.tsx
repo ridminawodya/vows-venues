@@ -172,16 +172,6 @@ export default function NotificationBell({
           )}
         </div>
       )}
-
-      <style jsx>{`
-        @keyframes swing {
-          0%, 100% { transform: rotate(0deg); }
-          20% { transform: rotate(15deg); }
-          40% { transform: rotate(-12deg); }
-          60% { transform: rotate(8deg); }
-          80% { transform: rotate(-6deg); }
-        }
-      `}</style>
     </div>
   );
 }
