@@ -119,6 +119,30 @@ export async function giveServiceConsent(): Promise<UnlockStatus> {
   return res.data;
 }
 
+/* ─────────────────────────── Per-service preference matching ─────────────────────────── */
+
+export type Choices = Record<string, string>;
+
+export interface ServicePreferenceEntry {
+  you?: Choices;
+  partner?: Choices;
+}
+
+export type ServicePreferenceMap = Record<string, ServicePreferenceEntry>;
+
+export async function getServicePreferences(): Promise<ServicePreferenceMap> {
+  const res = await apiInstance.get("/wedding-services/service-preferences/");
+  return res.data;
+}
+
+export async function setServicePreference(
+  categoryId: number | string,
+  choices: Choices
+): Promise<{ category_id: number; you: Choices; partner: Choices | null }> {
+  const res = await apiInstance.put(`/wedding-services/service-preferences/${categoryId}/`, { choices });
+  return res.data;
+}
+
 /* ─────────────────────────── Chat requests ─────────────────────────── */
 
 export async function listChatRequests(): Promise<ChatRequestItem[]> {
