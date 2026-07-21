@@ -5,12 +5,6 @@ import VendorSidebar from "../../VendorSidebar";
 import apiInstance from "@/lib/api";
 import { useMyVendor } from "../../useMyVendor";
 
-const STATUS_BADGE = {
-  pending: { label: "Pending Approval", className: "vv-badge-pending" },
-  approved: { label: "Approved", className: "vv-badge-approved" },
-  rejected: { label: "Rejected", className: "vv-badge-rejected" },
-};
-
 export default function PackagesPage() {
 
   const { vendor: myVendor } = useMyVendor();
@@ -162,24 +156,6 @@ export default function PackagesPage() {
     });
   };
 
-  // Notify admin whenever a vendor submits/updates a package for approval.
-  // NOTE: there's currently no real admin-facing notification inbox —
-  // Notification.vendor always points back at a ServiceAgent, so this
-  // just records the event on the vendor's own account. Left in place
-  // (now at least authenticated) but flagging this as a known gap.
-  const notifyAdmin = async (packageName, isEdit) => {
-    try {
-      await apiInstance.post("/notifications/", {
-        title: isEdit ? "Package Updated — Approval Needed" : "New Package Submitted",
-        message: `"${packageName}" was ${isEdit ? "updated" : "submitted"} and is awaiting admin review.`,
-        is_read: false,
-      });
-    } catch (error) {
-      // Non-blocking: package save should still succeed even if this fails.
-      console.error("Failed to notify admin:", error);
-    }
-  };
-
   // Add or Update Package
   const savePackage = async () => {
 
@@ -215,9 +191,6 @@ export default function PackagesPage() {
         description: combinedDescription,
         inclusions: combinedDescription,
         delivery_time: newPackage.deliveryTime,
-        // Every new/edited package goes back to "pending" and must be
-        // reviewed by an admin before it appears on the public site.
-        status: "pending",
       };
 
       const isEdit = Boolean(editingId);
@@ -228,14 +201,7 @@ export default function PackagesPage() {
         await apiInstance.post("/packages/", payload);
       }
 
-      alert(
-        isEdit
-          ? "Package updated and sent for admin re-approval."
-          : "Package submitted! It will go live once an admin approves it."
-      );
-
-      // Let the admin know a package is waiting for review
-      notifyAdmin(newPackage.name, isEdit);
+      alert(isEdit ? "Package updated." : "Package added and is now live.");
 
       setEditingId(null);
 
@@ -288,16 +254,6 @@ export default function PackagesPage() {
         <h1 className="text-4xl font-bold text-white">
           Manage Packages
         </h1>
-
-        {/* Approval workflow notice */}
-        <div
-          className="p-4 mt-4 text-sm rounded-2xl"
-          style={{ background: "var(--gold-soft)", border: "1px solid var(--border-gold)", color: "var(--gold-light)" }}
-        >
-          ℹ️ Every new or edited package is sent to the admin team for
-          review. It will only appear to customers on the public site
-          once it has been <strong>approved</strong>.
-        </div>
 
         {/* Form */}
 
@@ -456,7 +412,7 @@ export default function PackagesPage() {
           <button onClick={savePackage} className="mt-6 vv-btn-gold">
             {editingId
               ? "Update Package"
-              : "Submit for Approval"}
+              : "Add Package"}
           </button>
 
         </div>
@@ -466,9 +422,6 @@ export default function PackagesPage() {
         <div className="grid gap-8 mt-10 md:grid-cols-2 xl:grid-cols-3">
 
           {packages.map((pkg) => {
-            const status = pkg.status || "pending";
-            const badge = STATUS_BADGE[status] || STATUS_BADGE.pending;
-
             return (
               <div key={pkg.id} className="overflow-hidden vv-card">
 
@@ -482,15 +435,9 @@ export default function PackagesPage() {
 
                 <div className="p-6">
 
-                  <div className="flex flex-wrap items-center justify-between gap-3">
-                    <h2 className="text-2xl font-bold text-white">
-                      {pkg.name}
-                    </h2>
-
-                    <span className={`vv-badge ${badge.className}`}>
-                      {badge.label}
-                    </span>
-                  </div>
+                  <h2 className="text-2xl font-bold text-white">
+                    {pkg.name}
+                  </h2>
 
                   <p className="mt-2 text-xl font-bold" style={{ color: "var(--gold)" }}>
                     LKR {pkg.price}
@@ -508,15 +455,6 @@ export default function PackagesPage() {
                   <div className="mt-3 text-sm font-semibold" style={{ color: "var(--gold-light)" }}>
                     Delivery: {pkg.delivery_time}
                   </div>
-
-                  {status === "rejected" && pkg.rejection_reason && (
-                    <div
-                      className="p-3 mt-4 text-sm rounded-xl"
-                      style={{ background: "rgba(239,68,68,0.1)", border: "1px solid rgba(239,68,68,0.3)", color: "#F87171" }}
-                    >
-                      Admin feedback: {pkg.rejection_reason}
-                    </div>
-                  )}
 
                   <div className="flex gap-3 mt-6">
 

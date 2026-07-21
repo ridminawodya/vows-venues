@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import apiInstance from "@/lib/api";
 
 export default function VendorsPage() {
 
@@ -9,11 +10,9 @@ export default function VendorsPage() {
 
   useEffect(() => {
 
-    fetch("http://127.0.0.1:8000/api/vendors/")
-      .then((res) => res.json())
-      .then((data) => {
-        setVendors(data.results??data);
-      });
+    apiInstance.get("/vendors/").then((res) => {
+      setVendors(res.data.results ?? res.data);
+    });
 
   }, []);
 
@@ -99,7 +98,7 @@ export default function VendorsPage() {
             <div className="text-center mt-6">
 
               <Link
-                href={`/vendors/${vendor.id}`}
+                href={`/marketplace/vendor/${vendor.id}`}
               >
                 <button className="vv-btn-gold">
                   View Profile
