@@ -130,6 +130,27 @@ class ServiceUnlock(models.Model):
 
 
 # ──────────────────────────────────────────────────────────────────────────
+# Per-service preference matching — each partner picks their own choices
+# (budget, style, district, ...) for a category; the frontend compares the
+# two sides to decide locked/matched/conflict. Field definitions themselves
+# live on the frontend (SERVICE_FIELDS), so `choices` is left as a free-form
+# key/value dict rather than duplicating that schema here.
+# ──────────────────────────────────────────────────────────────────────────
+class ServicePreference(models.Model):
+    couple = models.ForeignKey(Couple, related_name="service_preferences", on_delete=models.CASCADE)
+    category = models.ForeignKey(ServiceCategory, related_name="preferences", on_delete=models.CASCADE)
+    user = models.ForeignKey(User, related_name="service_preferences", on_delete=models.CASCADE)
+    choices = models.JSONField(default=dict, blank=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        unique_together = ("couple", "category", "user")
+
+    def __str__(self):
+        return f"{self.user} / {self.category} preference"
+
+
+# ──────────────────────────────────────────────────────────────────────────
 # Chat — kept locked until the recipient accepts a chat request.
 # ──────────────────────────────────────────────────────────────────────────
 class ChatRequest(models.Model):

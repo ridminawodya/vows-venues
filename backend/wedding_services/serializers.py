@@ -6,6 +6,7 @@ from .models import (
     Couple,
     WeddingServiceRequest,
     ServiceUnlock,
+    ServicePreference,
     ChatRequest,
     FamilyMember,
     BlockedProfile,
@@ -79,6 +80,13 @@ class ServiceUnlockSerializer(serializers.ModelSerializer):
     def get_partner_consent(self, obj):
         user = self.context["request"].user
         return obj.user_two_consent if obj.couple.user_one_id == user.id else obj.user_one_consent
+
+
+class ServicePreferenceSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = ServicePreference
+        fields = ["id", "category", "choices", "updated_at"]
+        read_only_fields = ["id", "updated_at"]
 
 
 class ChatRequestSerializer(serializers.ModelSerializer):
