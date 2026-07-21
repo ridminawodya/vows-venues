@@ -5,6 +5,7 @@ from .models import (
     Couple,
     WeddingServiceRequest,
     ServiceUnlock,
+    ServicePreference,
     ChatRequest,
     FamilyMember,
     BlockedProfile,
@@ -35,6 +36,12 @@ class WeddingServiceRequestAdmin(admin.ModelAdmin):
 @admin.register(ServiceUnlock)
 class ServiceUnlockAdmin(admin.ModelAdmin):
     list_display = ("couple", "user_one_consent", "user_two_consent", "unlocked_at")
+
+
+@admin.register(ServicePreference)
+class ServicePreferenceAdmin(admin.ModelAdmin):
+    list_display = ("couple", "category", "user", "updated_at")
+    list_filter = ("category",)
 
 
 @admin.register(ChatRequest)
