@@ -228,7 +228,8 @@ class PackageListCreateView(ListCreateAPIView):
         return qs
 
     def perform_create(self, serializer):
-        serializer.save(agent=_require_my_agent(self.request))
+        # Vendor packages go live immediately — no admin approval step.
+        serializer.save(agent=_require_my_agent(self.request), status="approved")
 
 
 class PackageDetailView(RetrieveUpdateDestroyAPIView):
