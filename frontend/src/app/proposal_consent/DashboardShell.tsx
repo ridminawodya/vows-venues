@@ -23,6 +23,7 @@ import FloatingParticles from "./FloatingParticles";
 import NotificationBell from "./NotificationBell";
 import ServiceModeGate from "./ServiceModeGate";
 import { useAppState } from "./AppStateContext";
+import { ThemeProvider, useTheme } from "./ThemeContext";
 
 
 
@@ -77,6 +78,9 @@ function ShellInner({ children }: { children: React.ReactNode }) {
   const {
     notifications,
     unreadCount,
+    notificationsLoading,
+    refreshNotifications,
+    markNotificationRead,
     markAllAsRead,
     dialog,
     closeDialog,
@@ -85,7 +89,7 @@ function ShellInner({ children }: { children: React.ReactNode }) {
     serviceMode,
     isServiceModeReady,
     resetServiceMode,
-  } = useAppState(); 
+  } = useAppState();
 
   const visibleNavItems = navItems.filter((item) => {
     if (item.onlyFor === "matchmaking" && serviceMode === "wedding_only") return false;
@@ -131,10 +135,14 @@ function ShellInner({ children }: { children: React.ReactNode }) {
     router.push("/registration/login");
   };
 
+  const { theme } = useTheme();
+
   return (
     <>
       <div
-        className="relative h-screen w-screen flex text-[var(--text-primary)] overflow-hidden font-sans select-none"
+        className={`relative h-screen w-screen flex text-[var(--text-primary)] overflow-hidden font-sans select-none ${
+          theme === "dark" ? "vv-dashboard-dark-theme" : ""
+        }`}
         style={{ background: "var(--bg-primary-grad)" }}
       >
         <FloatingParticles />
@@ -231,6 +239,9 @@ function ShellInner({ children }: { children: React.ReactNode }) {
               isOpen={isNotificationsOpen}
               setIsOpen={setIsNotificationsOpen}
               markAllAsRead={markAllAsRead}
+              markNotificationRead={markNotificationRead}
+              refreshNotifications={refreshNotifications}
+              notificationsLoading={notificationsLoading}
               unreadCount={unreadCount}
               dropdownRef={notificationRef}
             />
@@ -291,5 +302,9 @@ function ShellInner({ children }: { children: React.ReactNode }) {
 }
 
 export default function DashboardShell({ children }: { children: React.ReactNode }) {
-  return <ShellInner>{children}</ShellInner>;
+  return (
+    <ThemeProvider>
+      <ShellInner>{children}</ShellInner>
+    </ThemeProvider>
+  );
 }
