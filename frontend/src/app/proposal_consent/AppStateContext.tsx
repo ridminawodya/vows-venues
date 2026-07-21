@@ -1,17 +1,67 @@
 "use client";
 
-import React, { createContext, useContext, useState, ReactNode } from "react";
+import React, { createContext, useContext, useState, useEffect, ReactNode } from "react";
+import api from "@/lib/api";
 
 export type ServiceMode = "matchmaking" | "wedding_only" | null;
 
 export interface NotificationItem {
   id: string;
-  type: "proposal" | "consent" | "alert";
+  type: "proposal" | "consent" | "alert" | "message";
   title: string;
   message: string;
   timestamp: string;
   read: boolean;
 }
+
+// ── Backend notifications_app wiring ─────────────────────────────────
+// Real notifications (new message, mutual match, etc.) come from
+// GET /user-notifications/ — this replaces the previous hardcoded mock
+// list. Local, ephemeral notices raised via triggerNotification() (e.g.
+// "Interest Sent") are tagged with a "local-" id prefix and preserved
+// across polls since the backend has no record of them.
+interface RawNotification {
+  id: string;
+  notification_type: "like" | "message" | "match" | "system" | "approval";
+  title: string;
+  body: string;
+  is_read: boolean;
+  created_at: string;
+}
+
+const NOTIF_TYPE_MAP: Record<RawNotification["notification_type"], NotificationItem["type"]> = {
+  like: "proposal",
+  match: "consent",
+  message: "message",
+  approval: "alert",
+  system: "alert",
+};
+
+function formatRelativeTime(iso: string): string {
+  const diffMs = Date.now() - new Date(iso).getTime();
+  const mins = Math.floor(diffMs / 60000);
+  if (mins < 1) return "Just now";
+  if (mins < 60) return `${mins} min${mins === 1 ? "" : "s"} ago`;
+  const hours = Math.floor(mins / 60);
+  if (hours < 24) return `${hours} hour${hours === 1 ? "" : "s"} ago`;
+  const days = Math.floor(hours / 24);
+  if (days === 1) return "Yesterday";
+  if (days < 7) return `${days} days ago`;
+  return new Date(iso).toLocaleDateString();
+}
+
+function mapNotification(raw: RawNotification): NotificationItem {
+  return {
+    id: raw.id,
+    type: NOTIF_TYPE_MAP[raw.notification_type] ?? "alert",
+    title: raw.title,
+    message: raw.body,
+    timestamp: formatRelativeTime(raw.created_at),
+    read: raw.is_read,
+  };
+}
+
+const NOTIF_POLL_MS = 20000;
 
 export interface DialogConfig {
   isOpen: boolean;
@@ -28,9 +78,10 @@ interface AppStateContextValue {
   triggerNotification: (
     title: string,
     message: string,
-    type?: "proposal" | "consent" | "alert"
+    type?: "proposal" | "consent" | "alert" | "message"
   ) => void;
   markAllAsRead: () => void;
+  markNotificationRead: (id: string) => void;
   dialog: DialogConfig;
   setDialog: React.Dispatch<React.SetStateAction<DialogConfig>>;
   closeDialog: () => void;
@@ -44,36 +95,35 @@ interface AppStateContextValue {
 
 const AppStateContext = createContext<AppStateContextValue | undefined>(undefined);
 
-const initialNotifications: NotificationItem[] = [
-  {
-    id: "n1",
-    type: "proposal",
-    title: "New Match Proposal",
-    message: "Aditya Sharma sent a profile review request.",
-    timestamp: "10 mins ago",
-    read: false,
-  },
-  {
-    id: "n2",
-    type: "consent",
-    title: "Mutual Consent Reached",
-    message: "You and Priya S. have both consented to reveal identities.",
-    timestamp: "1 hour ago",
-    read: false,
-  },
-  {
-    id: "n3",
-    type: "alert",
-    title: "Profile Verified",
-    message: "Your KYC verification has been approved.",
-    timestamp: "Yesterday",
-    read: true,
-  },
-];
-
 export function AppStateProvider({ children }: { children: ReactNode }) {
-  const [notifications, setNotifications] = useState<NotificationItem[]>(initialNotifications);
+  const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
+
+  useEffect(() => {
+    if (typeof window === "undefined" || !localStorage.getItem("access_token")) return;
+
+    let cancelled = false;
+    const load = async () => {
+      try {
+        const res = await api.get("/user-notifications/");
+        if (cancelled) return;
+        const fetched = (res.data.notifications as RawNotification[]).map(mapNotification);
+        setNotifications((prev) => {
+          const localOnly = prev.filter((n) => n.id.startsWith("local-"));
+          return [...localOnly, ...fetched];
+        });
+      } catch (err) {
+        console.error("Failed to load notifications", err);
+      }
+    };
+
+    load();
+    const iv = setInterval(load, NOTIF_POLL_MS);
+    return () => {
+      cancelled = true;
+      clearInterval(iv);
+    };
+  }, []);
 
   // Service-mode picker is disabled. Every seeker is hardcoded to
   // "wedding_only" — no localStorage lookup, no /auth/me/ call, no
@@ -102,16 +152,29 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   const triggerNotification = (
     title: string,
     message: string,
-    type: "proposal" | "consent" | "alert" = "alert"
+    type: "proposal" | "consent" | "alert" | "message" = "alert"
   ) => {
     setNotifications((prev) => [
-      { id: Date.now().toString(), type, title, message, timestamp: "Just now", read: false },
+      { id: `local-${Date.now()}`, type, title, message, timestamp: "Just now", read: false },
       ...prev,
     ]);
   };
 
   const markAllAsRead = () => {
     setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
+    if (typeof window !== "undefined" && localStorage.getItem("access_token")) {
+      api.post("/user-notifications/read-all/").catch((err) => {
+        console.error("Failed to mark all notifications as read", err);
+      });
+    }
+  };
+
+  const markNotificationRead = (id: string) => {
+    setNotifications((prev) => prev.map((n) => (n.id === id ? { ...n, read: true } : n)));
+    if (id.startsWith("local-")) return;
+    api.post(`/user-notifications/${id}/read/`).catch((err) => {
+      console.error("Failed to mark notification as read", err);
+    });
   };
 
   const closeDialog = () => setDialog((prev) => ({ ...prev, isOpen: false }));
@@ -124,6 +187,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
         unreadCount,
         triggerNotification,
         markAllAsRead,
+        markNotificationRead,
         dialog,
         setDialog,
         closeDialog,
