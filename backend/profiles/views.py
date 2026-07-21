@@ -103,6 +103,10 @@ class MatchListView(generics.ListAPIView):
         min_score = float(self.request.query_params.get('min_score', 0))
         return MatchResult.objects.filter(
             profile_a=profile, overall_score__gte=min_score
+        ).exclude(
+            profile_b__user__couple_profile__status='confirmed'
+        ).exclude(
+            profile_b__user__partner_couple_profile__status='confirmed'
         ).select_related('profile_b').order_by('-overall_score')
 
 
@@ -223,7 +227,11 @@ class MatchCardFeedView(generics.ListAPIView):
         already_actioned = MatchInterest.objects.filter(initiator=me).values_list('target_id', flat=True)
         return Profile.objects.filter(
             gender=opposite_gender, is_verified=True
-        ).exclude(id__in=already_actioned).exclude(id=me.id)
+        ).exclude(id__in=already_actioned).exclude(id=me.id).exclude(
+            user__couple_profile__status='confirmed'
+        ).exclude(
+            user__partner_couple_profile__status='confirmed'
+        )
  
     def get_serializer_context(self):
         return {'request': self.request}
@@ -277,7 +285,14 @@ class MatchInterestViewSet(viewsets.ModelViewSet):
         if str(target_id) == str(me.id):
             return Response({'error': 'Cannot express interest in yourself'}, status=400)
         target = get_object_or_404(Profile, pk=target_id)
- 
+
+        from wedding.models import CoupleProfile
+        if CoupleProfile.objects.filter(
+            Q(user__in=[me.user, target.user], status='confirmed') |
+            Q(partner_user__in=[me.user, target.user], status='confirmed')
+        ).exists():
+            return Response({'error': 'Already part of a confirmed couple'}, status=403)
+
         interest, created = MatchInterest.objects.get_or_create(
             initiator=me, target=target, defaults={'status': 'pending'}
         )
@@ -316,7 +331,34 @@ class MatchInterestViewSet(viewsets.ModelViewSet):
         interest.status = 'withdrawn'
         interest.save(update_fields=['status'])
         return Response(MatchInterestSerializer(interest, context={'request': request}).data)
- 
+
+    @action(detail=True, methods=['post'], url_path='end-match')
+    def end_match(self, request, pk=None):
+        """
+        POST /api/matches/interests/<id>/end-match/
+        "Not Interested" from inside the Couple Room — unlike `withdraw`,
+        either side of a mutual match may end it, since by this point
+        both have already accepted. Also clears any pending couple
+        proposal between the two so it can't be confirmed after one side
+        has walked away.
+        """
+        interest = self.get_object()
+        me = request.user.profile
+        if me.id not in (interest.initiator_id, interest.target_id):
+            return Response({'error': 'Not part of this match'}, status=403)
+        interest.status = 'withdrawn'
+        interest.responded_at = timezone.now()
+        interest.save(update_fields=['status', 'responded_at'])
+
+        from wedding.models import CoupleProfile
+        CoupleProfile.objects.filter(
+            Q(user=interest.initiator.user, partner_user=interest.target.user) |
+            Q(user=interest.target.user, partner_user=interest.initiator.user),
+            status='pending',
+        ).delete()
+
+        return Response(MatchInterestSerializer(interest, context={'request': request}).data)
+
     @action(detail=True, methods=['post'], url_path='unlock-photo')
     def unlock_photo(self, request, pk=None):
         """

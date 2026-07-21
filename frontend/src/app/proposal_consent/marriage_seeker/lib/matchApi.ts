@@ -82,6 +82,13 @@ export async function withdrawInterest(id: number): Promise<MatchInterestDTO> {
   return res.data;
 }
 
+// "Not Interested" from inside the Couple Room — either side of a mutual
+// match may end it (unlike withdrawInterest, which is initiator-only).
+export async function endMatch(id: number): Promise<MatchInterestDTO> {
+  const res = await apiInstance.post(`/interests/${id}/end-match/`);
+  return res.data;
+}
+
 export async function unlockPhoto(id: number, gatewayRef = ""): Promise<MatchInterestDTO> {
   const res = await apiInstance.post(`/interests/${id}/unlock-photo/`, { gateway_ref: gatewayRef });
   return res.data;
@@ -186,4 +193,27 @@ export async function confirmCoupleProposal(id: number): Promise<CoupleProfileDT
 
 export async function declineCoupleProposal(id: number): Promise<void> {
   await apiInstance.post(`/couple-profile/${id}/decline/`);
+}
+
+// ── Reports ───────────────────────────────────────────────────────
+// Mirrors accounts.models.Report.REASONS on the backend.
+export const REPORT_REASONS: { value: string; label: string }[] = [
+  { value: "fake_photos", label: "Fake or stolen photos" },
+  { value: "false_info", label: "False personal information" },
+  { value: "harassment", label: "Harassment or abuse" },
+  { value: "money_request", label: "Requesting money" },
+  { value: "suspicious", label: "Suspicious behaviour" },
+  { value: "other", label: "Other" },
+];
+
+export async function reportUser(
+  reportedUserId: number,
+  reason: string,
+  description = ""
+): Promise<void> {
+  await apiInstance.post("/auth/report/", {
+    reported_user_id: reportedUserId,
+    reason,
+    description,
+  });
 }
