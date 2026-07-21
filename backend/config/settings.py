@@ -54,7 +54,8 @@ INSTALLED_APPS = [
     'proposals',
     'wedding_services',
     'messaging',
-    'notifications_app',    
+    'notifications_app',
+    'account_settings',
 ]
 
 MIDDLEWARE = [

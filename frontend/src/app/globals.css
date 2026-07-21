@@ -1,5 +1,22 @@
 @import "tailwindcss";
 
+@keyframes swing {
+  0%, 100% { transform: rotate(0deg); }
+  20% { transform: rotate(15deg); }
+  40% { transform: rotate(-12deg); }
+  60% { transform: rotate(8deg); }
+  80% { transform: rotate(-6deg); }
+}
+
+/* Notification bell "ping" — a soft expanding ring behind the bell button
+   whenever there's something unread, so it reads as alive/bold rather than
+   blending into the header. */
+@keyframes bell-pulse-ring {
+  0% { box-shadow: 0 0 0 0 var(--bell-pulse-color, rgba(230, 63, 136, 0.55)); }
+  70% { box-shadow: 0 0 0 10px rgba(230, 63, 136, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(230, 63, 136, 0); }
+}
+
 body {
   background: #1d0225;
   color: white;
@@ -1776,6 +1793,48 @@ body {
   --bg-header-grad: linear-gradient(135deg, rgba(250, 229, 240, 0.94) 0%, rgba(242, 206, 226, 0.96) 100%);
   --bg-card-grad: linear-gradient(145deg, rgba(255, 255, 255, 0.92) 0%, rgba(253, 242, 248, 0.92) 100%);
   --bg-alert-grad: radial-gradient(circle at 12% 14%, rgba(255, 165, 205, 0.34) 0%, transparent 48%), linear-gradient(145deg, rgba(255, 244, 250, 0.96) 0%, rgba(246, 215, 232, 0.96) 100%);
+}
+
+/* ===================== COUPLE DASHBOARD DARK THEME =====================
+   Applied to DashboardShell's root (see proposal_consent/ThemeContext.tsx),
+   so toggling Theme in Settings > App Preferences re-skins the whole
+   marriage_seeker dashboard live — sidebar, header, and every page,
+   including Settings itself. Overrides the same custom-property names
+   the light theme (.vv-proposal-pink-theme) defines, so nothing needs
+   its own dark-mode branching — it all cascades from here. Scoped to
+   marriage_seeker only: wedding_seeker/family_member use separate shells
+   and keep their own look. */
+.vv-dashboard-dark-theme {
+  --bg-primary: #1c0d17;
+  --bg-primary-2: #150a11;
+  --bg-card: rgba(38, 16, 32, 0.92);
+  --bg-card-hover: rgba(48, 22, 41, 0.95);
+  --bg-input: rgba(255, 255, 255, 0.06);
+  --purple: #ff8eb8;
+  --purple-light: #ffb3d1;
+  --gold: #ff9dc0;
+  --gold-light: #ffb8d4;
+  --gold-soft: rgba(255, 157, 192, 0.16);
+  --text-primary: #fbe6f1;
+  --text-muted: #d3a8c0;
+  --text-faint: #a97e97;
+  --success: #34d399;
+  --danger: #fb7185;
+  --warning: #f59e0b;
+  --bg-primary-grad: radial-gradient(circle at 16% 8%, rgba(120, 30, 75, 0.35) 0%, transparent 34%), radial-gradient(circle at 84% 16%, rgba(90, 20, 60, 0.4) 0%, transparent 38%), linear-gradient(165deg, #1c0d17 0%, #170a13 50%, #10070d 100%);
+  --bg-sidebar-grad: linear-gradient(180deg, #26111f 0%, #1c0c17 55%, #150910 100%);
+  --bg-header-grad: linear-gradient(135deg, rgba(38, 17, 31, 0.94) 0%, rgba(28, 12, 23, 0.96) 100%);
+  --bg-card-grad: linear-gradient(145deg, rgba(42, 19, 35, 0.92) 0%, rgba(32, 14, 27, 0.92) 100%);
+  --bg-alert-grad: linear-gradient(145deg, rgba(48, 20, 40, 0.98) 0%, rgba(30, 10, 24, 0.98) 100%);
+}
+
+/* react-day-picker ships with a hardcoded blue accent — retint it to the
+   brand purple/gold so it matches the dashboard in both light and dark
+   theme (the calendar's own text/background already inherit from its
+   parent card, so only the accent colors need overriding). */
+.vv-calendar .rdp-root {
+  --rdp-accent-color: var(--purple);
+  --rdp-accent-background-color: var(--gold-soft);
 }
 
 /* ===================== MATCHMAKING PINK THEME ===================== */
