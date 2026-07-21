@@ -75,6 +75,17 @@ export default function MatchmakingDashboard() {
   // (rather than through state) so the first request never goes out as
   // "anonymous" while state is still catching up.
   useEffect(() => {
+    // This trial pool (matchmaking.PersonalInfo) is a completely separate
+    // candidate pool and compatibility algorithm from the real
+    // post-registration one (profiles.Profile, shown in Couple Room) — an
+    // already-registered account landing here would see a DIFFERENT
+    // anonymous "match" with a different score, which looks like a sync
+    // bug but is really just two disconnected systems. Once registered,
+    // send them to their real dashboard instead of letting this page load.
+    if (typeof window !== "undefined" && localStorage.getItem("access_token")) {
+      router.push("/proposal_consent/marriage_seeker");
+      return;
+    }
     const stored = typeof window !== "undefined" ? localStorage.getItem(TRIAL_EMAIL_KEY) : null;
     if (stored) setViewerEmail(stored);
     getMatchData(stored || "anonymous");

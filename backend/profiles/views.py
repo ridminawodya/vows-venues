@@ -227,8 +227,26 @@ class MatchCardFeedView(generics.ListAPIView):
  
     def get_serializer_context(self):
         return {'request': self.request}
- 
- 
+
+
+class MatchCardDetailView(generics.RetrieveAPIView):
+    """
+    GET /api/cards/<id>/
+    Fetches one specific candidate's card regardless of the general feed's
+    exclusion filter (MatchCardFeedView excludes anyone you've already sent
+    a MatchInterest to). Needed so the frontend can keep showing the SAME
+    candidate's real details after "I'm Interested" — without this, the
+    outstanding-interest candidate would vanish from every future /cards/
+    call and the UI would silently start showing a different stranger.
+    """
+    serializer_class = MatchCardSerializer
+    permission_classes = [IsAuthenticated]
+    queryset = Profile.objects.all()
+
+    def get_serializer_context(self):
+        return {'request': self.request}
+
+
 class MatchInterestViewSet(viewsets.ModelViewSet):
     """
     /api/matches/interests/                        GET (mine), POST {target}

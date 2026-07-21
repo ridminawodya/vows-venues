@@ -75,6 +75,17 @@ export default function MultiStepProfileForm() {
   const [profilePic, setProfilePic] = useState<File | null>(null);
   const [horoscopeImage, setHoroscopeImage] = useState<File | null>(null);
 
+  // This trial wizard creates a matchmaking.PersonalInfo record — a
+  // separate, disconnected pool/profile from the real post-registration
+  // one. An already-registered account filling this out again would just
+  // create an orphaned second identity with no bearing on their real
+  // profile, so send them to their real dashboard instead.
+  useEffect(() => {
+    if (typeof window !== "undefined" && localStorage.getItem("access_token")) {
+      router.push("/proposal_consent/marriage_seeker");
+    }
+  }, [router]);
+
   // Dynamic calculation of age based on DOB updates
   useEffect(() => {
     if (!profileData.date_of_birth) return;

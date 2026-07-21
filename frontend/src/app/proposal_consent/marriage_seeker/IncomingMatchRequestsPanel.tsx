@@ -42,8 +42,8 @@ export default function IncomingMatchRequestsPanel() {
       triggerNotification(
         action === "accept" ? "Request Accepted" : "Request Declined",
         action === "accept"
-          ? `You accepted ${interest.initiator_name}'s interest.`
-          : `You declined ${interest.initiator_name}'s request — they won't be able to chat with you.`,
+          ? "You accepted their interest."
+          : "You declined their request — they won't be able to chat with you.",
         action === "accept" ? "consent" : "alert"
       );
       refresh();
@@ -92,7 +92,7 @@ export default function IncomingMatchRequestsPanel() {
           {incoming.map((r) => (
             <div key={r.id} className="flex items-center justify-between gap-4 bg-zinc-50 border border-zinc-100 rounded-2xl px-5 py-4">
               <div>
-                <p className="text-sm font-bold text-zinc-800">{r.initiator_name}</p>
+                <p className="text-sm font-bold text-zinc-800">Anonymous Match</p>
                 <span className={`inline-flex items-center gap-1 mt-2 px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-wider border ${statusStyles[r.status]}`}>
                   {r.status}
                 </span>
@@ -135,7 +135,7 @@ export default function IncomingMatchRequestsPanel() {
           )}
           {outgoing.map((r) => (
             <div key={r.id} className="flex items-center justify-between gap-4 bg-zinc-50 border border-zinc-100 rounded-2xl px-5 py-4">
-              <p className="text-sm font-bold text-zinc-800">{r.target_name}</p>
+              <p className="text-sm font-bold text-zinc-800">Anonymous Match</p>
               <div className="flex items-center gap-2 flex-shrink-0">
                 {!r.contact_unlocked && !["declined", "withdrawn"].includes(r.status) && (
                   <button
