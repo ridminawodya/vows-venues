@@ -1,11 +1,11 @@
 "use client";
 
 import React from "react";
-import { Bell, Heart, CheckCircle, AlertTriangle, X } from "lucide-react";
+import { Bell, Heart, CheckCircle, AlertTriangle, MessageCircle, X } from "lucide-react";
 
 export interface NotificationItem {
   id: string;
-  type: "proposal" | "consent" | "alert";
+  type: "proposal" | "consent" | "alert" | "message";
   title: string;
   message: string;
   timestamp: string;
@@ -17,6 +17,7 @@ interface NotificationDropdownProps {
   isOpen: boolean;
   setIsOpen: (isOpen: boolean) => void;
   markAllAsRead: () => void;
+  markNotificationRead?: (id: string) => void;
   unreadCount: number;
   dropdownRef: React.RefObject<HTMLDivElement | null>;
 }
@@ -40,6 +41,12 @@ const typeConfig = {
     iconColor: "text-amber-500",
     fill: false,
   },
+  message: {
+    icon: MessageCircle,
+    bg: "bg-sky-50",
+    iconColor: "text-sky-600",
+    fill: false,
+  },
 };
 
 export default function NotificationBell({
@@ -47,6 +54,7 @@ export default function NotificationBell({
   isOpen,
   setIsOpen,
   markAllAsRead,
+  markNotificationRead,
   unreadCount,
   dropdownRef,
 }: NotificationDropdownProps) {
@@ -127,9 +135,10 @@ export default function NotificationBell({
                 return (
                   <div
                     key={notif.id}
-                    className={`px-4 py-3.5 flex gap-3 hover:bg-zinc-50/80 transition-colors cursor-default ${
-                      !notif.read ? "bg-amber-50/40" : ""
-                    }`}
+                    onClick={() => !notif.read && markNotificationRead?.(notif.id)}
+                    className={`px-4 py-3.5 flex gap-3 hover:bg-zinc-50/80 transition-colors ${
+                      notif.read ? "cursor-default" : "cursor-pointer"
+                    } ${!notif.read ? "bg-amber-50/40" : ""}`}
                   >
                     {/* Unread dot */}
                     {!notif.read && (
@@ -172,16 +181,6 @@ export default function NotificationBell({
           )}
         </div>
       )}
-
-      <style jsx>{`
-        @keyframes swing {
-          0%, 100% { transform: rotate(0deg); }
-          20% { transform: rotate(15deg); }
-          40% { transform: rotate(-12deg); }
-          60% { transform: rotate(8deg); }
-          80% { transform: rotate(-6deg); }
-        }
-      `}</style>
     </div>
   );
 }

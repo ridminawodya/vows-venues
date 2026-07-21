@@ -79,6 +79,7 @@ function ShellInner({ children }: { children: React.ReactNode }) {
     notifications,
     unreadCount,
     markAllAsRead,
+    markNotificationRead,
     isSidebarOpen,
     setIsSidebarOpen,
     serviceMode,
@@ -230,6 +231,7 @@ function ShellInner({ children }: { children: React.ReactNode }) {
               isOpen={isNotificationsOpen}
               setIsOpen={setIsNotificationsOpen}
               markAllAsRead={markAllAsRead}
+              markNotificationRead={markNotificationRead}
               unreadCount={unreadCount}
               dropdownRef={notificationRef}
             />

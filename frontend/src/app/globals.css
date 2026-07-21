@@ -1,5 +1,16 @@
 @import "tailwindcss";
 
+/* NotificationBell's unread-bell wiggle — kept global (not styled-jsx) so
+   it doesn't add a scoped className whose hash can mismatch between the
+   server and client render during hydration. */
+@keyframes swing {
+  0%, 100% { transform: rotate(0deg); }
+  20% { transform: rotate(15deg); }
+  40% { transform: rotate(-12deg); }
+  60% { transform: rotate(8deg); }
+  80% { transform: rotate(-6deg); }
+}
+
 body {
   background: #1d0225;
   color: white;
