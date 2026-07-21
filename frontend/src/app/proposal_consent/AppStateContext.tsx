@@ -1,11 +1,8 @@
 "use client";
 
-import React, { createContext, useContext, useState, useEffect, ReactNode } from "react";
-import apiInstance from "@/lib/api";
+import React, { createContext, useContext, useState, ReactNode } from "react";
 
 export type ServiceMode = "matchmaking" | "wedding_only" | null;
-
-const SERVICE_MODE_KEY = "vv_service_mode";
 
 export interface NotificationItem {
   id: string;
@@ -78,63 +75,19 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   const [notifications, setNotifications] = useState<NotificationItem[]>(initialNotifications);
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
 
-  // Tracks whether the seeker signed in for matchmaking or for wedding
-  // planning only. null = not chosen yet (prompt the selection dialog).
-  const [serviceMode, setServiceMode] = useState<ServiceMode>(null);
-  const [isServiceModeReady, setIsServiceModeReady] = useState(false);
+  // Service-mode picker is disabled. Every seeker is hardcoded to
+  // "wedding_only" — no localStorage lookup, no /auth/me/ call, no
+  // override. This is intentionally NOT read from anywhere else so a
+  // stale localStorage flag or an old backend value from before this
+  // change can no longer flip it back to "matchmaking".
+  const [serviceMode] = useState<ServiceMode>("wedding_only");
+  const isServiceModeReady = true;
 
-  useEffect(() => {
-    async function initServiceMode() {
-      if (typeof window === "undefined") return;
-      const stored = window.localStorage.getItem(SERVICE_MODE_KEY);
-      if (stored === "matchmaking" || stored === "wedding_only") {
-        setServiceMode(stored);
-      }
-      // The server record is authoritative — localStorage is only a fast,
-      // per-browser hint and won't survive a new device/session, which
-      // previously meant a returning wedding-only user could get
-      // mis-treated as matchmaking-mode (or re-prompted) after the local
-      // flag was gone even though their account already had a mode set.
-      // Skip entirely if there's no token — this provider wraps the whole
-      // app (including public pages like /registration/login), and an
-      // authenticated call with nothing to authenticate with is a
-      // guaranteed, pointless 401.
-      const hasToken = !!window.localStorage.getItem("access_token");
-      if (!hasToken) {
-        setIsServiceModeReady(true);
-        return;
-      }
-      try {
-        const me = await apiInstance.get("/auth/me/");
-        if (me.data.service_mode === "matchmaking" || me.data.service_mode === "wedding_only") {
-          setServiceMode(me.data.service_mode);
-          window.localStorage.setItem(SERVICE_MODE_KEY, me.data.service_mode);
-        }
-      } catch {
-        // Not logged in yet, or the call failed — fall back to whatever
-        // localStorage/the picker resolves.
-      }
-      setIsServiceModeReady(true);
-    }
-    initServiceMode();
-  }, []);
-
-  const chooseServiceMode = (mode: Exclude<ServiceMode, null>) => {
-    setServiceMode(mode);
-    if (typeof window !== "undefined") {
-      window.localStorage.setItem(SERVICE_MODE_KEY, mode);
-    }
-    // Persist server-side — this is the authoritative record other pages
-    // (and a fresh session/device) read back via /auth/me/ above.
-    apiInstance.patch("/auth/service-mode/", { service_mode: mode }).catch(() => {});
-  };
-
-  const resetServiceMode = () => {
-    setServiceMode(null);
-    if (typeof window !== "undefined") {
-      window.localStorage.removeItem(SERVICE_MODE_KEY);
-    }
-  };
+  // Kept so callers (e.g. ServiceModeGate, settings pages) that still
+  // reference these don't break — they're just no-ops now since the mode
+  // is fixed.
+  const chooseServiceMode = (_mode: Exclude<ServiceMode, null>) => {};
+  const resetServiceMode = () => {};
 
   const [dialog, setDialog] = useState<DialogConfig>({
     isOpen: false,
