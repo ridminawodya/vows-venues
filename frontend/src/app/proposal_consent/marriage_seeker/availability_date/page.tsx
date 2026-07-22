@@ -78,14 +78,13 @@ export default function AvailabilityDatePage() {
     .sort((a, b) => a.getTime() - b.getTime());
 
   return (
-    <DashboardShell>
-      <div className="p-6">
-        <h1 className="text-2xl font-bold text-[#5d1735]">
-          Availability Date
-        </h1>
-        <p className="mt-2 text-gray-600">
-          Select the dates you are available for your wedding.
-        </p>
+    <div className="p-6">
+      <h1 className="text-2xl font-bold" style={{ color: "var(--text-primary)" }}>
+        Availability Date
+      </h1>
+      <p className="mt-2" style={{ color: "var(--text-muted)" }}>
+        Select the dates you are available for your wedding.
+      </p>
 
         {error && (
           <p className="mt-4 rounded-lg bg-red-50 px-4 py-2 text-sm text-red-600">
@@ -100,16 +99,16 @@ export default function AvailabilityDatePage() {
               Select Wedding Dates
             </h2>
 
-            <div className="flex justify-center">
-              <DayPicker
-                mode="multiple"
-                selected={selectedDates}
-                onSelect={(days) => setSelectedDates(days ?? [])}
-                disabled={{ before: new Date() }}
-              />
-            </div>
+          <div className="flex justify-center vv-calendar">
+            <DayPicker
+              mode="multiple"
+              selected={selectedDates}
+              onSelect={(days) => setSelectedDates(days ?? [])}
+              disabled={{ before: new Date() }}
+            />
           </div>
         </div>
+      </div>
 
         {/* Selected Dates Card */}
         <div className="mt-10">
@@ -142,10 +141,6 @@ export default function AvailabilityDatePage() {
                     ✕
                   </button>
                 </div>
-              ))}
-            </div>
-          )}
-        </div>
 
         {/* Save Button */}
         <div className="flex justify-center mt-10">
@@ -158,6 +153,6 @@ export default function AvailabilityDatePage() {
           </button>
         </div>
       </div>
-    </DashboardShell>
+    </div>
   );
 }

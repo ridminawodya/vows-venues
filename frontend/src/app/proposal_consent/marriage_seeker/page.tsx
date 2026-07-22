@@ -3,7 +3,6 @@
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 
-import DashboardShell from "../DashboardShell";
 import { getMyCoupleProfile } from "./lib/matchApi";
 import apiInstance from "@/lib/api";
 
@@ -46,9 +45,5 @@ export default function DashboardPage() {
     checkCoupleStatus();
   }, [router]);
 
-  return (
-    <DashboardShell>
-      <p style={{ color: "var(--text-muted)" }}>Loading…</p>
-    </DashboardShell>
-  );
+  return <p style={{ color: "var(--text-muted)" }}>Loading…</p>;
 }
