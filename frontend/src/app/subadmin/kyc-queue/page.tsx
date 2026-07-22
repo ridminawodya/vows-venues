@@ -39,8 +39,21 @@ const riskBg: Record<string,string> = {
   critical:'rgba(220,38,38,0.1)', high:'rgba(234,88,12,0.1)',
   medium:'rgba(230,63,136,0.1)', low:'rgba(34,197,94,0.08)'
 }
-const sevColor: Record<string,string> = { high:'rgba(220,38,38,0.9)', medium:'rgba(230,63,136,0.9)', low:'rgba(34,197,94,0.8)' }
-const sevBg: Record<string,string>    = { high:'rgba(220,38,38,0.08)', medium:'rgba(230,63,136,0.08)', low:'rgba(34,197,94,0.06)' }
+// Mirrors accounts.models.Report.REASONS / STATUS on the backend.
+const REASON_LABELS: Record<string,string> = {
+  fake_photos:   'Fake or stolen photos',
+  false_info:    'False personal information',
+  harassment:    'Harassment or abuse',
+  money_request: 'Requesting money',
+  suspicious:    'Suspicious behaviour',
+  other:         'Other',
+}
+const reportStatusColor: Record<string,string> = {
+  open:'rgba(230,63,136,0.85)', actioned:'rgba(34,197,94,0.85)', dismissed:'rgba(148,163,184,0.85)'
+}
+const reportStatusBg: Record<string,string> = {
+  open:'rgba(230,63,136,0.08)', actioned:'rgba(34,197,94,0.08)', dismissed:'rgba(148,163,184,0.08)'
+}
 
 const Pill=({label,color,bg}:{label:string,color:string,bg:string})=>(
   <span style={{fontSize:'10px',fontWeight:600,letterSpacing:'0.08em',textTransform:'uppercase',
@@ -65,6 +78,7 @@ export default function SubAdminPage() {
   const [kyc, setKyc]         = useState<any[]>([])
   const [loadingKyc, setLoadingKyc] = useState(true)
   const [reports, setReports] = useState<any[]>([])
+  const [reportActionLoading, setReportActionLoading] = useState<number|null>(null)
   const [fraud, setFraud] = useState<any[]>([])
   const [kycFilter, setKycFilter] = useState<'all'|Status>('all')
   const [matches, setMatches] = useState<any[]>([])
@@ -128,6 +142,19 @@ export default function SubAdminPage() {
       setReports(res.data)
     } catch (err) {
       console.error('Failed to fetch reports', err)
+    }
+  }
+
+  const handleReportAction = async (reportId: number, newStatus: 'actioned'|'dismissed') => {
+    setReportActionLoading(reportId)
+    try {
+      await api.patch(`/auth/reports/${reportId}/action/`, { status: newStatus })
+      setReports(prev => prev.map(r => r.id === reportId ? { ...r, status: newStatus } : r))
+    } catch (err) {
+      console.error(err)
+      alert(`Failed to mark report as ${newStatus}`)
+    } finally {
+      setReportActionLoading(null)
     }
   }
 
@@ -208,7 +235,7 @@ export default function SubAdminPage() {
   const suspendedCount = users.filter(u => !u.is_active).length
   const counts = {
     kyc:      kyc.filter(e=>e.status==='pending').length,
-    reported: reports.filter(e=>e.status==='under_review' || e.status==='open').length,
+    reported: reports.filter(e=>e.status==='open').length,
     users:    suspendedCount,
     fraud:    fraud.filter(e=>e.risk_level==='high' || e.risk==='critical').length,
     matches:  matches.filter(e=>e.status==='pending').length,  
@@ -489,28 +516,47 @@ export default function SubAdminPage() {
               <div style={{padding:'40px',textAlign:'center',color:'#8f5676',fontSize:'13px'}}>No reports found</div>
             ) : (
             <div style={{display:'flex',flexDirection:'column',gap:'10px'}}>
-              {reports.map(r=>(
+              {reports.map(r=>{
+                const busy = reportActionLoading === r.id
+                return (
                 <div key={r.id} style={{background:'rgba(255,255,255,0.72)',border:'1px solid rgba(230,63,136,0.12)',borderRadius:'14px',padding:'18px 20px'}}>
                   <div style={{display:'flex',alignItems:'flex-start',gap:'12px'}}>
                     <div style={{width:'38px',height:'38px',borderRadius:'50%',flexShrink:0,
-                      background:sevBg[r.severity] ?? sevBg.medium,border:`1px solid ${(sevColor[r.severity] ?? sevColor.medium)}40`,
+                      background:reportStatusBg[r.status] ?? reportStatusBg.open,border:`1px solid ${(reportStatusColor[r.status] ?? reportStatusColor.open)}40`,
                       display:'flex',alignItems:'center',justifyContent:'center',fontSize:'16px'}}>🚩</div>
                     <div style={{flex:1}}>
                       <div style={{display:'flex',alignItems:'center',gap:'8px',marginBottom:'4px',flexWrap:'wrap'}}>
                         <span style={{fontSize:'14px',fontWeight:500,color:'#4a1a39'}}>
                           {r.reported}
                         </span>
-                        <Pill label={r.severity ?? 'medium'} color={sevColor[r.severity] ?? sevColor.medium} bg={sevBg[r.severity] ?? sevBg.medium}/>
-                        <Pill label={(r.status ?? '').replace('_',' ')}
-                          color={r.status==='resolved'?'rgba(34,197,94,0.8)':'rgba(230,63,136,0.8)'}
-                          bg={r.status==='resolved'?'rgba(34,197,94,0.08)':'rgba(230,63,136,0.08)'}/>
+                        <span style={{fontSize:'11px',color:'#8f5676'}}>({r.reported_email})</span>
+                        <Pill label={r.status} color={reportStatusColor[r.status] ?? reportStatusColor.open} bg={reportStatusBg[r.status] ?? reportStatusBg.open}/>
                       </div>
-                      <p style={{fontSize:'13px',color:'#7f4968',marginBottom:'6px',lineHeight:1.5}}>{r.reason}</p>
-                      <p style={{fontSize:'11px',color:'#8f5676'}}>Reported by <strong style={{color:'#7a3b60'}}>{r.reporter}</strong> · {r.time ?? r.created_at}</p>
+                      <p style={{fontSize:'13px',color:'#7f4968',marginBottom:'4px',lineHeight:1.5}}>
+                        <strong>{REASON_LABELS[r.reason] ?? r.reason}</strong>
+                        {r.description && <>: {r.description}</>}
+                      </p>
+                      <p style={{fontSize:'11px',color:'#8f5676'}}>
+                        Reported by <strong style={{color:'#7a3b60'}}>{r.reporter}</strong> ({r.reporter_email}) · {formatDate(r.created_at)}
+                      </p>
                     </div>
+                    {r.status==='open'&&(
+                      <div style={{display:'flex',gap:'6px',flexShrink:0}}>
+                        <button disabled={busy} onClick={()=>handleReportAction(r.id,'actioned')}
+                          style={{padding:'6px 12px',borderRadius:'8px',fontSize:'11px',cursor:busy?'wait':'pointer',fontFamily:"'Jost',sans-serif",
+                            opacity:busy?0.5:1,background:'rgba(34,197,94,0.1)',border:'1px solid rgba(34,197,94,0.3)',color:'#16a34a'}}>
+                          ✓ Actioned
+                        </button>
+                        <button disabled={busy} onClick={()=>handleReportAction(r.id,'dismissed')}
+                          style={{padding:'6px 12px',borderRadius:'8px',fontSize:'11px',cursor:busy?'wait':'pointer',fontFamily:"'Jost',sans-serif",
+                            opacity:busy?0.5:1,background:'rgba(255,255,255,0.86)',border:'1px solid rgba(230,63,136,0.2)',color:'#8f5676'}}>
+                          Dismiss
+                        </button>
+                      </div>
+                    )}
                   </div>
                 </div>
-              ))}
+              )})}
             </div>
             )
           )}

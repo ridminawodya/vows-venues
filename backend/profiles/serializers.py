@@ -131,8 +131,15 @@ class UserActionSerializer(serializers.ModelSerializer):
     
 
 class MatchInterestSerializer(serializers.ModelSerializer):
-    initiator_name = serializers.CharField(source='initiator.full_name', read_only=True)
-    target_name = serializers.CharField(source='target.full_name', read_only=True)
+    # Anonymous matchmaking: the real name never goes over the wire until
+    # both sides have explicitly confirmed they're a couple (see
+    # MatchCardSerializer.get_full_name) — not just once contact is paid
+    # for. This previously leaked real names via initiator.full_name /
+    # target.full_name regardless of unlock status; both fields are now
+    # permanently null here since nothing legitimately needs a name from
+    # this endpoint (the frontend shows "Anonymous Match" instead).
+    initiator_name = serializers.SerializerMethodField()
+    target_name = serializers.SerializerMethodField()
     mutual = serializers.ReadOnlyField()
     contact_unlocked = serializers.ReadOnlyField()
     direction = serializers.SerializerMethodField()
@@ -142,6 +149,12 @@ class MatchInterestSerializer(serializers.ModelSerializer):
         if not request or not hasattr(request.user, 'profile'):
             return None
         return 'sent' if obj.initiator_id == request.user.profile.id else 'received'
+
+    def get_initiator_name(self, obj):
+        return None
+
+    def get_target_name(self, obj):
+        return None
  
     class Meta:
         model = MatchInterest
@@ -205,8 +218,41 @@ class MatchCardSerializer(serializers.ModelSerializer):
         request = self.context.get('request')
         if not request or not hasattr(request.user, 'profile'):
             return 0
-        mr = MatchResult.objects.filter(profile_a=request.user.profile, profile_b=obj).first()
-        return float(mr.overall_score) if mr else 0
+        me = request.user.profile
+        mr = MatchResult.objects.filter(profile_a=me, profile_b=obj).first()
+        if mr:
+            return float(mr.overall_score)
+
+        # Prefer the richer matchmaking-trial algorithm when both sides
+        # have a linked trial record (profiles.Profile.source_personal_info
+        # — set for anyone who came through the trial flow, which is
+        # everyone in the current seed data). This is the same weighted
+        # partial-credit algorithm matchmaking/dashboard shows during the
+        # anonymous pre-registration trial, so a registered user's real
+        # compatibility score is computed with real preference data
+        # instead of the mostly-empty HardConstraint/SoftPreference tables
+        # below (which most profiles never configure).
+        my_trial = getattr(me, 'source_personal_info', None)
+        candidate_trial = getattr(obj, 'source_personal_info', None)
+        if my_trial and candidate_trial:
+            try:
+                from matchmaking.views import compute_compatibility
+                from matchmaking.models import PartnerPreference
+                my_prefs = PartnerPreference.objects.filter(personal_info=my_trial).first()
+                return float(compute_compatibility(candidate_trial, my_trial, my_prefs))
+            except Exception:
+                pass
+
+        # No cached MatchResult yet — recompute_matches_for_user is an async
+        # task nobody actually triggers in this environment, so the cache
+        # table is effectively always empty and every card would otherwise
+        # show a misleading 0% match. Compute live instead as a fallback.
+        try:
+            from matching.engine import MatchEngine
+            result = MatchEngine().score_pair(me, obj)
+            return float(result['overall_score']) if result else 0
+        except Exception:
+            return 0
  
     def _my_interest(self, obj):
         request = self.context.get('request')

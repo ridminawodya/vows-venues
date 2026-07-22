@@ -18,13 +18,22 @@ class CoupleProfileSerializer(serializers.ModelSerializer):
 
 
 class CoupleProposalSerializer(serializers.ModelSerializer):
-    partner_email = serializers.EmailField(source='partner_user.email', read_only=True)
+    # Fixed, absolute reference to who proposed — NOT "my partner". Kept
+    # for cases that care who initiated regardless of viewer (e.g. audit).
     initiator_email = serializers.EmailField(source='user.email', read_only=True)
 
     # NEW — resolved relative to request.user, so these always mean
     # "the other person in this couple", regardless of am_i_initiator.
     # Lets the frontend show a personal-details reveal on confirmation
     # without guessing which mutual match it corresponds to.
+    #
+    # partner_email was previously a static source='partner_user.email'
+    # field — always the invited side's email regardless of who's asking.
+    # That meant whoever WAS partner_user saw their own email labeled
+    # "partner_email" (e.g. the "My Partner" card showing your own
+    # address back to you). Now a SerializerMethodField like the rest of
+    # the partner_* fields, so it's correct for both sides of the couple.
+    partner_email = serializers.SerializerMethodField()
     partner_profile_id = serializers.SerializerMethodField()
     partner_name = serializers.SerializerMethodField()
     # Only meaningful once confirmed — this is the real, non-anonymous
@@ -59,6 +68,10 @@ class CoupleProposalSerializer(serializers.ModelSerializer):
     def _other_profile(self, obj):
         other = self._other_user(obj)
         return Profile.objects.filter(user=other).first() if other else None
+
+    def get_partner_email(self, obj):
+        other = self._other_user(obj)
+        return other.email if other else None
 
     def get_partner_profile_id(self, obj):
         profile = self._other_profile(obj)

@@ -24,6 +24,8 @@ import {
   Check,
   Loader2,
   ShieldCheck,
+  Flag,
+  X,
 } from "lucide-react";
 
 import CoupleRoomShell from "../../Coupleroomshell";
@@ -39,12 +41,15 @@ import {
   confirmCoupleProposal,
   declineCoupleProposal,
   CoupleProfileDTO,
-  fetchCards,
+  fetchCardById,
   MatchCard,
   listConversations,
   fetchMessages,
   sendMessage,
   ChatMessage,
+  endMatch,
+  reportUser,
+  REPORT_REASONS,
 } from "../lib/matchApi";
 
 // Confirmed couples land in the same shared Wedding Services area that
@@ -65,7 +70,6 @@ type CtaKind = "propose" | "waiting" | "respond" | "blocked";
 
 export default function CoupleRoomPage() {
   const router = useRouter();
-  const { renderMatchInterface, matchModals } = useMatchInterface();
 
   const [loading, setLoading] = useState(true);
   const [myCouple, setMyCouple] = useState<CoupleProfileDTO | null>(null);
@@ -80,6 +84,14 @@ export default function CoupleRoomPage() {
   const [draft, setDraft] = useState("");
   const [sending, setSending] = useState(false);
   const bottomRef = useRef<HTMLDivElement>(null);
+
+  const [confirmingEnd, setConfirmingEnd] = useState(false);
+  const [endingMatch, setEndingMatch] = useState(false);
+  const [showReportPanel, setShowReportPanel] = useState(false);
+  const [reportReason, setReportReason] = useState(REPORT_REASONS[0].value);
+  const [reportDescription, setReportDescription] = useState("");
+  const [submittingReport, setSubmittingReport] = useState(false);
+  const [reportSent, setReportSent] = useState(false);
 
   const selected =
     mutualMatches.find((m) => m.interest.id === selectedId) ?? mutualMatches[0] ?? null;
@@ -103,10 +115,9 @@ export default function CoupleRoomPage() {
         return;
       }
 
-      const [pending, interests, cards, convs] = await Promise.all([
+      const [pending, interests, convs] = await Promise.all([
         listPendingCoupleProposals(),
         listMyInterests(),
-        fetchCards().catch(() => [] as MatchCard[]),
         listConversations().catch(() => []),
       ]);
       setPendingProposals(pending);
@@ -132,12 +143,17 @@ export default function CoupleRoomPage() {
             ? convs.find((c) => c.id === conversationId)
             : undefined;
 
+          // fetchCardById (not the general feed) — the feed excludes anyone
+          // the viewer already sent interest to, which would otherwise leave
+          // the initiator's own side of the match with a blank/"0%" card.
+          const card = await fetchCardById(otherProfileId).catch(() => null);
+
           return {
             interest,
             otherProfileId,
             conversationId,
             otherUserId: conv?.other_user?.id ?? null,
-            card: cards.find((c) => c.id === otherProfileId) ?? null,
+            card,
           };
         })
       );
@@ -152,6 +168,12 @@ export default function CoupleRoomPage() {
     }
     setLoading(false);
   };
+
+  // Passing load(true) as the "chat just unlocked" callback means paying
+  // to unlock chat refetches immediately instead of waiting up to
+  // STATUS_POLL_MS for the background poll to notice — so the page
+  // switches straight into the chat view rather than looking stuck.
+  const { renderMatchInterface, matchModals } = useMatchInterface(() => load(true));
 
   useEffect(() => {
     load();
@@ -271,6 +293,37 @@ export default function CoupleRoomPage() {
     }
   };
 
+  const handleEndMatch = async () => {
+    if (!selected) return;
+    setEndingMatch(true);
+    try {
+      await endMatch(selected.interest.id);
+      setMutualMatches((prev) => prev.filter((m) => m.interest.id !== selected.interest.id));
+      setSelectedId(null);
+      setConfirmingEnd(false);
+    } catch (err) {
+      console.error("Failed to end match", err);
+      setError("Could not end this match. Please try again.");
+    } finally {
+      setEndingMatch(false);
+    }
+  };
+
+  const handleSubmitReport = async () => {
+    if (!selectedOtherUserId) return;
+    setSubmittingReport(true);
+    try {
+      await reportUser(selectedOtherUserId, reportReason, reportDescription.trim());
+      setReportSent(true);
+      setReportDescription("");
+    } catch (err) {
+      console.error("Failed to submit report", err);
+      setError("Could not submit your report. Please try again.");
+    } finally {
+      setSubmittingReport(false);
+    }
+  };
+
   // Couple CTA for a given match, derived from couple + pending state.
   const ctaFor = (otherProfileId: number): { kind: CtaKind; proposalId?: number } => {
     if (myCouple?.exists && myCouple.partner_profile_id === otherProfileId) {
@@ -295,9 +348,7 @@ export default function CoupleRoomPage() {
 
   // ── Reveal (shown once, right after confirmation) ───────────────────
   if (revealedCouple) {
-    const revealedEmail = revealedCouple.am_i_initiator
-      ? revealedCouple.partner_email
-      : revealedCouple.initiator_email;
+    const revealedEmail = revealedCouple.partner_email;
 
     return (
       <CoupleRoomShell>
@@ -531,6 +582,121 @@ export default function CoupleRoomPage() {
                   <p className="text-xs" style={{ color: "var(--text-muted)" }}>
                     You're already in a confirmed couple, so you can't start a new one here.
                   </p>
+                )}
+              </div>
+
+              {/* Not Interested / Report */}
+              <div
+                className="rounded-3xl p-5 border border-white/10 space-y-3"
+                style={{ background: "var(--bg-card)" }}
+              >
+                {!confirmingEnd ? (
+                  <div className="flex gap-2">
+                    <button
+                      onClick={() => setConfirmingEnd(true)}
+                      className="flex-1 py-2.5 rounded-xl text-xs font-bold disabled:opacity-50"
+                      style={{ color: "var(--text-muted)", border: "1px solid rgba(255,255,255,0.1)" }}
+                    >
+                      Not Interested
+                    </button>
+                    <button
+                      onClick={() => {
+                        setShowReportPanel((v) => !v);
+                        setReportSent(false);
+                      }}
+                      className="px-4 py-2.5 rounded-xl text-xs font-bold flex items-center gap-1.5"
+                      style={{ color: "#f87171", border: "1px solid rgba(248,113,113,0.3)" }}
+                    >
+                      <Flag className="w-3.5 h-3.5" /> Report
+                    </button>
+                  </div>
+                ) : (
+                  <div className="space-y-2">
+                    <p className="text-xs" style={{ color: "var(--text-muted)" }}>
+                      This will end the match for both of you. Are you sure?
+                    </p>
+                    <div className="flex gap-2">
+                      <button
+                        onClick={handleEndMatch}
+                        disabled={endingMatch}
+                        className="flex-1 py-2.5 rounded-xl text-xs font-bold text-white disabled:opacity-50 flex items-center justify-center gap-1.5"
+                        style={{ background: "#dc2626" }}
+                      >
+                        {endingMatch && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                        Yes, Not Interested
+                      </button>
+                      <button
+                        onClick={() => setConfirmingEnd(false)}
+                        disabled={endingMatch}
+                        className="px-4 py-2.5 rounded-xl text-xs font-bold disabled:opacity-50"
+                        style={{ color: "var(--text-muted)" }}
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {showReportPanel && (
+                  <div
+                    className="rounded-2xl p-4 space-y-2.5"
+                    style={{ background: "var(--bg-input)" }}
+                  >
+                    <div className="flex items-center justify-between">
+                      <p className="text-xs font-bold" style={{ color: "var(--text-primary)" }}>
+                        Report this person
+                      </p>
+                      <button onClick={() => setShowReportPanel(false)}>
+                        <X className="w-3.5 h-3.5" style={{ color: "var(--text-muted)" }} />
+                      </button>
+                    </div>
+
+                    {reportSent ? (
+                      <p className="text-xs" style={{ color: "var(--text-muted)" }}>
+                        Thanks — your report has been sent to our safety team for review.
+                      </p>
+                    ) : (
+                      <>
+                        <select
+                          value={reportReason}
+                          onChange={(e) => setReportReason(e.target.value)}
+                          className="w-full px-3 py-2 rounded-xl text-xs outline-none"
+                          style={{
+                            background: "var(--bg-card)",
+                            color: "var(--text-primary)",
+                            border: "1px solid rgba(255,255,255,0.1)",
+                          }}
+                        >
+                          {REPORT_REASONS.map((r) => (
+                            <option key={r.value} value={r.value}>
+                              {r.label}
+                            </option>
+                          ))}
+                        </select>
+                        <textarea
+                          value={reportDescription}
+                          onChange={(e) => setReportDescription(e.target.value)}
+                          placeholder="Add any details that will help our team (optional)"
+                          rows={3}
+                          className="w-full px-3 py-2 rounded-xl text-xs outline-none resize-none"
+                          style={{
+                            background: "var(--bg-card)",
+                            color: "var(--text-primary)",
+                            border: "1px solid rgba(255,255,255,0.1)",
+                          }}
+                        />
+                        <button
+                          onClick={handleSubmitReport}
+                          disabled={submittingReport}
+                          className="w-full py-2.5 rounded-xl text-xs font-bold text-white disabled:opacity-50 flex items-center justify-center gap-1.5"
+                          style={{ background: "#dc2626" }}
+                        >
+                          {submittingReport && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                          Submit Report
+                        </button>
+                      </>
+                    )}
+                  </div>
                 )}
               </div>
             </div>

@@ -6,9 +6,12 @@ import { Loader2 } from "lucide-react";
 
 interface Match {
   id: number;
-  // Anonymous matchmaking — no name, exact age, exact height, email,
-  // phone, NIC, address, or photo ever comes back from this endpoint.
-  // Only coarse categorical details plus a compatibility score.
+  // TEMP-DEV-NAME-REVEAL: preferred_name is a temporary local-only field —
+  // see matching backend note in matchmaking/views.py. Anonymous
+  // matchmaking normally excludes name, exact age, exact height, email,
+  // phone, NIC, address, or photo from this endpoint. Only coarse
+  // categorical details plus a compatibility score are meant to be exposed.
+  preferred_name?: string;
   age_range: string;
   height_range: string;
   gender: string;
@@ -75,6 +78,17 @@ export default function MatchmakingDashboard() {
   // (rather than through state) so the first request never goes out as
   // "anonymous" while state is still catching up.
   useEffect(() => {
+    // This trial pool (matchmaking.PersonalInfo) is a completely separate
+    // candidate pool and compatibility algorithm from the real
+    // post-registration one (profiles.Profile, shown in Couple Room) — an
+    // already-registered account landing here would see a DIFFERENT
+    // anonymous "match" with a different score, which looks like a sync
+    // bug but is really just two disconnected systems. Once registered,
+    // send them to their real dashboard instead of letting this page load.
+    if (typeof window !== "undefined" && localStorage.getItem("access_token")) {
+      router.push("/proposal_consent/marriage_seeker");
+      return;
+    }
     const stored = typeof window !== "undefined" ? localStorage.getItem(TRIAL_EMAIL_KEY) : null;
     if (stored) setViewerEmail(stored);
     getMatchData(stored || "anonymous");
@@ -230,7 +244,7 @@ export default function MatchmakingDashboard() {
                     <div className="flex justify-between items-start gap-4 mb-4">
                       <div>
                         <div className="flex items-center gap-2">
-                          <h4 className="font-cormorant text-2xl text-[#4a1a39] font-light">Anonymous Member</h4>
+                          <h4 className="font-cormorant text-2xl text-[#4a1a39] font-light">{match.preferred_name || "Anonymous Member"}</h4>
                           {match.horoscope_available && (
                             <span className="bg-emerald-500/10 text-emerald-600 border border-emerald-500/25 text-[8px] px-2 py-0.5 tracking-widest uppercase font-semibold rounded-full">Horoscope Up</span>
                           )}
@@ -284,7 +298,7 @@ export default function MatchmakingDashboard() {
               >
                 <div className="flex justify-between items-start border-b pb-4 mb-6" style={{ borderColor: "var(--mm-border)" }}>
                   <div>
-                    <h3 className="font-cormorant text-3xl text-[#cc2d71] font-light">Anonymous Member</h3>
+                    <h3 className="font-cormorant text-3xl text-[#cc2d71] font-light">{selectedMatch.preferred_name || "Anonymous Member"}</h3>
                     <p className="text-[10px] tracking-widest uppercase text-[#7f4968] mt-1">Name and contact stay hidden until you're both confirmed</p>
                   </div>
                   <div className="flex items-center gap-3">

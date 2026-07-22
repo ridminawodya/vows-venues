@@ -152,9 +152,9 @@ class MatchInterest(models.Model):
     flow used by MatchProfileCard / useMatchInterface on the frontend.
  
     A "mutual match" is NOT stored directly — it's derived: it exists
-    when BOTH directions (A->B and B->A) reach status='accepted'.
-    See the `mutual` / `contact_unlocked` properties below, which are
-    exactly what MatchInterestSerializer exposes to the frontend.
+    once the target accepts this row (status='accepted'). See the
+    `mutual` / `contact_unlocked` properties below, which are exactly
+    what MatchInterestSerializer exposes to the frontend.
     """
     STATUS_CHOICES = [
         ('pending', 'Pending'),       # sent, awaiting the target's response
@@ -194,16 +194,16 @@ class MatchInterest(models.Model):
  
     @property
     def mutual(self) -> bool:
-        """True once the target has independently sent + had accepted
-        their own interest back toward the initiator."""
-        return MatchInterest.objects.filter(
-            initiator=self.target, target=self.initiator, status='accepted'
-        ).exists()
+        """True once the target has accepted — both sides are now
+        interested in each other (the initiator by sending it, the target
+        by accepting). A single accepted row is enough; no second,
+        independent reciprocal MatchInterest row is required or ever
+        created by the UI."""
+        return self.status == 'accepted'
 
     @property
     def contact_unlocked(self) -> bool:
-        """Contact details + chat unlock as soon as the initiator pays to
-        unlock the photo — no reciprocal accept required. Still blocked if
-        the target declined, or the initiator withdrew, after the fact."""
-        return self.photo_unlocked and self.status not in ('declined', 'withdrawn')
+        """Contact details + chat unlock as soon as it's mutual, OR the
+        initiator pays to unlock early without waiting on a response."""
+        return self.mutual or (self.photo_unlocked and self.status not in ('declined', 'withdrawn'))
  

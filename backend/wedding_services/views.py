@@ -1,3 +1,4 @@
+from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from django.contrib.auth import get_user_model
 from rest_framework import viewsets, permissions, status
@@ -10,6 +11,7 @@ from .models import (
     Couple,
     WeddingServiceRequest,
     ServiceUnlock,
+    ServicePreference,
     ChatRequest,
     FamilyMember,
     BlockedProfile,
@@ -123,6 +125,61 @@ class ServiceUnlockConsentView(APIView):
 
         serializer = ServiceUnlockSerializer(unlock, context={"request": request})
         return Response(serializer.data)
+
+
+# ──────────────────────────────────────────────────────────────────────────
+# Per-service preference matching
+# GET /api/wedding-services/service-preferences/
+# PUT /api/wedding-services/service-preferences/<category_id>/
+# ──────────────────────────────────────────────────────────────────────────
+class ServicePreferenceListView(APIView):
+    """Returns every saved preference for the current user's couple, keyed
+    by category id, shaped as {"<category_id>": {"you": {...}, "partner": {...}}}
+    so it maps directly onto the frontend's PrefMap."""
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get(self, request):
+        couple = get_active_couple(request.user)
+        if not couple:
+            return Response({})
+
+        prefs = ServicePreference.objects.filter(couple=couple).select_related("category")
+        result = {}
+        for pref in prefs:
+            entry = result.setdefault(str(pref.category_id), {})
+            role = "you" if pref.user_id == request.user.id else "partner"
+            entry[role] = pref.choices
+        return Response(result)
+
+
+class ServicePreferenceDetailView(APIView):
+    """Upserts the current user's choices for one category."""
+    permission_classes = [permissions.IsAuthenticated]
+
+    def put(self, request, category_id):
+        couple = get_active_couple(request.user)
+        if not couple:
+            return Response({"detail": "No matched partner found."}, status=status.HTTP_400_BAD_REQUEST)
+
+        category = get_object_or_404(ServiceCategory, pk=category_id, is_active=True)
+
+        choices = request.data.get("choices", {})
+        if not isinstance(choices, dict):
+            return Response({"detail": "choices must be an object."}, status=status.HTTP_400_BAD_REQUEST)
+
+        pref, _ = ServicePreference.objects.update_or_create(
+            couple=couple, category=category, user=request.user,
+            defaults={"choices": choices},
+        )
+        partner_pref = ServicePreference.objects.filter(
+            couple=couple, category=category
+        ).exclude(user=request.user).first()
+
+        return Response({
+            "category_id": category.id,
+            "you": pref.choices,
+            "partner": partner_pref.choices if partner_pref else None,
+        })
 
 
 # ──────────────────────────────────────────────────────────────────────────
