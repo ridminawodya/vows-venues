@@ -179,6 +179,17 @@ class Availability(models.Model):
         default=""
     )
 
+    # JSON-encoded list of {id, reason} bookings for this date — the
+    # source of truth for the vendor dashboard's cart. `booking_reason`
+    # (a "; "-joined string) is kept in sync alongside it only as a
+    # human-readable fallback/legacy display value; it isn't safe to
+    # split back into individual bookings if a reason itself contains
+    # a semicolon.
+    bookings_json = models.TextField(
+        blank=True,
+        default=""
+    )
+
     cancel_reason = models.TextField(
         blank=True,
         default=""
