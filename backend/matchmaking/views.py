@@ -191,7 +191,11 @@ class PersonalInfoCardSerializer(serializers.ModelSerializer):
     class Meta:
         model = PersonalInfo
         fields = [
-            'id', 'age_range', 'height_range', 'gender', 'province', 'district',
+            # TEMP-DEV-NAME-REVEAL: 'preferred_name' added below for local
+            # testing only — remove this field to restore full anonymity
+            # (this endpoint is AllowAny / public). Do not push/merge with
+            # this line present.
+            'id', 'preferred_name', 'age_range', 'height_range', 'gender', 'province', 'district',
             'occupation', 'religion', 'caste', 'horoscope_available',
             'family_background', 'compatibility',
         ]

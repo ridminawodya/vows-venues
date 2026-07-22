@@ -6,6 +6,8 @@ from .views import (
     WeddingServiceRequestViewSet,
     ServiceUnlockStatusView,
     ServiceUnlockConsentView,
+    ServicePreferenceListView,
+    ServicePreferenceDetailView,
     ChatRequestViewSet,
     FamilyMemberViewSet,
     FamilyDashboardView,
@@ -22,6 +24,8 @@ router.register("blocked-profiles", BlockedProfileViewSet, basename="blocked-pro
 urlpatterns = [
     path("unlock-status/", ServiceUnlockStatusView.as_view(), name="service-unlock-status"),
     path("unlock-status/consent/", ServiceUnlockConsentView.as_view(), name="service-unlock-consent"),
+    path("service-preferences/", ServicePreferenceListView.as_view(), name="service-preference-list"),
+    path("service-preferences/<int:category_id>/", ServicePreferenceDetailView.as_view(), name="service-preference-detail"),
     path("family-dashboard/", FamilyDashboardView.as_view(), name="family-dashboard"),
     path("", include(router.urls)),
 ]

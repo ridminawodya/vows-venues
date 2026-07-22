@@ -42,8 +42,8 @@ export default function IncomingMatchRequestsPanel() {
       triggerNotification(
         action === "accept" ? "Request Accepted" : "Request Declined",
         action === "accept"
-          ? `You accepted ${interest.initiator_name}'s interest.`
-          : `You declined ${interest.initiator_name}'s request — they won't be able to chat with you.`,
+          ? "You accepted their interest."
+          : "You declined their request — they won't be able to chat with you.",
         action === "accept" ? "consent" : "alert"
       );
       refresh();
