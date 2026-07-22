@@ -86,28 +86,28 @@ export default function AuthLayout({ children, step, quote }: AuthLayoutProps) {
     <div
       className="vv-bg vv-auth-theme min-h-screen flex items-center justify-center p-4 relative"
       style={{
-        background: "radial-gradient(circle at 16% 22%, rgba(255,145,195,0.28) 0%, transparent 30%), radial-gradient(circle at 86% 80%, rgba(230,63,136,0.24) 0%, transparent 33%), radial-gradient(circle at 50% 8%, rgba(255,191,220,0.2) 0%, transparent 28%), linear-gradient(135deg, #fff1f8 0%, #ffd9ea 45%, #ffc6e1 100%)",
+        background: "radial-gradient(circle at 16% 22%, rgba(198,161,91,0.14) 0%, transparent 30%), radial-gradient(circle at 86% 80%, rgba(101,29,50,0.08) 0%, transparent 33%), radial-gradient(circle at 50% 8%, rgba(255,255,255,0.3) 0%, transparent 28%), linear-gradient(135deg, #FEFDFB 0%, #FCFBF7 45%, #F4F1EA 100%)",
       }}
     >
       <DreamyLayeredPetals/>
       <div className="pattern-overlay"/>
 
       {/* ambient blobs */}
-      <div className="fixed pointer-events-none" style={{top:'-10%',left:'-10%',width:'500px',height:'500px',borderRadius:'50%',background:'radial-gradient(circle,rgba(255,142,178,0.2) 0%,transparent 70%)',animation:'orbFloat 12s ease-in-out infinite'}}/>
-      <div className="fixed pointer-events-none" style={{bottom:'-15%',right:'-10%',width:'600px',height:'600px',borderRadius:'50%',background:'radial-gradient(circle,rgba(230,63,136,0.22) 0%,transparent 70%)',animation:'orbFloat 9s ease-in-out infinite reverse'}}/>
+      <div className="fixed pointer-events-none" style={{top:'-10%',left:'-10%',width:'500px',height:'500px',borderRadius:'50%',background:'radial-gradient(circle,rgba(198,161,91,0.14) 0%,transparent 70%)',animation:'orbFloat 12s ease-in-out infinite'}}/>
+      <div className="fixed pointer-events-none" style={{bottom:'-15%',right:'-10%',width:'600px',height:'600px',borderRadius:'50%',background:'radial-gradient(circle,rgba(101,29,50,0.12) 0%,transparent 70%)',animation:'orbFloat 9s ease-in-out infinite reverse'}}/>
 
       <div className="relative z-10 w-full max-w-5xl mx-auto">
         <div className="grid lg:grid-cols-[1fr_1.15fr] glass-card overflow-hidden" style={{minHeight:'700px'}}>
 
           {/* ── LEFT panel ── */}
           <div className="relative flex flex-col items-center justify-between py-14 px-10 overflow-hidden"
-            style={{background:'linear-gradient(165deg, rgba(255,206,230,0.92) 0%, rgba(247,172,211,0.9) 45%, rgba(229,133,191,0.88) 100%)'}}>
+            style={{background:'linear-gradient(165deg, rgba(101,29,50,0.94) 0%, rgba(78,22,38,0.92) 45%, rgba(46,13,22,0.94) 100%)'}}>
             <div className="gold-corner gold-corner-tl"/><div className="gold-corner gold-corner-bl"/>
 
             {/* Rotating mandala bg */}
             <div className="absolute inset-0 flex items-center justify-center opacity-[0.025] pointer-events-none" style={{animation:'rotateSlow 80s linear infinite'}}>
               <svg viewBox="0 0 300 300" width="300" height="300">
-                <g stroke="#e63f88" strokeWidth="0.5" fill="none">
+                <g stroke="#C6A15B" strokeWidth="0.5" fill="none">
                   {[...Array(16)].map((_,i)=>(
                     <g key={i} transform={`rotate(${i*22.5} 150 150)`}>
                       <line x1="150" y1="20" x2="150" y2="80"/>
@@ -127,7 +127,7 @@ export default function AuthLayout({ children, step, quote }: AuthLayoutProps) {
                     fontFamily: "'Cormorant Garamond',serif",
                     fontWeight: 600,
                     letterSpacing: '0.02em',
-                    color: '#5e1f47',
+                    color: '#FDF8F0',
                     fontSize: '46px',
                     lineHeight: '1.02',
                   }}
@@ -137,7 +137,7 @@ export default function AuthLayout({ children, step, quote }: AuthLayoutProps) {
                 <div
                   style={{
                     fontFamily: "'Jost',sans-serif",
-                    color: '#aa4d8f',
+                    color: '#D8BE84',
                     letterSpacing: '0.22em',
                     textTransform: 'uppercase',
                     fontSize: '13px',
@@ -156,7 +156,7 @@ export default function AuthLayout({ children, step, quote }: AuthLayoutProps) {
                   alt="Vows and Venues"
                   width={250}
                   height={250}
-                  className="mx-auto h-[250px] w-[250px] rounded-full object-cover shadow-[0_16px_40px_rgba(230,56,136,0.26)]"
+                  className="mx-auto h-[250px] w-[250px] rounded-full object-cover shadow-[0_16px_40px_rgba(0,0,0,0.35)]"
                   priority
                 />
               </div>
@@ -166,7 +166,7 @@ export default function AuthLayout({ children, step, quote }: AuthLayoutProps) {
             {/* Quote */}
             <div className="relative z-10 text-center px-2">
              
-              <p style={{fontFamily:"'Cormorant Garamond',serif",fontStyle:'italic',color:'rgba(80,24,58,0.72)',fontSize:'19px',lineHeight:'1.65'}}>
+              <p style={{fontFamily:"'Cormorant Garamond',serif",fontStyle:'italic',color:'rgba(253,248,240,0.82)',fontSize:'19px',lineHeight:'1.65'}}>
                 {quote||'Every great love story begins with a single step.'}
               </p>
               
@@ -182,7 +182,7 @@ export default function AuthLayout({ children, step, quote }: AuthLayoutProps) {
                   </div>
                 ))}
               </div>
-              <p className="text-center mt-3" style={{fontSize:'12px',letterSpacing:'0.12em',color:'rgba(94,31,71,0.9)',textTransform:'uppercase'}}>{t.trusted}</p>
+              <p className="text-center mt-3" style={{fontSize:'12px',letterSpacing:'0.12em',color:'rgba(216,190,132,0.9)',textTransform:'uppercase'}}>{t.trusted}</p>
             </div>
           </div>
 
@@ -190,7 +190,7 @@ export default function AuthLayout({ children, step, quote }: AuthLayoutProps) {
           <div
             className="relative flex flex-col"
             style={{
-              background: 'linear-gradient(180deg, rgba(255,246,252,0.95) 0%, rgba(248,224,240,0.96) 100%)',
+              background: 'linear-gradient(180deg, rgba(255,255,255,0.98) 0%, rgba(252,251,247,0.98) 100%)',
             }}
           >
 
@@ -198,8 +198,8 @@ export default function AuthLayout({ children, step, quote }: AuthLayoutProps) {
             <div
               className="flex items-center justify-between px-8 py-4 border-b"
               style={{
-                borderColor:'rgba(198,93,148,0.35)',
-                background: '#f8d8e9',
+                borderColor:'rgba(198,161,91,0.3)',
+                background: '#F4F1EA',
               }}
             >
               {/* Step indicator */}
@@ -214,18 +214,18 @@ export default function AuthLayout({ children, step, quote }: AuthLayoutProps) {
                           ${i>step?'step-dot-todo':''}`}
                           style={{
                             width:'34px',height:'34px',fontSize:'13px',
-                            color: i===step?'#ffffff': i<step?'#fff':'rgba(183,40,106,0.28)',
+                            color: i===step?'#ffffff': i<step?'#fff':'rgba(101,29,50,0.32)',
                             fontFamily:"'Jost',sans-serif",fontWeight: i===step?600:400
                           }}>
                           {i<step?'✓':i+1}
                         </div>
                         <span style={{
                           fontSize:'10px',whiteSpace:'nowrap',fontFamily:"'Jost',sans-serif",fontWeight:400,
-                          color: i===step?'#cc2d71': i<step?'rgba(183,40,106,0.72)':'rgba(183,40,106,0.35)'
+                          color: i===step?'#651D32': i<step?'rgba(101,29,50,0.72)':'rgba(101,29,50,0.35)'
                         }}>{s}</span>
                       </div>
                       {i<stepLabels.length-1&&(
-                        <div className="mb-5 mx-2" style={{width:'28px',height:'1px',background:i<step?'rgba(230,63,136,0.52)':'rgba(230,63,136,0.2)'}}/>
+                        <div className="mb-5 mx-2" style={{width:'28px',height:'1px',background:i<step?'rgba(198,161,91,0.55)':'rgba(198,161,91,0.22)'}}/>
                       )}
                     </div>
                   ))}
@@ -233,13 +233,13 @@ export default function AuthLayout({ children, step, quote }: AuthLayoutProps) {
               ):<div/>}
 
               {/* Language switcher */}
-              <div className="flex gap-0.5 p-1 rounded-full" style={{background:'#f8d8e9',border:'1px solid rgba(198,93,148,0.35)'}}>
+              <div className="flex gap-0.5 p-1 rounded-full" style={{background:'#F4F1EA',border:'1px solid rgba(198,161,91,0.3)'}}>
                 {(['EN','SI','TA'] as const).map((l,i)=>(
                   <button key={l} onClick={()=>setLang(l)}
                     className="px-3 py-1 rounded-full text-xs transition-all font-body"
                     style={lang===l
-                      ? {background:'linear-gradient(135deg,#ff8eb2,#e63f88)',color:'#fff',fontWeight:600}
-                      : {color:'rgba(94,31,71,0.82)',cursor:'pointer'}}>
+                      ? {background:'linear-gradient(135deg,#7A2740,#651D32)',color:'#fff',fontWeight:600}
+                      : {color:'rgba(101,29,50,0.82)',cursor:'pointer'}}>
                     {l==='SI'?'සි':l==='TA'?'த':l}
                   </button>
                 ))}

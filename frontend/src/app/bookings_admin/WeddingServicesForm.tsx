@@ -239,7 +239,7 @@ export default function WeddingServicesForm({ onComplete }: WeddingServicesFormP
 
   return (
     <div className="max-w-4xl mx-auto p-6 bg-white rounded-3xl shadow-xl border border-gray-100">
-      <h2 className="text-3xl font-extrabold text-[#6B21A8] mb-2 text-center">
+      <h2 className="text-3xl font-extrabold text-[#651D32] mb-2 text-center">
         Custom Wedding Packages
       </h2>
       <p className="text-gray-500 mb-6 text-center text-sm">
@@ -449,7 +449,7 @@ export default function WeddingServicesForm({ onComplete }: WeddingServicesFormP
                 }
                 className={`p-3 rounded-xl border text-center cursor-pointer select-none transition-all duration-200 ${
                   formData[service.key as keyof FormDataType]
-                    ? "bg-[#6B21A8] text-white border-[#6B21A8] shadow-md"
+                    ? "bg-[#651D32] text-white border-[#651D32] shadow-md"
                     : "bg-gray-50 text-gray-700 hover:bg-gray-100 border-gray-200"
                 }`}
               >
@@ -481,7 +481,7 @@ export default function WeddingServicesForm({ onComplete }: WeddingServicesFormP
           className={`w-full py-4 rounded-xl font-bold text-white transition-all ${
             isSubmitting
               ? "bg-gray-400 cursor-not-allowed"
-              : "bg-gradient-to-r from-[#6B21A8] to-[#7a1f3d] shadow-lg hover:opacity-95"
+              : "bg-gradient-to-r from-[#651D32] to-[#4E1626] shadow-lg hover:opacity-95"
           }`}
         >
           {isSubmitting ? "Processing Request..." : "Submit Wedding Request"}

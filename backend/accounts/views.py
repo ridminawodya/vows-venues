@@ -6,7 +6,6 @@ from django.contrib.auth import authenticate
 from django.core.mail import send_mail
 from django.utils import timezone
 from django.shortcuts import get_object_or_404
-from django.db import connection
 from wedding.serializers import CoupleProfileSerializer
 from django.views.decorators.cache import never_cache
 from django_ratelimit.decorators import ratelimit
@@ -24,6 +23,7 @@ from matchmaking.models import PersonalInfo
 from profiles.promotion import promote_personal_info_to_profile
 from matchmaking.models import TrialInterest
 from profiles.models import MatchInterest
+from payments.models import Payment
 
 GOOGLE_CLIENT_ID = os.getenv('GOOGLE_CLIENT_ID')
 
@@ -453,6 +453,7 @@ def get_reports(request):
         'reported':       f'{r.reported_user.first_name} {r.reported_user.last_name}',
         'reported_email': r.reported_user.email,
         'reported_id':    r.reported_user.id,
+        'reported_role':  r.reported_user.role,
         'reason':         r.reason,
         'description':    r.description,
         'status':         r.status,
@@ -651,35 +652,38 @@ def subadmin_stats(request):
 
 
 # ── MATCH REVIEW QUEUE ──
+# Backed by real payment-gated match data: a MatchInterest's photo unlock
+# is paid for via a Payment(purpose='photo_unlock'). Once a subadmin
+# approves or rejects that payment (below), its status moves off
+# 'completed' and it naturally drops out of this queue.
 @api_view(['GET'])
 @permission_classes([IsAuthenticated])
 def match_review_queue(request):
     if request.user.role not in ('subadmin', 'admin'):
         return Response({'error': 'Permission denied'}, status=403)
 
-    with connection.cursor() as cursor:
-        cursor.execute("""
-            SELECT
-                m.id,
-                u1.first_name || ' ' || u1.last_name as seeker_name,
-                u2.first_name || ' ' || u2.last_name as matched_partner_name,
-                m.status,
-                m.created_at,
-                'TXN-' || m.id || 'LKR' as transaction_reference,
-                2500.00 as amount
-            FROM accounts_match m
-            JOIN accounts_user u1 ON m.seeker_id = u1.id
-            JOIN accounts_user u2 ON m.partner_id = u2.id
-            WHERE m.status = 'pending_review'
-            ORDER BY m.created_at DESC
-        """)
-        columns = [col[0] for col in cursor.description]
-        data = [dict(zip(columns, row)) for row in cursor.fetchall()]
+    interests = MatchInterest.objects.filter(
+        photo_unlocked=True,
+        photo_payment__status='completed',
+    ).select_related('initiator__user', 'target__user', 'photo_payment').order_by('-photo_payment__created_at')
+
+    data = [{
+        'id': i.photo_payment.id,
+        'seeker_name': f'{i.initiator.user.first_name} {i.initiator.user.last_name}',
+        'matched_partner_name': f'{i.target.user.first_name} {i.target.user.last_name}',
+        'status': i.photo_payment.status,
+        'created_at': i.photo_payment.created_at.isoformat(),
+        'transaction_reference': i.photo_payment.gateway_ref or f'PAY-{i.photo_payment.id}',
+        'amount': str(i.photo_payment.amount_lkr),
+    } for i in interests]
 
     return Response(data)
 
 
 # ── REVIEW MATCH ACTION ──
+# `pk` here is the Payment id (the id the queue above returns). Approve
+# marks it verified so it drops off the queue; reject refunds it and
+# revokes the photo unlock it had granted.
 @api_view(['PATCH'])
 @permission_classes([IsAuthenticated])
 def review_match_action(request, pk):
@@ -687,28 +691,32 @@ def review_match_action(request, pk):
         return Response({'error': 'Permission denied'}, status=403)
 
     action = request.data.get('action')
-    new_status = 'approved' if action == 'approve' else 'rejected'
-
-    with connection.cursor() as cursor:
-        cursor.execute("""
-            UPDATE accounts_match
-            SET status = %s
-            WHERE id = %s
-        """, [new_status, pk])
+    if action not in ('approve', 'reject'):
+        return Response({'error': 'action must be approve or reject'}, status=400)
 
     try:
-        AuditLog.objects.create(
-            actor=request.user,
-            action=f'MATCH_{action.upper()}',
-            target_id=pk,
-            old_value='pending_review',
-            new_value=new_status,
-            ip_address=request.META.get('REMOTE_ADDR'),
-        )
-    except Exception as e:
-        print(f"Audit log bypassed: {e}")
+        payment = Payment.objects.get(pk=pk, purpose='photo_unlock')
+    except Payment.DoesNotExist:
+        return Response({'error': 'Payment not found'}, status=404)
 
-    return Response({'message': f'Match request has been {new_status}.'})
+    old_status = payment.status
+    new_status = 'verified' if action == 'approve' else 'refunded'
+    payment.status = new_status
+    payment.save(update_fields=['status'])
+
+    if action == 'reject':
+        MatchInterest.objects.filter(photo_payment=payment).update(photo_unlocked=False)
+
+    AuditLog.objects.create(
+        actor=request.user,
+        action=f'MATCH_PAYMENT_{action.upper()}',
+        target_id=payment.id,
+        old_value=old_status,
+        new_value=new_status,
+        ip_address=request.META.get('REMOTE_ADDR'),
+    )
+
+    return Response({'message': f'Payment {new_status}.'})
 
 @api_view(['GET'])
 @permission_classes([IsAuthenticated])

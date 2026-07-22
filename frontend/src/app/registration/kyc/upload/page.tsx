@@ -148,14 +148,14 @@ export default function KYCUploadPage() {
         {file ? (
           <div style={{display:'flex',alignItems:'center',gap:'12px',textAlign:'left'}}>
             <div style={{width:'40px',height:'40px',borderRadius:'10px',flexShrink:0,
-              background: file.status==='done'?'rgba(34,197,94,0.1)':'rgba(212,175,55,0.1)',
+              background: file.status==='done'?'rgba(93,107,82,0.1)':'rgba(198,161,91,0.1)',
               display:'flex',alignItems:'center',justifyContent:'center',fontSize:'20px'}}>
               {file.status==='done'?'✅':'⏳'}
             </div>
             <div style={{flex:1,minWidth:0}}>
-              <div style={{fontSize:'13px',fontWeight:500,color:'rgba(253,248,240,0.8)',
+              <div style={{fontSize:'13px',fontWeight:500,color:'rgba(46,43,43,0.8)',
                 overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{file.name}</div>
-              <div style={{fontSize:'11px',color:'rgba(212,175,55,0.4)',marginTop:'2px'}}>
+              <div style={{fontSize:'11px',color:'rgba(198,161,91,0.4)',marginTop:'2px'}}>
                 {file.size} · {file.status==='done'?'Uploaded':'Uploading…'}
               </div>
             </div>
@@ -163,10 +163,10 @@ export default function KYCUploadPage() {
         ) : (
           <>
             <div style={{fontSize:'32px',marginBottom:'8px'}}>☁️</div>
-            <div style={{fontSize:'13px',fontWeight:500,color:'rgba(212,175,55,0.7)',marginBottom:'4px'}}>
+            <div style={{fontSize:'13px',fontWeight:500,color:'rgba(198,161,91,0.7)',marginBottom:'4px'}}>
               Upload {side} of {sel.label}
             </div>
-            <div style={{fontSize:'11px',color:'rgba(212,175,55,0.35)'}}>Drag & drop or click · JPG PNG PDF · max 5MB</div>
+            <div style={{fontSize:'11px',color:'rgba(198,161,91,0.35)'}}>Drag & drop or click · JPG PNG PDF · max 5MB</div>
           </>
         )}
       </div>
@@ -192,7 +192,7 @@ export default function KYCUploadPage() {
         <div className="anim-fade-up" style={{textAlign:'center', padding:'8px 0 4px'}}>
           <div style={{
             width:'64px', height:'64px', borderRadius:'50%', margin:'0 auto 20px',
-            background:'rgba(34,197,94,0.12)', border:'1px solid rgba(34,197,94,0.35)',
+            background:'rgba(93,107,82,0.12)', border:'1px solid rgba(93,107,82,0.35)',
             display:'flex', alignItems:'center', justifyContent:'center', fontSize:'30px'
           }}>
             ✅
@@ -200,7 +200,7 @@ export default function KYCUploadPage() {
           <h1 className="display-title cream-text" style={{fontSize:'32px', marginBottom:'8px'}}>
             Submitted for <span className="gold-text italic">review</span>
           </h1>
-          <p style={{fontSize:'13px', color:'rgba(253,248,240,0.5)', fontWeight:300, lineHeight:1.7, maxWidth:'420px', margin:'0 auto'}}>
+          <p style={{fontSize:'13px', color:'rgba(46,43,43,0.5)', fontWeight:300, lineHeight:1.7, maxWidth:'420px', margin:'0 auto'}}>
             Thanks — your profile and identity documents have been received.
             Our verification team reviews new accounts within <strong style={{color:'rgba(217,188,133,0.9)', fontWeight:500}}>24 hours</strong>.
           </p>
@@ -209,7 +209,7 @@ export default function KYCUploadPage() {
         {/* Status stepper */}
         <div className="anim-fade-up-1" style={{
           margin:'26px 0', padding:'18px 16px', borderRadius:'12px',
-          background:'rgba(212,175,55,0.05)', border:'1px solid rgba(212,175,55,0.15)'
+          background:'rgba(198,161,91,0.05)', border:'1px solid rgba(198,161,91,0.15)'
         }}>
           {steps.map((s, i) => (
             <div key={s.label} style={{display:'flex', alignItems:'flex-start', gap:'12px', position:'relative'}}>
@@ -217,25 +217,25 @@ export default function KYCUploadPage() {
                 <div style={{
                   width:'22px', height:'22px', borderRadius:'50%', flexShrink:0,
                   display:'flex', alignItems:'center', justifyContent:'center', fontSize:'11px', fontWeight:600,
-                  background: s.done ? 'rgba(34,197,94,0.2)' : s.active ? 'rgba(212,175,55,0.2)' : 'rgba(253,248,240,0.06)',
-                  border: s.done ? '1px solid rgba(34,197,94,0.5)' : s.active ? '1px solid rgba(212,175,55,0.6)' : '1px solid rgba(253,248,240,0.15)',
-                  color: s.done ? '#4ade80' : s.active ? '#D9BC85' : 'rgba(253,248,240,0.3)',
+                  background: s.done ? 'rgba(93,107,82,0.2)' : s.active ? 'rgba(198,161,91,0.2)' : 'rgba(46,43,43,0.06)',
+                  border: s.done ? '1px solid rgba(93,107,82,0.5)' : s.active ? '1px solid rgba(198,161,91,0.6)' : '1px solid rgba(46,43,43,0.15)',
+                  color: s.done ? '#5D6B52' : s.active ? '#D8BE84' : 'rgba(46,43,43,0.3)',
                 }}>
                   {s.done ? '✓' : i + 1}
                 </div>
                 {i < steps.length - 1 && (
-                  <div style={{width:'1px', height:'28px', background: s.done ? 'rgba(34,197,94,0.35)' : 'rgba(253,248,240,0.12)'}} />
+                  <div style={{width:'1px', height:'28px', background: s.done ? 'rgba(93,107,82,0.35)' : 'rgba(46,43,43,0.12)'}} />
                 )}
               </div>
               <div style={{paddingBottom:'22px'}}>
                 <div style={{
                   fontSize:'13px', fontWeight: s.active ? 600 : 500,
-                  color: s.done ? 'rgba(253,248,240,0.75)' : s.active ? '#D9BC85' : 'rgba(253,248,240,0.35)',
+                  color: s.done ? 'rgba(46,43,43,0.75)' : s.active ? '#D8BE84' : 'rgba(46,43,43,0.35)',
                 }}>
                   {s.label}
                 </div>
                 {s.active && (
-                  <div style={{fontSize:'11px', color:'rgba(212,175,55,0.45)', marginTop:'3px'}}>
+                  <div style={{fontSize:'11px', color:'rgba(198,161,91,0.45)', marginTop:'3px'}}>
                     A verification specialist is checking your details now
                   </div>
                 )}
@@ -249,7 +249,7 @@ export default function KYCUploadPage() {
             onClick={() => router.push('/')}>
             Return to Homepage →
           </button>
-          <p style={{textAlign:'center', fontSize:'11px', color:'rgba(212,175,55,0.3)'}}>
+          <p style={{textAlign:'center', fontSize:'11px', color:'rgba(198,161,91,0.3)'}}>
             Need help? Contact vowsvenueslaviola@gmail.com
           </p>
         </div>
@@ -260,18 +260,18 @@ export default function KYCUploadPage() {
   return (
     <AuthLayout step={2} quote="Your privacy is sacred — documents stay between you and our team.">
       <div className="anim-fade-up" style={{marginBottom:'20px'}}>
-        <div style={{fontSize:'10px',letterSpacing:'0.2em',textTransform:'uppercase',color:'rgba(212,175,55,0.5)',marginBottom:'8px'}}>Step 3 of 3</div>
+        <div style={{fontSize:'10px',letterSpacing:'0.2em',textTransform:'uppercase',color:'rgba(198,161,91,0.5)',marginBottom:'8px'}}>Step 3 of 3</div>
         <h1 className="display-title cream-text" style={{fontSize:'38px',marginBottom:'6px'}}>
           Verify your <span className="gold-text italic">identity</span>
         </h1>
-        <p style={{fontSize:'13px',color:'rgba(253,248,240,0.35)',fontWeight:300}}>Required for matchmaking. Reviewed by our team only.</p>
+        <p style={{fontSize:'13px',color:'rgba(46,43,43,0.35)',fontWeight:300}}>Required for matchmaking. Reviewed by our team only.</p>
       </div>
 
       {/* Security note */}
       <div className="anim-fade-up-1" style={{display:'flex',gap:'10px',padding:'12px 14px',borderRadius:'10px',marginBottom:'20px',
-        background:'rgba(212,175,55,0.05)',border:'1px solid rgba(212,175,55,0.15)'}}>
+        background:'rgba(198,161,91,0.05)',border:'1px solid rgba(198,161,91,0.15)'}}>
         <span style={{fontSize:'16px',flexShrink:0,marginTop:'1px'}}>🔒</span>
-        <p style={{fontSize:'12px',color:'rgba(212,175,55,0.5)',lineHeight:1.6,fontWeight:300}}>
+        <p style={{fontSize:'12px',color:'rgba(198,161,91,0.5)',lineHeight:1.6,fontWeight:300}}>
           Documents are encrypted and stored securely. Never shared without your explicit consent.
         </p>
       </div>
@@ -302,7 +302,7 @@ export default function KYCUploadPage() {
               ⚠️ {dobError}
             </div>
           )}
-          <p style={{fontSize:'11px',color:'rgba(212,175,55,0.3)',marginTop:'4px'}}>
+          <p style={{fontSize:'11px',color:'rgba(198,161,91,0.3)',marginTop:'4px'}}>
             Must match your identity document · You must be 18 or older
           </p>
         </div>
@@ -315,9 +315,9 @@ export default function KYCUploadPage() {
               <div key={d.value}
                 onClick={() => { setDocType(d.value); setFrontFile(null); setBackFile(null); setFrontError(''); setBackError('') }}
                 className="role-card"
-                style={docType===d.value ? {borderColor:'var(--gold)',background:'rgba(212,175,55,0.08)'} : {}}>
+                style={docType===d.value ? {borderColor:'var(--gold)',background:'rgba(198,161,91,0.08)'} : {}}>
                 <div style={{fontSize:'22px',marginBottom:'4px'}}>{d.icon}</div>
-                <div style={{fontSize:'12px',color:docType===d.value?'#D9BC85':'rgba(212,175,55,0.45)'}}>{d.label}</div>
+                <div style={{fontSize:'12px',color:docType===d.value?'#D8BE84':'rgba(198,161,91,0.45)'}}>{d.label}</div>
               </div>
             ))}
           </div>
@@ -349,7 +349,7 @@ export default function KYCUploadPage() {
             style={{marginBottom:'10px'}}>
             {loading ? 'Submitting…' : 'Submit for Review →'}
           </button>
-          <p style={{textAlign:'center',fontSize:'11px',color:'rgba(212,175,55,0.3)'}}>Our team reviews within 24 hours</p>
+          <p style={{textAlign:'center',fontSize:'11px',color:'rgba(198,161,91,0.3)'}}>Our team reviews within 24 hours</p>
         </div>
 
       </form>

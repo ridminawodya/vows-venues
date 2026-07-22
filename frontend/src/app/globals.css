@@ -12,40 +12,40 @@
    whenever there's something unread, so it reads as alive/bold rather than
    blending into the header. */
 @keyframes bell-pulse-ring {
-  0% { box-shadow: 0 0 0 0 var(--bell-pulse-color, rgba(230, 63, 136, 0.55)); }
-  70% { box-shadow: 0 0 0 10px rgba(230, 63, 136, 0); }
-  100% { box-shadow: 0 0 0 0 rgba(230, 63, 136, 0); }
+  0% { box-shadow: 0 0 0 0 var(--bell-pulse-color, rgba(101, 29, 50, 0.45)); }
+  70% { box-shadow: 0 0 0 10px rgba(101, 29, 50, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(101, 29, 50, 0); }
 }
 
 body {
-  background: #1d0225;
-  color: white;
+  background: #FCFBF7;
+  color: #2E2B2B;
   font-family: sans-serif;
 }
 
 .vv-bg {
   min-height: 100vh;
-  background: linear-gradient(135deg, #17021d 0%, #320435 30%, #0c000f 60%, #0b0011 100%);
+  background: linear-gradient(135deg, #FEFDFB 0%, #FCFBF7 50%, #F4F1EA 100%);
 }
 
 .glass-card {
-  background: rgba(253,248,240,0.04);
+  background: rgba(255,255,255,0.9);
   backdrop-filter: blur(24px);
-  border: 1px solid rgba(197,160,89,0.2);
+  border: 1px solid rgba(198,161,91,0.3);
   border-radius: 24px;
-  box-shadow: 0 32px 64px rgba(0,0,0,0.5);
+  box-shadow: 0 32px 64px rgba(46,43,43,0.14);
 }
 
 .gold-rule {
   height: 1px;
-  background: linear-gradient(90deg, transparent, rgba(197,160,89,0.8), transparent);
+  background: linear-gradient(90deg, transparent, rgba(198,161,91,0.85), transparent);
 }
 
 .gold-corner {
   position: absolute;
   width: 24px;
   height: 24px;
-  border-color: rgba(197,160,89,0.5);
+  border-color: rgba(198,161,91,0.6);
   border-style: solid;
 }
 .gold-corner-tl { top: 12px; left: 12px; border-width: 1px 0 0 1px; }
@@ -56,34 +56,34 @@ body {
   inset: 0;
   pointer-events: none;
   opacity: 0.03;
-  background-image: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Ccircle cx='30' cy='30' r='20' stroke='%23D4AF37' stroke-width='0.5' fill='none'/%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Ccircle cx='30' cy='30' r='20' stroke='%23C6A15B' stroke-width='0.5' fill='none'/%3E%3C/svg%3E");
 }
 
 .vv-input {
   width: 100%;
   height: 52px;
   padding: 0 16px;
-  background: rgba(255,255,255,0.06);
-  border: 1px solid rgba(197,160,89,0.25);
+  background: rgba(255,255,255,0.9);
+  border: 1px solid rgba(198,161,91,0.35);
   border-radius: 10px;
   font-size: 14px;
-  color: #FDF8F0;
+  color: #2E2B2B;
   outline: none;
   transition: all 0.3s ease;
 }
-.vv-input::placeholder { color: rgba(197,160,89,0.35); }
+.vv-input::placeholder { color: rgba(122,115,109,0.55); }
 .vv-input:focus {
-  border-color: rgba(197,160,89,0.7);
-  box-shadow: 0 0 0 3px rgba(197,160,89,0.1);
+  border-color: rgba(101,29,50,0.55);
+  box-shadow: 0 0 0 3px rgba(101,29,50,0.1);
 }
 
 .btn-gold {
   width: 100%;
   height: 52px;
   border-radius: 10px;
-  background: linear-gradient(135deg, #A6824A 0%, #C5A059 40%, #D9BC85 60%, #A6824A 100%);
+  background: linear-gradient(135deg, #651D32 0%, #4E1626 100%);
   background-size: 200% auto;
-  color: #2d0000;
+  color: #fff;
   font-weight: 600;
   font-size: 13px;
   letter-spacing: 0.12em;
@@ -91,11 +91,11 @@ body {
   border: none;
   cursor: pointer;
   transition: all 0.4s ease;
-  box-shadow: 0 4px 24px rgba(197,160,89,0.3);
+  box-shadow: 0 4px 24px rgba(101,29,50,0.3);
 }
 .btn-gold:hover {
   background-position: right center;
-  box-shadow: 0 8px 32px rgba(197,160,89,0.5);
+  box-shadow: 0 8px 32px rgba(101,29,50,0.4);
   transform: translateY(-1px);
 }
 .btn-gold:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
@@ -105,15 +105,15 @@ body {
   height: 48px;
   border-radius: 10px;
   background: transparent;
-  border: 1px solid rgba(197,160,89,0.3);
-  color: rgba(197,160,89,0.8);
+  border: 1px solid rgba(101,29,50,0.3);
+  color: rgba(101,29,50,0.85);
   font-size: 13px;
   cursor: pointer;
   transition: all 0.3s;
 }
 .btn-ghost:hover {
-  background: rgba(197,160,89,0.08);
-  border-color: rgba(197,160,89,0.6);
+  background: rgba(101,29,50,0.06);
+  border-color: rgba(101,29,50,0.55);
 }
 
 .field-label {
@@ -122,39 +122,39 @@ body {
   font-weight: 500;
   letter-spacing: 0.15em;
   text-transform: uppercase;
-  color: rgba(197,160,89,0.6);
+  color: rgba(101,29,50,0.7);
   margin-bottom: 8px;
 }
 
 .role-card {
-  border: 1px solid rgba(197,160,89,0.15);
+  border: 1px solid rgba(198,161,91,0.3);
   border-radius: 14px;
   padding: 16px 10px;
   text-align: center;
   cursor: pointer;
   transition: all 0.3s ease;
-  background: rgba(255,255,255,0.03);
+  background: rgba(255,255,255,0.9);
   position: relative;
 }
-.role-card:hover { border-color: rgba(197,160,89,0.4); transform: translateY(-2px); }
+.role-card:hover { border-color: rgba(198,161,91,0.6); transform: translateY(-2px); }
 .role-card.selected {
-  border-color: #C5A059;
-  background: rgba(197,160,89,0.1);
-  box-shadow: 0 0 24px rgba(197,160,89,0.15);
+  border-color: #651D32;
+  background: rgba(101,29,50,0.06);
+  box-shadow: 0 0 24px rgba(101,29,50,0.12);
 }
 
 .upload-zone {
-  border: 1.5px dashed rgba(197,160,89,0.3);
+  border: 1.5px dashed rgba(198,161,91,0.4);
   border-radius: 14px;
   padding: 32px 20px;
   text-align: center;
   cursor: pointer;
   transition: all 0.3s;
-  background: rgba(197,160,89,0.03);
+  background: rgba(198,161,91,0.04);
 }
 .upload-zone:hover {
-  border-color: rgba(197,160,89,0.7);
-  background: rgba(197,160,89,0.08);
+  border-color: rgba(198,161,91,0.75);
+  background: rgba(198,161,91,0.08);
 }
 
 .otp-input {
@@ -163,37 +163,36 @@ body {
   text-align: center;
   font-size: 26px;
   font-weight: 500;
-  background: rgba(255,255,255,0.05);
-  border: 1px solid rgba(197,160,89,0.25);
+  background: rgba(255,255,255,0.9);
+  border: 1px solid rgba(198,161,91,0.35);
   border-radius: 12px;
-  color: #D9BC85;
+  color: #651D32;
   outline: none;
   transition: all 0.3s;
 }
 .otp-input:focus {
-  border-color: #C5A059;
-  background: rgba(197,160,89,0.1);
-  box-shadow: 0 0 20px rgba(197,160,89,0.2);
+  border-color: #C6A15B;
+  background: rgba(198,161,91,0.1);
+  box-shadow: 0 0 20px rgba(198,161,91,0.2);
   transform: scale(1.08);
 }
 .otp-input.filled {
-  border-color: rgba(197,160,89,0.6);
-  background: rgba(197,160,89,0.08);
+  border-color: rgba(198,161,91,0.65);
+  background: rgba(198,161,91,0.08);
 }
 
 .step-dot-active {
-  background: linear-gradient(135deg, #C5A059, #D9BC85);
-  box-shadow: 0 0 0 4px rgba(197,160,89,0.2), 0 0 20px rgba(197,160,89,0.3);
+  background: linear-gradient(135deg, #C6A15B, #D8BE84);
+  box-shadow: 0 0 0 4px rgba(198,161,91,0.22), 0 0 20px rgba(198,161,91,0.3);
 }
 .step-dot-done {
-  background: linear-gradient(135deg, #800020, #A0002A);
+  background: linear-gradient(135deg, #651D32, #4E1626);
 }
 .step-dot-todo {
-  background: rgba(255,255,255,0.05);
-  border: 1px solid rgba(197,160,89,0.2);
+  background: rgba(46,43,43,0.05);
+  border: 1px solid rgba(198,161,91,0.25);
 }
 
-.sidebar-item {
 /* =====================================================================
    VOWS & VENUES — DESIGN TOKENS  v2
    Brand: Burgundy #800020  ·  Antique Gold #C5A059
@@ -202,18 +201,19 @@ body {
 
 :root {
   /* ---- Brand (exact — do not drift) ---- */
-  ---brand-purple:        #6D28D9;
---brand-purple-deep:   #3B0764;
---brand-purple-soft:   #A78BFA;
-  --brand-gold:          #C5A059;
-  --brand-gold-light:    #E2C690;
+  --brand-burgundy:      #651D32;
+  --brand-burgundy-deep: #4E1626;
+  --brand-burgundy-soft: #A9748A;
+  --brand-gold:          #C6A15B;
+  --brand-gold-light:    #D8BE84;
   --brand-gold-deep:     #9B7D3F;
+  --brand-sage:          #5D6B52;
 
   /* ---- Surfaces ---- */
-  --color-background:     #FBF8F4;
-  --color-background-alt: #F4EEE5;
+  --color-background:     #FCFBF7;
+  --color-background-alt: #F4F1EA;
   --color-surface:        #FFFFFF;
-  --color-card:           rgba(255, 255, 255, 0.92);
+  --color-card:           rgba(255, 255, 255, 0.96);
   --color-glass:          rgba(255, 255, 255, 0.72);
 
   /* ---- Semantic brand roles ---- */
@@ -225,21 +225,21 @@ body {
   --color-secondary-dark: var(--brand-gold-deep);
 
   /* ---- Borders ---- */
-  --color-border:         rgba(128, 0, 32, 0.10);
-  --color-border-solid:   #EAE2D6;
-  --color-border-gold:    rgba(197, 160, 89, 0.35);
+  --color-border:         rgba(101, 29, 50, 0.10);
+  --color-border-solid:   #EAE4DD;
+  --color-border-gold:    rgba(198, 161, 91, 0.35);
 
   /* ---- Text ---- */
-  --color-text:           #2A1A1F;
-  --color-text-muted:     #7D6A63;
-  --color-text-light:     #B3A299;
+  --color-text:           #2E2B2B;
+  --color-text-muted:     #5C554D;
+  --color-text-light:     #857D72;
   --color-text-on-brand:  #FFFFFF;
 
   /* ---- Status ---- */
-  --color-success:        #1B7E4A;
-  --color-success-bg:     rgba(27, 126, 74, 0.10);
+  --color-success:        var(--brand-sage);
+  --color-success-bg:     rgba(93, 107, 82, 0.12);
   --color-warning:        var(--brand-gold);
-  --color-warning-bg:     rgba(197, 160, 89, 0.12);
+  --color-warning-bg:     rgba(198, 161, 91, 0.12);
   --color-danger:         #B3303F;
   --color-danger-bg:      rgba(179, 48, 63, 0.10);
 
@@ -255,8 +255,8 @@ body {
   --shadow-sm: 0 2px 8px rgba(42, 26, 31, 0.07);
   --shadow-md: 0 8px 24px rgba(42, 26, 31, 0.10);
   --shadow-lg: 0 16px 40px rgba(42, 26, 31, 0.14);
-  --shadow-gold-glow:     0 8px 24px rgba(197, 160, 89, 0.28);
-  --shadow-burgundy-glow: 0 8px 24px rgba(128, 0, 32, 0.22);
+  --shadow-gold-glow:     0 8px 24px rgba(198, 161, 91, 0.28);
+  --shadow-burgundy-glow: 0 8px 24px rgba(101, 29, 50, 0.22);
 
   /* ---- 8-pt spacing ---- */
   --space-1: 8px;  --space-2: 16px; --space-3: 24px;
@@ -275,30 +275,30 @@ body {
 
 /* ===================== DARK THEME ===================== */
 [data-theme="dark"] {
-  --color-background:     #170F11;
-  --color-background-alt: #1E1417;
-  --color-surface:        #241A1D;
-  --color-card:           rgba(36, 26, 29, 0.92);
+  --color-background:     #1C0D14;
+  --color-background-alt: #24121A;
+  --color-surface:        #2B151E;
+  --color-card:           rgba(43, 21, 30, 0.92);
   --color-glass:          rgba(255, 255, 255, 0.05);
 
-  --color-primary:       #C4B5FD;
-  --color-primary-light: #DDD6FE;
-  --color-primary-dark:  #A78BFA;
+  --color-primary:       #B9647E;
+  --color-primary-light: #D08CA1;
+  --color-primary-dark:  #8A4258;
   --color-secondary:      var(--brand-gold-light);
   --color-secondary-light:#EFD9AE;
   --color-secondary-dark: var(--brand-gold);
 
-  --color-border:         rgba(226, 198, 144, 0.14);
+  --color-border:         rgba(216, 190, 132, 0.14);
   --color-border-solid:   rgba(255, 255, 255, 0.08);
-  --color-border-gold:    rgba(226, 198, 144, 0.25);
+  --color-border-gold:    rgba(216, 190, 132, 0.25);
 
-  --color-text:           #F3EAE8;
-  --color-text-muted:     #BBA8A2;
+  --color-text:           #F3EAE4;
+  --color-text-muted:     #BBA49E;
   --color-text-light:     #8A7872;
   --color-text-on-brand:  #1A1010;
 
-  --color-success-bg:  rgba(60, 168, 110, 0.14);
-  --color-warning-bg:  rgba(226, 198, 144, 0.12);
+  --color-success-bg:  rgba(93, 107, 82, 0.18);
+  --color-warning-bg:  rgba(216, 190, 132, 0.12);
   --color-danger-bg:   rgba(214, 90, 105, 0.14);
 
   --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.30);
@@ -309,8 +309,15 @@ body {
 
 
 
-/* ===================== RESET ===================== */
-*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+/* ===================== RESET =====================
+   Wrapped in @layer base: Tailwind v4's utilities all live inside named
+   cascade layers, and unlayered CSS always beats layered CSS regardless
+   of specificity. Left unlayered, this single rule was silently
+   overriding every padding/margin utility class (px-*, py-*, m-*, etc.)
+   in the entire app — that's why sections had no margins/padding at all. */
+@layer base {
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+}
 html { scroll-behavior: smooth; }
 html, body { overflow-x: hidden; }
 
@@ -603,11 +610,11 @@ h1, h2, h3, .heading {
   transition: all 0.2s;
   color: rgba(197,160,89,0.5);
 }
-.sidebar-item:hover { background: rgba(197,160,89,0.07); color: rgba(197,160,89,0.9); }
+.sidebar-item:hover { background: rgba(198,161,91,0.1); color: rgba(101,29,50,0.9); }
 .sidebar-item.active {
-  background: linear-gradient(135deg, rgba(197,160,89,0.15), rgba(197,160,89,0.05));
-  color: #D9BC85;
-  border: 1px solid rgba(197,160,89,0.2);
+  background: linear-gradient(135deg, rgba(198,161,91,0.18), rgba(198,161,91,0.06));
+  color: #651D32;
+  border: 1px solid rgba(198,161,91,0.3);
 }
 
 .gold-text {
@@ -726,62 +733,21 @@ h1, h2, h3, .heading {
 }
 
 /* Scroll Fade Framework */
+/* Content is always visible now. This used to hide elements at opacity:0
+   until a scroll-triggered IntersectionObserver added .visible, but that
+   made whole sections (step cards, vendor CTAs) render as blank gaps
+   whenever the observer didn't fire in time — slow devices, screenshot/
+   print capture, reduced-motion users, etc. The .visible class is still
+   added by the existing JS harmlessly; it's just no longer load-bearing. */
 .reveal {
-  opacity: 0;
-  transform: translateY(25px);
-  transition: opacity 0.8s cubic-bezier(0.16, 1, 0.3, 1), transform 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+  opacity: 1;
+  transform: translateY(0);
 }
 .reveal.visible {
   opacity: 1;
   transform: translateY(0);
 }
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-  
-  /* Brand Colors */
-  --purple-600: #7c3aed;
---purple-700: #6d28d9;
---purple-800: #5b21b6;
---purple-900: #3b0764;
-  
-  --gold-500: #ca8a04;
-  --gold-600: #b45309;
-  --gold-700: #926d00;
-  --gold-800: #78350f;
-}
-
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
- --color-purple-600: var(--purple-600);
---color-purple-700: var(--purple-700);
---color-purple-800: var(--purple-800);
---color-purple-900: var(--purple-900);
-  --color-gold-500: var(--gold-500);
-  --color-gold-600: var(--gold-600);
-  --color-gold-700: var(--gold-700);
-  --color-gold-800: var(--gold-800);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
-}
-
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
-}
-}
+.nav-item {
   border-radius: var(--radius-sm);
   cursor: pointer;
   border: none;
@@ -1420,26 +1386,14 @@ input:focus-visible + .toggle-track {
   .luxury-card { border-radius: var(--radius-md); }
 }
 
-/* ===================== HOMEPAGE PINK THEME OVERRIDES ===================== */
-:root {
-  --color-background: #fff0f7;
-  --color-background-alt: #fde8f1;
-  --color-surface: #ffffff;
-  --color-card: rgba(255, 255, 255, 0.9);
-  --color-primary: #e63f88;
-  --color-primary-light: #ff8eb2;
-  --color-primary-dark: #cc2d71;
-  --color-text: #2f0f27;
-  --color-text-muted: #6b3355;
-}
-
+/* ===================== HOMEPAGE THEME ===================== */
 body {
   color: var(--color-text);
   background:
-    radial-gradient(circle at 12% 8%, rgba(255, 154, 190, 0.2) 0%, transparent 32%),
-    radial-gradient(circle at 86% 16%, rgba(230, 56, 136, 0.12) 0%, transparent 24%),
-    radial-gradient(circle at 50% 92%, rgba(255, 255, 255, 0.16) 0%, transparent 28%),
-    linear-gradient(180deg, #fff4fb 0%, #fff0f7 50%, #fde8f1 100%);
+    radial-gradient(circle at 12% 8%, rgba(198, 161, 91, 0.10) 0%, transparent 32%),
+    radial-gradient(circle at 86% 16%, rgba(101, 29, 50, 0.06) 0%, transparent 24%),
+    radial-gradient(circle at 50% 92%, rgba(255, 255, 255, 0.25) 0%, transparent 28%),
+    linear-gradient(180deg, #FEFDFB 0%, #FCFBF7 50%, #F4F1EA 100%);
   background-attachment: fixed;
 }
 
@@ -1449,21 +1403,21 @@ body {
   justify-content: center;
   min-height: 44px;
   border-radius: 999px;
-  border: 1px solid rgba(94, 31, 71, 0.2);
-  background: linear-gradient(135deg, #ff8eb2 0%, #e63f88 45%, #cc2d71 100%);
+  border: 1px solid rgba(78, 22, 38, 0.2);
+  background: linear-gradient(135deg, #7A2740 0%, #651D32 55%, #4E1626 100%);
   color: #fff;
   font-size: 0.75rem;
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  box-shadow: 0 10px 28px rgba(230, 63, 136, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.24);
+  box-shadow: 0 10px 28px rgba(101, 29, 50, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.16);
   transition: transform 0.25s ease, box-shadow 0.25s ease, filter 0.25s ease;
 }
 
 .vv-home-btn-primary:hover {
   transform: translateY(-1px);
   filter: saturate(1.05);
-  box-shadow: 0 14px 34px rgba(230, 63, 136, 0.35);
+  box-shadow: 0 14px 34px rgba(101, 29, 50, 0.35);
 }
 
 .vv-home-btn-secondary {
@@ -1472,26 +1426,26 @@ body {
   justify-content: center;
   min-height: 44px;
   border-radius: 999px;
-  border: 1.5px solid rgba(204, 45, 113, 0.65);
+  border: 1.5px solid rgba(101, 29, 50, 0.4);
   background: rgba(255, 255, 255, 0.97);
-  color: #5e1f47;
+  color: #651D32;
   font-size: 0.75rem;
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  box-shadow: 0 8px 22px rgba(94, 31, 71, 0.1);
+  box-shadow: 0 8px 22px rgba(78, 22, 38, 0.08);
   transition: background 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
 .vv-home-btn-secondary:hover {
-  background: #fff7fb;
-  border-color: rgba(204, 45, 113, 0.9);
-  box-shadow: 0 10px 24px rgba(94, 31, 71, 0.15);
+  background: #FCFBF7;
+  border-color: rgba(101, 29, 50, 0.65);
+  box-shadow: 0 10px 24px rgba(78, 22, 38, 0.12);
 }
 
 .vv-home-btn-primary:focus-visible,
 .vv-home-btn-secondary:focus-visible {
-  outline: 2px solid rgba(204, 45, 113, 0.85);
+  outline: 2px solid #C6A15B;
   outline-offset: 2px;
 }
 
@@ -1508,21 +1462,21 @@ body {
   animation: vv-float 9.5s ease-in-out 0.6s infinite;
 }
 
-/* ===================== AUTH PINK OVERRIDES ===================== */
+/* ===================== AUTH LUXURY THEME ===================== */
 .vv-auth-theme {
-  background: linear-gradient(135deg, #fff1f8 0%, #ffd9ea 42%, #ffc0de 100%);
+  background: linear-gradient(135deg, #FEFDFB 0%, #FCFBF7 42%, #F4F1EA 100%);
 }
 
 .vv-auth-theme .gold-rule {
-  background: linear-gradient(90deg, transparent, rgba(230, 63, 136, 0.75), transparent);
+  background: linear-gradient(90deg, transparent, rgba(198, 161, 91, 0.85), transparent);
 }
 
 .vv-auth-theme .cream-text {
-  color: #5e1f47;
+  color: #2E2B2B;
 }
 
 .vv-auth-theme .gold-text {
-  background: linear-gradient(135deg, #ff8eb2 0%, #e63f88 45%, #cc2d71 100%);
+  background: linear-gradient(135deg, #D8BE84 0%, #C6A15B 45%, #9B7D3F 100%);
   background-size: 200% auto;
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
@@ -1530,69 +1484,69 @@ body {
 }
 
 .vv-auth-theme .field-label {
-  color: rgba(183, 40, 106, 0.78);
+  color: rgba(101, 29, 50, 0.78);
   font-size: 11.5px;
 }
 
 .vv-auth-theme .vv-input {
   background: rgba(255, 255, 255, 0.96);
-  border: 1px solid rgba(230, 63, 136, 0.28);
-  color: #4a1a39 !important;
-  -webkit-text-fill-color: #4a1a39 !important;
-  caret-color: #cc2d71;
+  border: 1px solid rgba(198, 161, 91, 0.35);
+  color: #2E2B2B !important;
+  -webkit-text-fill-color: #2E2B2B !important;
+  caret-color: #651D32;
   opacity: 1;
 }
 
 .vv-auth-theme .vv-input::placeholder {
-  color: rgba(145, 63, 105, 0.12) !important;
+  color: rgba(122, 115, 109, 0.6) !important;
 }
 
 .vv-auth-theme .vv-input:focus {
-  border-color: rgba(230, 63, 136, 0.72);
-  box-shadow: 0 0 0 3px rgba(230, 63, 136, 0.12);
+  border-color: rgba(101, 29, 50, 0.55);
+  box-shadow: 0 0 0 3px rgba(101, 29, 50, 0.12);
 }
 
 .vv-auth-theme input,
 .vv-auth-theme textarea,
 .vv-auth-theme select {
-  color: #4a1a39;
+  color: #2E2B2B;
 }
 
 .vv-auth-theme input::selection,
 .vv-auth-theme textarea::selection {
-  background: rgba(230, 63, 136, 0.2);
-  color: #4a1a39;
+  background: rgba(198, 161, 91, 0.3);
+  color: #2E2B2B;
 }
 
 .vv-auth-theme input.vv-input:-webkit-autofill,
 .vv-auth-theme input.vv-input:-webkit-autofill:hover,
 .vv-auth-theme input.vv-input:-webkit-autofill:focus,
 .vv-auth-theme input.vv-input:-webkit-autofill:active {
-  -webkit-text-fill-color: #4a1a39 !important;
+  -webkit-text-fill-color: #2E2B2B !important;
   box-shadow: 0 0 0px 1000px rgba(255, 255, 255, 0.96) inset;
   transition: background-color 5000s ease-in-out 0s;
 }
 
 .vv-auth-theme .btn-gold {
-  background: linear-gradient(135deg, #ff8eb2 0%, #e63f88 45%, #cc2d71 100%);
+  background: linear-gradient(135deg, #651D32 0%, #4E1626 100%);
   color: #fff;
-  box-shadow: 0 10px 28px rgba(230, 63, 136, 0.28);
+  box-shadow: 0 10px 28px rgba(101, 29, 50, 0.28);
 }
 
 .vv-auth-theme .btn-gold:hover:not(:disabled) {
-  box-shadow: 0 12px 32px rgba(230, 63, 136, 0.36);
+  box-shadow: 0 12px 32px rgba(101, 29, 50, 0.36);
 }
 
 .vv-auth-theme .btn-ghost {
   background: rgba(255, 255, 255, 0.92);
-  color: #5e1f47;
-  border: 1.5px solid rgba(230, 63, 136, 0.42);
+  color: #651D32;
+  border: 1.5px solid rgba(101, 29, 50, 0.35);
 }
 
 .vv-auth-theme .btn-ghost:hover {
   background: #fff;
-  border-color: rgba(230, 63, 136, 0.7);
-  color: #5e1f47;
+  border-color: rgba(101, 29, 50, 0.6);
+  color: #651D32;
 }
 
 .vv-auth-petals {
@@ -1616,9 +1570,9 @@ body {
 .vv-auth-petal {
   display: block;
   border-radius: 65% 35% 62% 38% / 45% 58% 42% 55%;
-  background: radial-gradient(circle at 34% 28%, rgba(255, 255, 255, 0.98) 0%, rgba(255, 211, 233, 0.96) 38%, rgba(239, 96, 167, 0.88) 100%);
-  box-shadow: 0 9px 24px rgba(227, 76, 151, 0.34);
-  border: 1px solid rgba(255, 255, 255, 0.58);
+  background: radial-gradient(circle at 34% 28%, rgba(255, 255, 255, 0.98) 0%, rgba(233, 218, 190, 0.9) 38%, rgba(198, 161, 91, 0.7) 100%);
+  box-shadow: 0 9px 24px rgba(155, 125, 63, 0.3);
+  border: 1px solid rgba(255, 255, 255, 0.7);
   transform-origin: center;
   animation-name: vv-auth-petal-fall, vv-auth-petal-spin;
   animation-timing-function: linear, ease-in-out;
@@ -1694,8 +1648,8 @@ body {
   width: 18px;
   height: 13px;
   border-radius: 90% 10% 85% 15%;
-  background: linear-gradient(135deg, rgba(255, 196, 224, 0.95) 0%, rgba(230, 63, 136, 0.74) 100%);
-  box-shadow: 0 0 0 1px rgba(230, 63, 136, 0.2), 0 4px 10px rgba(230, 63, 136, 0.2);
+  background: linear-gradient(135deg, rgba(216, 190, 132, 0.9) 0%, rgba(198, 161, 91, 0.74) 100%);
+  box-shadow: 0 0 0 1px rgba(198, 161, 91, 0.2), 0 4px 10px rgba(198, 161, 91, 0.2);
   opacity: 0;
   animation-name: howit-fall, howit-sway;
   animation-timing-function: linear, ease-in-out;
@@ -1721,8 +1675,8 @@ body {
   width: 22px;
   height: 16px;
   border-radius: 88% 12% 82% 18%;
-  background: linear-gradient(135deg, rgba(255, 201, 226, 0.9) 0%, rgba(230, 63, 136, 0.62) 100%);
-  box-shadow: 0 0 0 1px rgba(230, 63, 136, 0.18), 0 6px 16px rgba(230, 63, 136, 0.22);
+  background: linear-gradient(135deg, rgba(216, 190, 132, 0.85) 0%, rgba(198, 161, 91, 0.62) 100%);
+  box-shadow: 0 0 0 1px rgba(198, 161, 91, 0.18), 0 6px 16px rgba(198, 161, 91, 0.22);
   opacity: 0;
   animation-name: howit-fall, howit-sway;
   animation-timing-function: linear, ease-in-out;
@@ -1772,34 +1726,34 @@ body {
 .howit-petal-trail {
   height: 2px;
   width: min(560px, 90%);
-  background: linear-gradient(90deg, transparent, rgba(230, 63, 136, 0.85), rgba(255, 163, 208, 0.7), rgba(230, 63, 136, 0.85), transparent);
+  background: linear-gradient(90deg, transparent, rgba(198, 161, 91, 0.85), rgba(216, 190, 132, 0.7), rgba(198, 161, 91, 0.85), transparent);
   background-size: 220% 220%;
   animation: howit-shimmer 3.8s ease-in-out infinite;
 }
 
 /* ===================== PROPOSAL CONSENT PINK THEME ===================== */
 .vv-proposal-pink-theme {
-  --bg-primary: #fff4fb;
-  --bg-primary-2: #f8deea;
-  --bg-card: rgba(255, 255, 255, 0.84);
-  --bg-card-hover: rgba(255, 255, 255, 0.92);
-  --bg-input: rgba(255, 255, 255, 0.78);
-  --purple: #e63f88;
-  --purple-light: #ff8eb8;
-  --gold: #e63f88;
-  --gold-light: #ff76a8;
-  --gold-soft: rgba(230, 63, 136, 0.18);
-  --text-primary: #4a1a39;
-  --text-muted: #7f4968;
-  --text-faint: #a26b87;
-  --success: #34d399;
-  --danger: #fb7185;
-  --warning: #f59e0b;
-  --bg-primary-grad: radial-gradient(circle at 16% 8%, rgba(255, 188, 218, 0.42) 0%, transparent 34%), radial-gradient(circle at 84% 16%, rgba(255, 204, 228, 0.48) 0%, transparent 38%), linear-gradient(165deg, #fff5fc 0%, #fdeff7 50%, #f8deea 100%);
-  --bg-sidebar-grad: linear-gradient(180deg, #f8dfeb 0%, #f2d2e3 55%, #ebc6db 100%);
-  --bg-header-grad: linear-gradient(135deg, rgba(250, 229, 240, 0.94) 0%, rgba(242, 206, 226, 0.96) 100%);
-  --bg-card-grad: linear-gradient(145deg, rgba(255, 255, 255, 0.92) 0%, rgba(253, 242, 248, 0.92) 100%);
-  --bg-alert-grad: radial-gradient(circle at 12% 14%, rgba(255, 165, 205, 0.34) 0%, transparent 48%), linear-gradient(145deg, rgba(255, 244, 250, 0.96) 0%, rgba(246, 215, 232, 0.96) 100%);
+  --bg-primary: #FCFBF7;
+  --bg-primary-2: #F4F1EA;
+  --bg-card: rgba(255, 255, 255, 0.96);
+  --bg-card-hover: rgba(255, 255, 255, 1);
+  --bg-input: rgba(255, 255, 255, 0.9);
+  --purple: #651D32;
+  --purple-light: #8A4258;
+  --gold: #C6A15B;
+  --gold-light: #D8BE84;
+  --gold-soft: rgba(198, 161, 91, 0.18);
+  --text-primary: #2E2B2B;
+  --text-muted: #5C554D;
+  --text-faint: #857D72;
+  --success: #5D6B52;
+  --danger: #B3303F;
+  --warning: #C6A15B;
+  --bg-primary-grad: radial-gradient(circle at 16% 8%, rgba(198, 161, 91, 0.10) 0%, transparent 34%), radial-gradient(circle at 84% 16%, rgba(101, 29, 50, 0.05) 0%, transparent 38%), linear-gradient(165deg, #FEFDFB 0%, #FCFBF7 50%, #F4F1EA 100%);
+  --bg-sidebar-grad: linear-gradient(180deg, #FFFFFF 0%, #FCFBF7 55%, #F4F1EA 100%);
+  --bg-header-grad: linear-gradient(135deg, rgba(255, 255, 255, 0.96) 0%, rgba(252, 251, 247, 0.98) 100%);
+  --bg-card-grad: linear-gradient(145deg, rgba(255, 255, 255, 0.98) 0%, rgba(252, 251, 247, 0.96) 100%);
+  --bg-alert-grad: radial-gradient(circle at 12% 14%, rgba(198, 161, 91, 0.12) 0%, transparent 48%), linear-gradient(145deg, rgba(255, 255, 255, 0.98) 0%, rgba(244, 241, 234, 0.98) 100%);
 }
 
 /* ===================== COUPLE DASHBOARD DARK THEME =====================
@@ -1812,27 +1766,99 @@ body {
    marriage_seeker only: wedding_seeker/family_member use separate shells
    and keep their own look. */
 .vv-dashboard-dark-theme {
-  --bg-primary: #1c0d17;
-  --bg-primary-2: #150a11;
-  --bg-card: rgba(38, 16, 32, 0.92);
-  --bg-card-hover: rgba(48, 22, 41, 0.95);
+  --bg-primary: #1C0D14;
+  --bg-primary-2: #170A10;
+  --bg-card: rgba(43, 21, 30, 0.92);
+  --bg-card-hover: rgba(53, 27, 37, 0.95);
   --bg-input: rgba(255, 255, 255, 0.06);
-  --purple: #ff8eb8;
-  --purple-light: #ffb3d1;
-  --gold: #ff9dc0;
-  --gold-light: #ffb8d4;
-  --gold-soft: rgba(255, 157, 192, 0.16);
-  --text-primary: #fbe6f1;
-  --text-muted: #d3a8c0;
-  --text-faint: #a97e97;
-  --success: #34d399;
-  --danger: #fb7185;
-  --warning: #f59e0b;
-  --bg-primary-grad: radial-gradient(circle at 16% 8%, rgba(120, 30, 75, 0.35) 0%, transparent 34%), radial-gradient(circle at 84% 16%, rgba(90, 20, 60, 0.4) 0%, transparent 38%), linear-gradient(165deg, #1c0d17 0%, #170a13 50%, #10070d 100%);
-  --bg-sidebar-grad: linear-gradient(180deg, #26111f 0%, #1c0c17 55%, #150910 100%);
-  --bg-header-grad: linear-gradient(135deg, rgba(38, 17, 31, 0.94) 0%, rgba(28, 12, 23, 0.96) 100%);
-  --bg-card-grad: linear-gradient(145deg, rgba(42, 19, 35, 0.92) 0%, rgba(32, 14, 27, 0.92) 100%);
-  --bg-alert-grad: linear-gradient(145deg, rgba(48, 20, 40, 0.98) 0%, rgba(30, 10, 24, 0.98) 100%);
+  --purple: #B9647E;
+  --purple-light: #D08CA1;
+  --gold: #D8BE84;
+  --gold-light: #E7D3A5;
+  --gold-soft: rgba(216, 190, 132, 0.16);
+  --text-primary: #F3EAE4;
+  --text-muted: #C9AFA8;
+  --text-faint: #967D77;
+  --success: #8AA07A;
+  --danger: #E28A96;
+  --warning: #D8BE84;
+  --bg-primary-grad: radial-gradient(circle at 16% 8%, rgba(101, 29, 50, 0.4) 0%, transparent 34%), radial-gradient(circle at 84% 16%, rgba(78, 22, 38, 0.45) 0%, transparent 38%), linear-gradient(165deg, #1C0D14 0%, #170A10 50%, #10060B 100%);
+  --bg-sidebar-grad: linear-gradient(180deg, #26121B 0%, #1C0D14 55%, #150910 100%);
+  --bg-header-grad: linear-gradient(135deg, rgba(38, 18, 27, 0.94) 0%, rgba(28, 13, 20, 0.96) 100%);
+  --bg-card-grad: linear-gradient(145deg, rgba(43, 21, 30, 0.92) 0%, rgba(32, 15, 22, 0.92) 100%);
+  --bg-alert-grad: linear-gradient(145deg, rgba(48, 22, 32, 0.98) 0%, rgba(30, 12, 18, 0.98) 100%);
+}
+
+/* Low-opacity white borders/tints (border-white/5..20, bg-white/5..20,
+   hover:bg-white/5..20) were written assuming the dark plum dashboard/
+   matchmaking backdrop — barely-visible highlights that vanish now that
+   the same backdrop is ivory/white. Higher opacities and text-white/*
+   are deliberately left alone: those are near-always captions or frosted
+   panels sitting on a component's OWN colored background (e.g. photo
+   card overlays), not faint chrome against the ambient page background,
+   so blanket-overriding them would risk the opposite bug — making
+   legitimate white text/panels disappear on their own dark surfaces. */
+.vv-proposal-pink-theme .border-white\/5,
+.vv-proposal-pink-theme .border-white\/6,
+.vv-proposal-pink-theme .border-white\/8,
+.vv-proposal-pink-theme .border-white\/10,
+.vv-proposal-pink-theme .border-white\/15,
+.vv-proposal-pink-theme .border-white\/20,
+.vv-matchmaking-pink-theme .border-white\/5,
+.vv-matchmaking-pink-theme .border-white\/6,
+.vv-matchmaking-pink-theme .border-white\/8,
+.vv-matchmaking-pink-theme .border-white\/10,
+.vv-matchmaking-pink-theme .border-white\/15,
+.vv-matchmaking-pink-theme .border-white\/20 {
+  border-color: rgba(46, 43, 43, 0.1) !important;
+}
+.vv-proposal-pink-theme .bg-white\/5,
+.vv-proposal-pink-theme .bg-white\/6,
+.vv-proposal-pink-theme .bg-white\/8,
+.vv-proposal-pink-theme .bg-white\/10,
+.vv-proposal-pink-theme .bg-white\/15,
+.vv-proposal-pink-theme .bg-white\/20,
+.vv-matchmaking-pink-theme .bg-white\/5,
+.vv-matchmaking-pink-theme .bg-white\/6,
+.vv-matchmaking-pink-theme .bg-white\/8,
+.vv-matchmaking-pink-theme .bg-white\/10,
+.vv-matchmaking-pink-theme .bg-white\/15,
+.vv-matchmaking-pink-theme .bg-white\/20 {
+  background-color: rgba(46, 43, 43, 0.04) !important;
+}
+.vv-proposal-pink-theme .hover\:bg-white\/5:hover,
+.vv-proposal-pink-theme .hover\:bg-white\/10:hover,
+.vv-proposal-pink-theme .hover\:bg-white\/15:hover,
+.vv-proposal-pink-theme .hover\:bg-white\/20:hover,
+.vv-matchmaking-pink-theme .hover\:bg-white\/5:hover,
+.vv-matchmaking-pink-theme .hover\:bg-white\/10:hover,
+.vv-matchmaking-pink-theme .hover\:bg-white\/15:hover,
+.vv-matchmaking-pink-theme .hover\:bg-white\/20:hover {
+  background-color: rgba(46, 43, 43, 0.06) !important;
+}
+
+/* Dark mode keeps the original white-on-dark behavior these were written for. */
+.vv-dashboard-dark-theme .border-white\/5,
+.vv-dashboard-dark-theme .border-white\/6,
+.vv-dashboard-dark-theme .border-white\/8,
+.vv-dashboard-dark-theme .border-white\/10,
+.vv-dashboard-dark-theme .border-white\/15,
+.vv-dashboard-dark-theme .border-white\/20 {
+  border-color: rgba(255, 255, 255, 0.1) !important;
+}
+.vv-dashboard-dark-theme .bg-white\/5,
+.vv-dashboard-dark-theme .bg-white\/6,
+.vv-dashboard-dark-theme .bg-white\/8,
+.vv-dashboard-dark-theme .bg-white\/10,
+.vv-dashboard-dark-theme .bg-white\/15,
+.vv-dashboard-dark-theme .bg-white\/20 {
+  background-color: rgba(255, 255, 255, 0.05) !important;
+}
+.vv-dashboard-dark-theme .hover\:bg-white\/5:hover,
+.vv-dashboard-dark-theme .hover\:bg-white\/10:hover,
+.vv-dashboard-dark-theme .hover\:bg-white\/15:hover,
+.vv-dashboard-dark-theme .hover\:bg-white\/20:hover {
+  background-color: rgba(255, 255, 255, 0.1) !important;
 }
 
 /* react-day-picker ships with a hardcoded blue accent — retint it to the
@@ -1846,12 +1872,12 @@ body {
 
 /* ===================== MATCHMAKING PINK THEME ===================== */
 .vv-matchmaking-pink-theme {
-  --mm-bg-main: radial-gradient(circle at 16% 8%, rgba(255, 188, 218, 0.42) 0%, transparent 34%), radial-gradient(circle at 84% 16%, rgba(255, 204, 228, 0.48) 0%, transparent 38%), linear-gradient(165deg, #fff5fc 0%, #fdeff7 50%, #f8deea 100%);
-  --mm-panel: rgba(255, 255, 255, 0.88);
-  --mm-panel-soft: rgba(253, 242, 248, 0.92);
-  --mm-border: rgba(230, 63, 136, 0.26);
-  --mm-text: #4a1a39;
-  --mm-muted: #7f4968;
-  --mm-accent: #e63f88;
-  --mm-accent-soft: #ff8eb8;
+  --mm-bg-main: radial-gradient(circle at 16% 8%, rgba(198, 161, 91, 0.10) 0%, transparent 34%), radial-gradient(circle at 84% 16%, rgba(101, 29, 50, 0.05) 0%, transparent 38%), linear-gradient(165deg, #FEFDFB 0%, #FCFBF7 50%, #F4F1EA 100%);
+  --mm-panel: rgba(255, 255, 255, 0.96);
+  --mm-panel-soft: rgba(252, 251, 247, 0.94);
+  --mm-border: rgba(198, 161, 91, 0.3);
+  --mm-text: #2E2B2B;
+  --mm-muted: #5C554D;
+  --mm-accent: #651D32;
+  --mm-accent-soft: #8A4258;
 }

@@ -3,7 +3,8 @@ import { useState, useEffect } from 'react'
 import api from '@/lib/api'
 
 type Status = 'pending'|'approved'|'rejected'
-type Section = 'kyc'|'reported'|'users'|'fraud'|'matches'
+type Section = 'kyc'|'reported'|'users'|'matches'
+type ReportedTab = 'matchmaking'|'vendors'
 
 type ApiUser = {
   id: number
@@ -31,14 +32,6 @@ const ADMIN = {
 }
 
 /* ── HELPERS ── */
-const riskColor: Record<string,string> = {
-  critical:'rgba(220,38,38,0.9)', high:'rgba(234,88,12,0.9)',
-  medium:'rgba(202,138,4,0.9)', low:'rgba(34,197,94,0.8)'
-}
-const riskBg: Record<string,string> = {
-  critical:'rgba(220,38,38,0.1)', high:'rgba(234,88,12,0.1)',
-  medium:'rgba(230,63,136,0.1)', low:'rgba(34,197,94,0.08)'
-}
 // Mirrors accounts.models.Report.REASONS / STATUS on the backend.
 const REASON_LABELS: Record<string,string> = {
   fake_photos:   'Fake or stolen photos',
@@ -49,10 +42,10 @@ const REASON_LABELS: Record<string,string> = {
   other:         'Other',
 }
 const reportStatusColor: Record<string,string> = {
-  open:'rgba(230,63,136,0.85)', actioned:'rgba(34,197,94,0.85)', dismissed:'rgba(148,163,184,0.85)'
+  open:'rgba(101,29,50,0.85)', actioned:'rgba(34,197,94,0.85)', dismissed:'rgba(148,163,184,0.85)'
 }
 const reportStatusBg: Record<string,string> = {
-  open:'rgba(230,63,136,0.08)', actioned:'rgba(34,197,94,0.08)', dismissed:'rgba(148,163,184,0.08)'
+  open:'rgba(101,29,50,0.08)', actioned:'rgba(34,197,94,0.08)', dismissed:'rgba(148,163,184,0.08)'
 }
 
 const Pill=({label,color,bg}:{label:string,color:string,bg:string})=>(
@@ -79,7 +72,7 @@ export default function SubAdminPage() {
   const [loadingKyc, setLoadingKyc] = useState(true)
   const [reports, setReports] = useState<any[]>([])
   const [reportActionLoading, setReportActionLoading] = useState<number|null>(null)
-  const [fraud, setFraud] = useState<any[]>([])
+  const [reportedTab, setReportedTab] = useState<ReportedTab>('matchmaking')
   const [kycFilter, setKycFilter] = useState<'all'|Status>('all')
   const [matches, setMatches] = useState<any[]>([])
   const [loadingMatches, setLoadingMatches] = useState(true)
@@ -158,15 +151,6 @@ export default function SubAdminPage() {
     }
   }
 
-  const fetchFraud = async () => {
-    try {
-      const res = await api.get('/auth/fraud-flags/')
-      setFraud(res.data)
-    } catch (err) {
-      console.error('Failed to fetch fraud flags', err)
-    }
-  }
-
   const fetchMatches = async () => {
     setLoadingMatches(true)
     try {
@@ -216,7 +200,7 @@ export default function SubAdminPage() {
           docs: [doc.doc_type + '_' + doc.side + '.jpg'],
           submitted: new Date(doc.submitted_at).toLocaleString(),
           status: doc.status,
-          color: '#C5A059',
+          color: '#C6A15B',
         }))
         setKyc(mapped)
       } catch (err) {
@@ -227,7 +211,6 @@ export default function SubAdminPage() {
     }
     fetchQueue()
     fetchReports()
-    fetchFraud()
     fetchUsers()
     fetchMatches()
   }, [])
@@ -237,19 +220,20 @@ export default function SubAdminPage() {
     kyc:      kyc.filter(e=>e.status==='pending').length,
     reported: reports.filter(e=>e.status==='open').length,
     users:    suspendedCount,
-    fraud:    fraud.filter(e=>e.risk_level==='high' || e.risk==='critical').length,
-    matches:  matches.filter(e=>e.status==='pending').length,  
+    matches:  matches.filter(e=>e.status==='pending').length,
   }
 
   const nav = [
     { id:'kyc'      as Section, icon:'🪪', label:'KYC Queue',    badge:counts.kyc },
     { id:'reported' as Section, icon:'🚩', label:'Reported Users', badge:counts.reported },
     { id:'users'    as Section, icon:'👥', label:'All Users',      badge:counts.users },
-    { id:'fraud'    as Section, icon:'⚠️', label:'Fraud Monitor',  badge:counts.fraud },
     { id:'matches'  as Section, icon:'🔍', label:'Match Review',   badge:counts.matches },
   ]
 
   const visibleKyc = kyc.filter(e=>kycFilter==='all'||e.status===kycFilter)
+  const matchmakingReports = reports.filter(r => r.reported_role !== 'agent')
+  const vendorReports = reports.filter(r => r.reported_role === 'agent')
+  const visibleReports = reportedTab === 'vendors' ? vendorReports : matchmakingReports
   const visibleUsers = users.filter(u => {
     const fullName = `${u.first_name} ${u.last_name}`.toLowerCase()
     const q = userSearch.toLowerCase()
@@ -264,52 +248,74 @@ export default function SubAdminPage() {
   }
 
   return (
-    <div style={{minHeight:'100vh',background:'radial-gradient(circle at 14% 8%, rgba(255, 186, 217, 0.38) 0%, transparent 30%), radial-gradient(circle at 88% 18%, rgba(255, 199, 226, 0.42) 0%, transparent 36%), linear-gradient(165deg, #fff4fb 0%, #feeef6 54%, #fce7f3 100%)',display:'flex',fontFamily:"'Jost',sans-serif"}}>
+    <div style={{minHeight:'100vh',background:'radial-gradient(circle at 14% 8%, rgba(198,161,91,0.10) 0%, transparent 30%), radial-gradient(circle at 88% 18%, rgba(101,29,50,0.05) 0%, transparent 36%), linear-gradient(165deg, #FEFDFB 0%, #FCFBF7 54%, #F4F1EA 100%)',display:'flex',fontFamily:"'Jost',sans-serif"}}>
       <div className="pattern-overlay"/>
       
       {/* ── SIDEBAR ── */}
-      <aside style={{width:'220px',background:'rgba(248,220,234,0.82)',backdropFilter:'blur(20px)',
-        borderRight:'1px solid rgba(230,63,136,0.2)',display:'flex',flexDirection:'column',
-        padding:'24px 12px',gap:'4px',flexShrink:0,position:'relative',zIndex:10}}>
-        <div style={{padding:'0 8px 20px',marginBottom:'4px',borderBottom:'1px solid rgba(230,63,136,0.16)'}}>
-          <div style={{fontFamily:"'Cormorant Garamond',serif",fontSize:'22px',fontWeight:300,
-            background:'linear-gradient(135deg,#e63f88,#cc2d71)',WebkitBackgroundClip:'text',
-            WebkitTextFillColor:'transparent',backgroundClip:'text'}}>V&amp;V</div>
-          <div style={{fontSize:'9px',letterSpacing:'0.2em',color:'rgba(127,73,104,0.9)',textTransform:'uppercase',marginTop:'2px'}}>Sub Admin</div>
+      <aside style={{width:'232px',background:'rgba(244,241,234,0.82)',backdropFilter:'blur(20px)',
+        borderRight:'1px solid rgba(101,29,50,0.2)',display:'flex',flexDirection:'column',
+        padding:'24px 14px',gap:'6px',flexShrink:0,position:'relative',zIndex:10}}>
+        <div style={{padding:'0 8px 22px',marginBottom:'8px',borderBottom:'1px solid rgba(101,29,50,0.16)',
+          display:'flex',alignItems:'center',gap:'10px'}}>
+          <div style={{width:'38px',height:'38px',borderRadius:'11px',flexShrink:0,
+            background:'linear-gradient(135deg,#7A2740,#651D32)',
+            display:'flex',alignItems:'center',justifyContent:'center',
+            fontSize:'15px',fontWeight:700,color:'#fff',
+            boxShadow:'0 4px 14px rgba(101,29,50,0.32)'}}>V&amp;V</div>
+          <div>
+            <div style={{fontFamily:"'Cormorant Garamond',serif",fontSize:'19px',fontWeight:500,
+              color:'#651D32',lineHeight:1.15}}>Vows &amp; Venues</div>
+            <div style={{fontSize:'9px',letterSpacing:'0.2em',color:'rgba(92,85,77,0.9)',textTransform:'uppercase',marginTop:'1px'}}>Sub Admin</div>
+          </div>
         </div>
-        
-        {nav.map(item=>(
+
+        {nav.map(item=>{
+          const active = section===item.id
+          return (
           <button key={item.id} onClick={()=>setSection(item.id)}
-            className="sidebar-item" style={{border:'none',background:'none',width:'100%',textAlign:'left',
-              ...(section===item.id ? {
-                background:'rgba(255,233,244,0.95)',
-                color:'#9e2f63',border:'1px solid rgba(230,63,136,0.28)',borderRadius:'10px'
-              } : {})}}>
-            <span style={{fontSize:'16px'}}>{item.icon}</span>
+            style={{border:'none',width:'100%',textAlign:'left',display:'flex',alignItems:'center',
+              gap:'11px',padding:'10px 12px',borderRadius:'11px',cursor:'pointer',
+              fontSize:'13.5px',fontWeight:active?600:500,fontFamily:"'Jost',sans-serif",
+              position:'relative',transition:'background 0.2s, color 0.2s',
+              background:active?'rgba(255,255,255,0.95)':'transparent',
+              color:active?'#651D32':'#5C554D',
+              boxShadow:active?'0 4px 14px rgba(101,29,50,0.1)':'none'}}
+            onMouseEnter={e=>{ if(!active) e.currentTarget.style.background='rgba(255,255,255,0.55)' }}
+            onMouseLeave={e=>{ if(!active) e.currentTarget.style.background='transparent' }}>
+            {active && (
+              <span style={{position:'absolute',left:0,top:'18%',bottom:'18%',width:'3px',
+                borderRadius:'0 3px 3px 0',background:'linear-gradient(180deg,#651D32,#C6A15B)'}}/>
+            )}
+            <span style={{width:'28px',height:'28px',borderRadius:'8px',flexShrink:0,
+              display:'flex',alignItems:'center',justifyContent:'center',fontSize:'14px',
+              background:active?'rgba(198,161,91,0.18)':'rgba(101,29,50,0.06)'}}>{item.icon}</span>
             <span style={{flex:1}}>{item.label}</span>
             {item.badge>0&&(
-              <span style={{fontSize:'10px',fontWeight:600,padding:'1px 7px',borderRadius:'99px',
-                background:'rgba(220,38,38,0.8)',color:'#fff'}}>{item.badge}</span>
+              <span style={{fontSize:'10px',fontWeight:700,padding:'1px 7px',borderRadius:'99px',
+                background:'rgba(220,38,38,0.85)',color:'#fff'}}>{item.badge}</span>
             )}
           </button>
-        ))}
+          )
+        })}
 
-        <div style={{marginTop:'auto',paddingTop:'16px',borderTop:'1px solid rgba(230,63,136,0.16)'}}>
+        <div style={{marginTop:'auto',paddingTop:'16px',borderTop:'1px solid rgba(101,29,50,0.16)'}}>
           <button onClick={()=>setShowProfile(!showProfile)}
             style={{width:'100%',background:'none',border:'none',cursor:'pointer',
               display:'flex',alignItems:'center',gap:'10px',padding:'8px',
-              borderRadius:'10px',transition:'background 0.2s'}}>
+              borderRadius:'10px',transition:'background 0.2s'}}
+            onMouseEnter={e=>{ e.currentTarget.style.background='rgba(101,29,50,0.06)' }}
+            onMouseLeave={e=>{ e.currentTarget.style.background='none' }}>
             <div style={{width:'36px',height:'36px',borderRadius:'50%',flexShrink:0,
-              background:'linear-gradient(135deg,#ff8bb6,#e63f88)',
+              background:'linear-gradient(135deg,#7A2740,#651D32)',
               display:'flex',alignItems:'center',justifyContent:'center',
               fontSize:'12px',fontWeight:600,color:'#fff',
-              boxShadow:'0 0 12px rgba(230,63,136,0.35)'}}>
+              boxShadow:'0 0 12px rgba(101,29,50,0.35)'}}>
               {ADMIN.avatar}
             </div>
             <div style={{textAlign:'left',flex:1,minWidth:0}}>
-              <div style={{fontSize:'12px',fontWeight:500,color:'#5e1f47',
+              <div style={{fontSize:'12px',fontWeight:500,color:'#651D32',
                 overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{ADMIN.name.split(' ')[0]}</div>
-              <div style={{fontSize:'10px',color:'#8f5676',display:'flex',alignItems:'center',gap:'4px'}}>
+              <div style={{fontSize:'10px',color:'#5C554D',display:'flex',alignItems:'center',gap:'4px'}}>
                 <span style={{width:'5px',height:'5px',borderRadius:'50%',background:'#4ade80',display:'inline-block'}}/>
                 Online
               </div>
@@ -318,19 +324,19 @@ export default function SubAdminPage() {
           
           {showProfile&&(
             <div style={{position:'absolute',bottom:'90px',left:'12px',right:'12px',
-              background:'linear-gradient(145deg, rgba(255, 245, 251, 0.97) 0%, rgba(248, 221, 236, 0.97) 100%)',backdropFilter:'blur(20px)',
-              border:'1px solid rgba(230,63,136,0.2)',borderRadius:'14px',padding:'16px',zIndex:100,
-              boxShadow:'0 20px 60px rgba(230,63,136,0.2)'}}>
+              background:'linear-gradient(145deg, rgba(255,255,255,0.98) 0%, rgba(244,241,234,0.98) 100%)',backdropFilter:'blur(20px)',
+              border:'1px solid rgba(101,29,50,0.2)',borderRadius:'14px',padding:'16px',zIndex:100,
+              boxShadow:'0 20px 60px rgba(101,29,50,0.2)'}}>
               <div style={{textAlign:'center',marginBottom:'14px'}}>
                 <div style={{width:'56px',height:'56px',borderRadius:'50%',margin:'0 auto 8px',
-                  background:'linear-gradient(135deg,#ff8bb6,#e63f88)',
+                  background:'linear-gradient(135deg,#7A2740,#651D32)',
                   display:'flex',alignItems:'center',justifyContent:'center',
                   fontSize:'20px',fontWeight:600,color:'#fff',
-                  boxShadow:'0 0 20px rgba(230,63,136,0.35)'}}>
+                  boxShadow:'0 0 20px rgba(101,29,50,0.35)'}}>
                   {ADMIN.avatar}
                 </div>
-                <div style={{fontSize:'14px',fontWeight:500,color:'#5e1f47'}}>{ADMIN.name}</div>
-                <div style={{fontSize:'11px',color:'#8f5676',marginTop:'2px'}}>{ADMIN.role}</div>
+                <div style={{fontSize:'14px',fontWeight:500,color:'#651D32'}}>{ADMIN.name}</div>
+                <div style={{fontSize:'11px',color:'#5C554D',marginTop:'2px'}}>{ADMIN.role}</div>
               </div>
               <div className="gold-rule" style={{marginBottom:'12px'}}/>
               {[
@@ -338,23 +344,23 @@ export default function SubAdminPage() {
               ].map(([ic,val])=>(
                 <div key={val} style={{display:'flex',alignItems:'center',gap:'8px',marginBottom:'7px'}}>
                   <span style={{fontSize:'12px'}}>{ic}</span>
-                  <span style={{fontSize:'11px',color:'#7a4764',overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{val}</span>
+                  <span style={{fontSize:'11px',color:'#5C554D',overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{val}</span>
                 </div>
               ))}
               <div className="gold-rule" style={{margin:'12px 0 10px'}}/>
               <div style={{display:'grid',gridTemplateColumns:'1fr 1fr 1fr',gap:'6px',textAlign:'center'}}>
                 {[['Reviewed',ADMIN.reviewed],['Approved',ADMIN.approved],['Rejected',ADMIN.rejected]].map(([l,v])=>(
-                  <div key={String(l)} style={{background:'rgba(230,63,136,0.08)',borderRadius:'8px',padding:'6px 2px',border:'1px solid rgba(230,63,136,0.16)'}}>
+                  <div key={String(l)} style={{background:'rgba(101,29,50,0.08)',borderRadius:'8px',padding:'6px 2px',border:'1px solid rgba(101,29,50,0.16)'}}>
                     <div style={{fontFamily:"'Cormorant Garamond',serif",fontSize:'18px',
-                      background:'linear-gradient(135deg,#e63f88,#cc2d71)',WebkitBackgroundClip:'text',
+                      background:'linear-gradient(135deg,#651D32,#4E1626)',WebkitBackgroundClip:'text',
                       WebkitTextFillColor:'transparent',backgroundClip:'text'}}>{v}</div>
-                    <div style={{fontSize:'9px',color:'#8f5676',letterSpacing:'0.05em'}}>{l}</div>
+                    <div style={{fontSize:'9px',color:'#5C554D',letterSpacing:'0.05em'}}>{l}</div>
                   </div>
                 ))}
               </div>
               <button onClick={()=>setShowProfile(false)} style={{width:'100%',marginTop:'10px',
-                padding:'7px',borderRadius:'8px',background:'rgba(230,63,136,0.12)',
-                border:'1px solid rgba(230,63,136,0.35)',color:'#a32c67',
+                padding:'7px',borderRadius:'8px',background:'rgba(101,29,50,0.12)',
+                border:'1px solid rgba(101,29,50,0.35)',color:'#651D32',
                 fontSize:'11px',cursor:'pointer',fontFamily:"'Jost',sans-serif"}}>
                 Close
               </button>
@@ -365,24 +371,22 @@ export default function SubAdminPage() {
 
       {/* ── MAIN ── */}
       <main style={{flex:1,display:'flex',flexDirection:'column',overflow:'hidden',position:'relative',zIndex:5}}>
-        <header style={{padding:'18px 28px',borderBottom:'1px solid rgba(230,63,136,0.16)',
-          background:'rgba(255,245,251,0.8)',backdropFilter:'blur(10px)',
+        <header style={{padding:'18px 28px',borderBottom:'1px solid rgba(101,29,50,0.16)',
+          background:'rgba(255,255,255,0.8)',backdropFilter:'blur(10px)',
           display:'flex',alignItems:'center',justifyContent:'space-between',flexShrink:0}}>
           <div>
             <h1 style={{fontFamily:"'Cormorant Garamond',serif",fontSize:'26px',fontWeight:400,
-              background:'linear-gradient(135deg,#e63f88,#cc2d71)',WebkitBackgroundClip:'text',
+              background:'linear-gradient(135deg,#651D32,#4E1626)',WebkitBackgroundClip:'text',
               WebkitTextFillColor:'transparent',backgroundClip:'text',lineHeight:1.2}}>
               {section==='kyc'&&'KYC Review Queue'}
               {section==='reported'&&'Reported Users'}
               {section==='users'&&'All Users'}
-              {section==='fraud'&&'Fraud Monitor'}
               {section==='matches'&&'Match Review'}
             </h1>
-            <p style={{fontSize:'12px',color:'#8f5676',marginTop:'2px',fontWeight:300}}>
+            <p style={{fontSize:'12px',color:'#5C554D',marginTop:'2px',fontWeight:300}}>
               {section==='kyc'&&'Review and verify identity documents'}
               {section==='reported'&&'Investigate flagged profiles and incidents'}
               {section==='users'&&'Manage all registered users and their roles'}
-              {section==='fraud'&&'Monitor and action suspicious system activity'}
               {section==='matches'&&'Manage profile payment verifications'}
             </p>
           </div>
@@ -392,11 +396,11 @@ export default function SubAdminPage() {
               <input value={userSearch} onChange={e=>setUserSearch(e.target.value)}
                 placeholder="Search users…"
                 style={{height:'38px',paddingLeft:'36px',paddingRight:'14px',width:'220px',
-                  background:'rgba(255,255,255,0.85)',border:'1px solid rgba(230,63,136,0.2)',
-                  borderRadius:'10px',color:'#5e1f47',fontSize:'13px',
+                  background:'rgba(255,255,255,0.85)',border:'1px solid rgba(101,29,50,0.2)',
+                  borderRadius:'10px',color:'#651D32',fontSize:'13px',
                   fontFamily:"'Jost',sans-serif",outline:'none'}}/>
               <span style={{position:'absolute',left:'12px',top:'50%',transform:'translateY(-50%)',
-                color:'#aa4d8f',fontSize:'14px'}}>🔍</span>
+                color:'#9B7D3F',fontSize:'14px'}}>🔍</span>
             </div>
           )}
         </header>
@@ -405,11 +409,11 @@ export default function SubAdminPage() {
           {/* ════ KYC SECTION ════ */}
           {section==='kyc'&&(<>
             <div style={{display:'grid',gridTemplateColumns:'repeat(4,1fr)',gap:'12px',marginBottom:'20px'}}>
-              {[['All',kycCounts.all,'rgba(230,63,136,0.8)'],['Pending',kycCounts.pending,'rgba(234,88,12,0.8)'],
+              {[['All',kycCounts.all,'rgba(101,29,50,0.8)'],['Pending',kycCounts.pending,'rgba(234,88,12,0.8)'],
                 ['Approved',kycCounts.approved,'rgba(34,197,94,0.7)'],['Rejected',kycCounts.rejected,'rgba(220,38,38,0.7)']].map(([l,v,c])=>(
-                <div key={String(l)} style={{background:'rgba(255,255,255,0.7)',border:'1px solid rgba(230,63,136,0.15)',
+                <div key={String(l)} style={{background:'rgba(255,255,255,0.7)',border:'1px solid rgba(101,29,50,0.15)',
                   borderRadius:'12px',padding:'14px 16px',display:'flex',alignItems:'center',justifyContent:'space-between'}}>
-                  <span style={{fontSize:'12px',color:'#8f5676',fontWeight:400}}>{l}</span>
+                  <span style={{fontSize:'12px',color:'#5C554D',fontWeight:400}}>{l}</span>
                   <span style={{fontFamily:"'Cormorant Garamond',serif",fontSize:'26px',color:String(c),fontWeight:300}}>{v}</span>
                 </div>
               ))}
@@ -420,26 +424,26 @@ export default function SubAdminPage() {
                 <button key={f} onClick={()=>setKycFilter(f)}
                   style={{padding:'5px 14px',borderRadius:'99px',fontSize:'12px',cursor:'pointer',
                     fontFamily:"'Jost',sans-serif",transition:'all 0.2s',
-                    background:kycFilter===f?'rgba(255,226,240,0.96)':'rgba(255,255,255,0.78)',
-                    color:kycFilter===f?'#9e2f63':'#8f5676',
-                    boxShadow:kycFilter===f?'0 4px 10px rgba(230,63,136,0.18)':'none',
-                    border:kycFilter===f?'1px solid rgba(230,63,136,0.3)':'1px solid rgba(230,63,136,0.12)'}}>
+                    background:kycFilter===f?'rgba(244,241,234,0.96)':'rgba(255,255,255,0.78)',
+                    color:kycFilter===f?'#651D32':'#5C554D',
+                    boxShadow:kycFilter===f?'0 4px 10px rgba(101,29,50,0.18)':'none',
+                    border:kycFilter===f?'1px solid rgba(101,29,50,0.3)':'1px solid rgba(101,29,50,0.12)'}}>
                   {f.charAt(0).toUpperCase()+f.slice(1)} ({kycCounts[f]})
                 </button>
               ))}
             </div>
 
             {loadingKyc ? (
-              <div style={{padding:'40px',textAlign:'center',color:'#8f5676',fontSize:'13px'}}>Loading KYC queue…</div>
+              <div style={{padding:'40px',textAlign:'center',color:'#5C554D',fontSize:'13px'}}>Loading KYC queue…</div>
             ) : visibleKyc.length===0 ? (
-              <div style={{padding:'40px',textAlign:'center',color:'#8f5676',fontSize:'13px'}}>No documents found</div>
+              <div style={{padding:'40px',textAlign:'center',color:'#5C554D',fontSize:'13px'}}>No documents found</div>
             ) : (
             <div style={{display:'flex',flexDirection:'column',gap:'10px'}}>
               {visibleKyc.map(entry=>(
                 <div key={entry.id} onClick={()=>setExpanded(expanded===entry.id?null:entry.id)}
-                  style={{background:'rgba(255,255,255,0.72)',border:`1px solid ${expanded===entry.id?'rgba(230,63,136,0.3)':'rgba(230,63,136,0.12)'}`,
+                  style={{background:'rgba(255,255,255,0.72)',border:`1px solid ${expanded===entry.id?'rgba(101,29,50,0.3)':'rgba(101,29,50,0.12)'}`,
                     borderRadius:'14px',overflow:'hidden',cursor:'pointer',transition:'all 0.2s',
-                    boxShadow:expanded===entry.id?'0 0 24px rgba(230,63,136,0.12)':'none'}}>
+                    boxShadow:expanded===entry.id?'0 0 24px rgba(101,29,50,0.12)':'none'}}>
                   <div style={{padding:'14px 18px',display:'flex',alignItems:'center',gap:'12px'}}>
                     <div style={{width:'40px',height:'40px',borderRadius:'50%',flexShrink:0,
                       display:'flex',alignItems:'center',justifyContent:'center',
@@ -447,27 +451,27 @@ export default function SubAdminPage() {
                       fontSize:'13px',fontWeight:600,color:entry.color}}>{entry.initials}</div>
                     <div style={{flex:1}}>
                       <div style={{display:'flex',alignItems:'center',gap:'8px'}}>
-                        <span style={{fontSize:'14px',fontWeight:500,color:'#4a1a39'}}>{entry.name}</span>
+                        <span style={{fontSize:'14px',fontWeight:500,color:'#2E2B2B'}}>{entry.name}</span>
                         <Pill label={entry.status}
-                          color={entry.status==='approved'?'rgba(34,197,94,0.9)':entry.status==='rejected'?'rgba(220,38,38,0.9)':'rgba(230,63,136,0.85)'}
-                          bg={entry.status==='approved'?'rgba(34,197,94,0.08)':entry.status==='rejected'?'rgba(220,38,38,0.08)':'rgba(230,63,136,0.08)'}/>
+                          color={entry.status==='approved'?'rgba(34,197,94,0.9)':entry.status==='rejected'?'rgba(220,38,38,0.9)':'rgba(101,29,50,0.85)'}
+                          bg={entry.status==='approved'?'rgba(34,197,94,0.08)':entry.status==='rejected'?'rgba(220,38,38,0.08)':'rgba(101,29,50,0.08)'}/>
                       </div>
-                      <div style={{fontSize:'11px',color:'#8f5676',marginTop:'2px'}}>
+                      <div style={{fontSize:'11px',color:'#5C554D',marginTop:'2px'}}>
                         {entry.role} · {entry.docType} · {entry.submitted}
                       </div>
                     </div>
-                    <span style={{color:'#aa4d8f',fontSize:'12px',transition:'transform 0.2s',
+                    <span style={{color:'#9B7D3F',fontSize:'12px',transition:'transform 0.2s',
                       display:'inline-block',transform:expanded===entry.id?'rotate(180deg)':'rotate(0)'}}>▼</span>
                   </div>
                   
                   {expanded===entry.id&&(
-                    <div style={{padding:'0 18px 16px',borderTop:'1px solid rgba(230,63,136,0.1)'}}>
-                      <p style={{fontSize:'11px',color:'#8f5676',marginBottom:'10px',marginTop:'12px',letterSpacing:'0.1em',textTransform:'uppercase'}}>Documents submitted</p>
+                    <div style={{padding:'0 18px 16px',borderTop:'1px solid rgba(101,29,50,0.1)'}}>
+                      <p style={{fontSize:'11px',color:'#5C554D',marginBottom:'10px',marginTop:'12px',letterSpacing:'0.1em',textTransform:'uppercase'}}>Documents submitted</p>
                       <div style={{display:'flex',flexWrap:'wrap',gap:'8px',marginBottom:'14px'}}>
                         {entry.docs.map((doc: string) => (
                           <div key={doc} style={{display:'flex',alignItems:'center',gap:'6px',
-                            background:'rgba(255,255,255,0.86)',border:'1px solid rgba(230,63,136,0.15)',
-                            borderRadius:'8px',padding:'6px 12px',fontSize:'12px',color:'#8f5676',cursor:'pointer'}}>
+                            background:'rgba(255,255,255,0.86)',border:'1px solid rgba(101,29,50,0.15)',
+                            borderRadius:'8px',padding:'6px 12px',fontSize:'12px',color:'#5C554D',cursor:'pointer'}}>
                             📄 {doc}
                           </div>
                         ))}
@@ -511,33 +515,49 @@ export default function SubAdminPage() {
           </>)}
 
           {/* ════ REPORTED SECTION ════ */}
-          {section==='reported'&&(
-            reports.length===0 ? (
-              <div style={{padding:'40px',textAlign:'center',color:'#8f5676',fontSize:'13px'}}>No reports found</div>
+          {section==='reported'&&(<>
+            <div style={{display:'flex',gap:'8px',marginBottom:'16px'}}>
+              {([
+                ['matchmaking','Matchmaking / Couple',matchmakingReports.length],
+                ['vendors','Vendors',vendorReports.length],
+              ] as const).map(([tab,label,count])=>(
+                <button key={tab} onClick={()=>setReportedTab(tab)}
+                  style={{padding:'5px 14px',borderRadius:'99px',fontSize:'12px',cursor:'pointer',
+                    fontFamily:"'Jost',sans-serif",transition:'all 0.2s',
+                    background:reportedTab===tab?'rgba(244,241,234,0.96)':'rgba(255,255,255,0.78)',
+                    color:reportedTab===tab?'#651D32':'#5C554D',
+                    boxShadow:reportedTab===tab?'0 4px 10px rgba(101,29,50,0.18)':'none',
+                    border:reportedTab===tab?'1px solid rgba(101,29,50,0.3)':'1px solid rgba(101,29,50,0.12)'}}>
+                  {label} ({count})
+                </button>
+              ))}
+            </div>
+            {visibleReports.length===0 ? (
+              <div style={{padding:'40px',textAlign:'center',color:'#5C554D',fontSize:'13px'}}>No reports found</div>
             ) : (
             <div style={{display:'flex',flexDirection:'column',gap:'10px'}}>
-              {reports.map(r=>{
+              {visibleReports.map(r=>{
                 const busy = reportActionLoading === r.id
                 return (
-                <div key={r.id} style={{background:'rgba(255,255,255,0.72)',border:'1px solid rgba(230,63,136,0.12)',borderRadius:'14px',padding:'18px 20px'}}>
+                <div key={r.id} style={{background:'rgba(255,255,255,0.72)',border:'1px solid rgba(101,29,50,0.12)',borderRadius:'14px',padding:'18px 20px'}}>
                   <div style={{display:'flex',alignItems:'flex-start',gap:'12px'}}>
                     <div style={{width:'38px',height:'38px',borderRadius:'50%',flexShrink:0,
                       background:reportStatusBg[r.status] ?? reportStatusBg.open,border:`1px solid ${(reportStatusColor[r.status] ?? reportStatusColor.open)}40`,
                       display:'flex',alignItems:'center',justifyContent:'center',fontSize:'16px'}}>🚩</div>
                     <div style={{flex:1}}>
                       <div style={{display:'flex',alignItems:'center',gap:'8px',marginBottom:'4px',flexWrap:'wrap'}}>
-                        <span style={{fontSize:'14px',fontWeight:500,color:'#4a1a39'}}>
+                        <span style={{fontSize:'14px',fontWeight:500,color:'#2E2B2B'}}>
                           {r.reported}
                         </span>
-                        <span style={{fontSize:'11px',color:'#8f5676'}}>({r.reported_email})</span>
+                        <span style={{fontSize:'11px',color:'#5C554D'}}>({r.reported_email})</span>
                         <Pill label={r.status} color={reportStatusColor[r.status] ?? reportStatusColor.open} bg={reportStatusBg[r.status] ?? reportStatusBg.open}/>
                       </div>
-                      <p style={{fontSize:'13px',color:'#7f4968',marginBottom:'4px',lineHeight:1.5}}>
+                      <p style={{fontSize:'13px',color:'#5C554D',marginBottom:'4px',lineHeight:1.5}}>
                         <strong>{REASON_LABELS[r.reason] ?? r.reason}</strong>
                         {r.description && <>: {r.description}</>}
                       </p>
-                      <p style={{fontSize:'11px',color:'#8f5676'}}>
-                        Reported by <strong style={{color:'#7a3b60'}}>{r.reporter}</strong> ({r.reporter_email}) · {formatDate(r.created_at)}
+                      <p style={{fontSize:'11px',color:'#5C554D'}}>
+                        Reported by <strong style={{color:'#651D32'}}>{r.reporter}</strong> ({r.reporter_email}) · {formatDate(r.created_at)}
                       </p>
                     </div>
                     {r.status==='open'&&(
@@ -549,7 +569,7 @@ export default function SubAdminPage() {
                         </button>
                         <button disabled={busy} onClick={()=>handleReportAction(r.id,'dismissed')}
                           style={{padding:'6px 12px',borderRadius:'8px',fontSize:'11px',cursor:busy?'wait':'pointer',fontFamily:"'Jost',sans-serif",
-                            opacity:busy?0.5:1,background:'rgba(255,255,255,0.86)',border:'1px solid rgba(230,63,136,0.2)',color:'#8f5676'}}>
+                            opacity:busy?0.5:1,background:'rgba(255,255,255,0.86)',border:'1px solid rgba(101,29,50,0.2)',color:'#5C554D'}}>
                           Dismiss
                         </button>
                       </div>
@@ -558,52 +578,23 @@ export default function SubAdminPage() {
                 </div>
               )})}
             </div>
-            )
-          )}
-
-          {/* ════ FRAUD MONITOR SECTION ════ */}
-          {section === 'fraud' && (
-            fraud.length === 0 ? (
-              <div style={{ padding: '40px', textAlign: 'center', color: '#8f5676', fontSize: '13px' }}>
-                No fraud flags reported.
-              </div>
-            ) : (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-                {fraud.map(f => (
-                  <div key={f.id} style={{ background: 'rgba(255,255,255,0.72)', border: '1px solid rgba(230,63,136,0.12)', borderRadius: '14px', padding: '18px 20px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <div>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '4px' }}>
-                        <span style={{ fontSize: '14px', fontWeight: 500, color: '#4a1a39' }}>{f.user}</span>
-                        <span style={{ fontSize: '11px', color: '#8f5676' }}>({f.email})</span>
-                        <span style={{ fontSize: '10px', fontWeight: 600, padding: '2px 8px', borderRadius: '99px', background: f.risk_level === 'critical' ? 'rgba(220,38,38,0.1)' : 'rgba(234,88,12,0.1)', color: f.risk_level === 'critical' ? '#fca5a5' : '#fed7aa' }}>
-                          {f.risk_level?.toUpperCase()}
-                        </span>
-                      </div>
-                      <p style={{ fontSize: '13px', color: '#7f4968', margin: '4px 0' }}>
-                        <strong>{f.flag_type.replace('_', ' ')}:</strong> {f.detail}
-                      </p>
-                      <span style={{ fontSize: '11px', color: '#8f5676' }}>Logged: {new Date(f.created_at).toLocaleString()}</span>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )
-          )}
+            )}
+          </>)}
 
           {/* ════ USERS SECTION ════ */}
           {section==='users'&&(
             loadingUsers ? (
-              <div style={{padding:'40px',textAlign:'center',color:'#8f5676',fontSize:'13px'}}>Loading users…</div>
+              <div style={{padding:'40px',textAlign:'center',color:'#5C554D',fontSize:'13px'}}>Loading users…</div>
             ) : visibleUsers.length===0 ? (
-              <div style={{padding:'40px',textAlign:'center',color:'#8f5676',fontSize:'13px'}}>No users found</div>
+              <div style={{padding:'40px',textAlign:'center',color:'#5C554D',fontSize:'13px'}}>No users found</div>
             ) : (
-            <div style={{background:'rgba(255,255,255,0.72)',border:'1px solid rgba(230,63,136,0.12)',borderRadius:'14px',overflow:'hidden'}}>
+            <div style={{background:'rgba(255,255,255,0.72)',border:'1px solid rgba(101,29,50,0.12)',borderRadius:'14px',overflow:'hidden'}}>
               <table style={{width:'100%',borderCollapse:'collapse'}}>
                 <thead>
-                  <tr style={{borderBottom:'1px solid rgba(230,63,136,0.12)'}}>
+                  <tr style={{borderBottom:'1px solid rgba(101,29,50,0.12)'}}>
                     {['User','Role','Joined','Verified','Status','Actions'].map(h=>(
                       <th key={h} style={{padding:'12px 16px',textAlign:'left',fontSize:'10px',
-                        letterSpacing:'0.12em',textTransform:'uppercase',color:'#8f5676',fontWeight:500}}>{h}</th>
+                        letterSpacing:'0.12em',textTransform:'uppercase',color:'#5C554D',fontWeight:500}}>{h}</th>
                     ))}
                   </tr>
                 </thead>
@@ -612,28 +603,28 @@ export default function SubAdminPage() {
                     const fullName = `${u.first_name} ${u.last_name}`.trim() || u.email
                     const busy = userActionLoading === u.id
                     return (
-                    <tr key={u.id} style={{borderBottom:'1px solid rgba(230,63,136,0.08)',
-                      background:i%2===0?'transparent':'rgba(255,235,245,0.55)'}}>
+                    <tr key={u.id} style={{borderBottom:'1px solid rgba(101,29,50,0.08)',
+                      background:i%2===0?'transparent':'rgba(244,241,234,0.55)'}}>
                       <td style={{padding:'12px 16px'}}>
                         <div style={{display:'flex',alignItems:'center',gap:'10px'}}>
                           <div style={{width:'32px',height:'32px',borderRadius:'50%',flexShrink:0,
-                            background:'linear-gradient(135deg,rgba(255,139,182,0.9),rgba(230,63,136,0.95))',
+                            background:'linear-gradient(135deg,rgba(122,39,64,0.9),rgba(101,29,50,0.95))',
                             display:'flex',alignItems:'center',justifyContent:'center',
                             fontSize:'11px',fontWeight:600,color:'#fff'}}>
                             {initialsOf(u.first_name, u.last_name)}
                           </div>
                           <div>
-                            <div style={{fontSize:'13px',fontWeight:500,color:'#4a1a39'}}>{fullName}</div>
-                            <div style={{fontSize:'11px',color:'#8f5676'}}>{u.email}</div>
+                            <div style={{fontSize:'13px',fontWeight:500,color:'#2E2B2B'}}>{fullName}</div>
+                            <div style={{fontSize:'11px',color:'#5C554D'}}>{u.email}</div>
                           </div>
                         </div>
                       </td>
-                      <td style={{padding:'12px 16px',fontSize:'12px',color:'#7f4968',textTransform:'capitalize'}}>{u.role}</td>
-                      <td style={{padding:'12px 16px',fontSize:'12px',color:'#8f5676'}}>{formatDate(u.date_joined)}</td>
+                      <td style={{padding:'12px 16px',fontSize:'12px',color:'#5C554D',textTransform:'capitalize'}}>{u.role}</td>
+                      <td style={{padding:'12px 16px',fontSize:'12px',color:'#5C554D'}}>{formatDate(u.date_joined)}</td>
                       <td style={{padding:'12px 16px'}}>
                         <Pill label={u.is_verified ? 'verified' : 'unverified'}
-                          color={u.is_verified ? 'rgba(34,197,94,0.8)' : 'rgba(230,63,136,0.75)'}
-                          bg={u.is_verified ? 'rgba(34,197,94,0.06)' : 'rgba(230,63,136,0.08)'}/>
+                          color={u.is_verified ? 'rgba(34,197,94,0.8)' : 'rgba(101,29,50,0.75)'}
+                          bg={u.is_verified ? 'rgba(34,197,94,0.06)' : 'rgba(101,29,50,0.08)'}/>
                       </td>
                       <td style={{padding:'12px 16px'}}>
                         <Pill label={u.is_active ? 'active' : 'suspended'}
@@ -644,7 +635,7 @@ export default function SubAdminPage() {
                         <div style={{display:'flex',gap:'5px'}}>
                           <button onClick={()=>setViewUser(u)}
                             style={{padding:'4px 10px',borderRadius:'6px',fontSize:'10px',cursor:'pointer',fontFamily:"'Jost',sans-serif",
-                            background:'rgba(255,255,255,0.86)',border:'1px solid rgba(230,63,136,0.2)',color:'#8f5676'}}>View</button>
+                            background:'rgba(255,255,255,0.86)',border:'1px solid rgba(101,29,50,0.2)',color:'#5C554D'}}>View</button>
                           <button disabled={busy} onClick={()=>handleSuspendReinstate(u)}
                             style={{padding:'4px 10px',borderRadius:'6px',fontSize:'10px',cursor:busy?'wait':'pointer',fontFamily:"'Jost',sans-serif",
                             opacity:busy?0.5:1,
@@ -666,11 +657,11 @@ export default function SubAdminPage() {
           {/* ════ MATCHES APPROVAL SECTION ════ */}
           {section === 'matches' && (
             loadingMatches ? (
-              <div style={{ padding: '40px', textAlign: 'center', color: '#8f5676', fontSize: '13px' }}>
+              <div style={{ padding: '40px', textAlign: 'center', color: '#5C554D', fontSize: '13px' }}>
                 Loading payment verification entries...
               </div>
             ) : matches.length === 0 ? (
-              <div style={{ padding: '40px', textAlign: 'center', color: '#8f5676', fontSize: '13px' }}>
+              <div style={{ padding: '40px', textAlign: 'center', color: '#5C554D', fontSize: '13px' }}>
                 No match profiles pending verification.
               </div>
             ) : (
@@ -678,16 +669,16 @@ export default function SubAdminPage() {
                 {matches.map(m => {
                   const isBusy = matchActionLoading === m.id;
                   return (
-                    <div key={m.id} style={{ background: 'rgba(255,255,255,0.72)', border: '1px solid rgba(230,63,136,0.12)', borderRadius: '14px', padding: '18px 20px' }}>
+                    <div key={m.id} style={{ background: 'rgba(255,255,255,0.72)', border: '1px solid rgba(101,29,50,0.12)', borderRadius: '14px', padding: '18px 20px' }}>
                       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '12px' }}>
                         <div style={{ flex: 1, minWidth: '220px' }}>
                           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '4px', flexWrap: 'wrap' }}>
-                            <span style={{ fontSize: '14px', fontWeight: 500, color: '#4a1a39' }}>
+                            <span style={{ fontSize: '14px', fontWeight: 500, color: '#2E2B2B' }}>
                               {m.seeker_name || 'User'} ➔ {m.matched_partner_name || 'Matched Profile'}
                             </span>
                             <Pill label="Paid" color="rgba(34,197,94,0.8)" bg="rgba(34,197,94,0.08)" />
                           </div>
-                          <div style={{ fontSize: '11px', color: '#8f5676' }}>
+                          <div style={{ fontSize: '11px', color: '#5C554D' }}>
                             Amount: LKR {m.amount || '0.00'} · Ref: {m.transaction_reference || 'N/A'}
                           </div>
                         </div>
@@ -715,23 +706,23 @@ export default function SubAdminPage() {
 
       {/* ── VIEW USER MODAL ── */}
       {viewUser && (
-        <div onClick={()=>setViewUser(null)} style={{position:'fixed',inset:0,background:'rgba(47,10,33,0.45)',
+        <div onClick={()=>setViewUser(null)} style={{position:'fixed',inset:0,background:'rgba(46,43,43,0.45)',
           backdropFilter:'blur(4px)',display:'flex',alignItems:'center',justifyContent:'center',zIndex:200}}>
           <div onClick={e=>e.stopPropagation()} style={{width:'420px',maxWidth:'90vw',
-            background:'linear-gradient(145deg, rgba(255,245,251,0.98) 0%, rgba(248,221,236,0.98) 100%)',border:'1px solid rgba(230,63,136,0.2)',
-            borderRadius:'16px',padding:'24px',boxShadow:'0 24px 70px rgba(230,63,136,0.22)'}}>
+            background:'linear-gradient(145deg, rgba(255,255,255,0.98) 0%, rgba(244,241,234,0.98) 100%)',border:'1px solid rgba(101,29,50,0.2)',
+            borderRadius:'16px',padding:'24px',boxShadow:'0 24px 70px rgba(101,29,50,0.22)'}}>
             <div style={{display:'flex',alignItems:'center',gap:'14px',marginBottom:'18px'}}>
               <div style={{width:'52px',height:'52px',borderRadius:'50%',flexShrink:0,
-                background:'linear-gradient(135deg,rgba(255,139,182,0.9),rgba(230,63,136,0.95))',
+                background:'linear-gradient(135deg,rgba(122,39,64,0.9),rgba(101,29,50,0.95))',
                 display:'flex',alignItems:'center',justifyContent:'center',
                 fontSize:'16px',fontWeight:600,color:'#fff'}}>
                 {initialsOf(viewUser.first_name, viewUser.last_name)}
               </div>
               <div>
-                <div style={{fontFamily:"'Cormorant Garamond',serif",fontSize:'20px',color:'#5e1f47'}}>
+                <div style={{fontFamily:"'Cormorant Garamond',serif",fontSize:'20px',color:'#651D32'}}>
                   {viewUser.first_name} {viewUser.last_name}
                 </div>
-                <div style={{fontSize:'12px',color:'#8f5676'}}>{viewUser.email}</div>
+                <div style={{fontSize:'12px',color:'#5C554D'}}>{viewUser.email}</div>
               </div>
             </div>
             <div className="gold-rule" style={{marginBottom:'16px'}}/>
@@ -743,8 +734,8 @@ export default function SubAdminPage() {
                 ['Account status', viewUser.is_active ? 'Active' : 'Suspended'],
               ].map(([label, val])=>(
                 <div key={label} style={{display:'flex',justifyContent:'space-between',fontSize:'13px'}}>
-                  <span style={{color:'#8f5676'}}>{label}</span>
-                  <span style={{color:'#4a1a39',fontWeight:500}}>{val}</span>
+                  <span style={{color:'#5C554D'}}>{label}</span>
+                  <span style={{color:'#2E2B2B',fontWeight:500}}>{val}</span>
                 </div>
               ))}
             </div>

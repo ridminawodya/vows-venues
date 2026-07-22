@@ -283,13 +283,13 @@ export function useMatchInterface(onChatUnlocked?: () => void) {
       return (
         <div className="flex flex-col items-center justify-center min-h-[420px] text-center animate-in fade-in duration-300">
           <div className="relative w-24 h-24 mb-6">
-            <div className="absolute inset-0 rounded-full border-2 border-dashed border-[#ff8eb8]/40 animate-[spin_12s_linear_infinite]" />
-            <div className="absolute inset-2 rounded-full bg-[#e63f88]/5 flex items-center justify-center">
-              <Heart className="w-8 h-8 text-[#e63f88]/30" />
+            <div className="absolute inset-0 rounded-full border-2 border-dashed border-[#651D32]/40 animate-[spin_12s_linear_infinite]" />
+            <div className="absolute inset-2 rounded-full bg-[#651D32]/5 flex items-center justify-center">
+              <Heart className="w-8 h-8 text-[#651D32]/40" />
             </div>
           </div>
           <h2 className="text-2xl font-black text-zinc-800 mb-2">No More Matches, For Now</h2>
-          <p className="text-zinc-400 text-sm mb-8 max-w-xs">
+          <p className="text-zinc-500 text-sm mb-8 max-w-xs">
             You've reviewed every available profile. New matches are curated daily — check back soon.
           </p>
           <button
@@ -297,7 +297,7 @@ export function useMatchInterface(onChatUnlocked?: () => void) {
               setIsProfileHidden(false);
               setInterest(null);
             }}
-            className="px-8 py-3 bg-gradient-to-r from-[#ff8eb8] to-[#e63f88] text-white font-bold text-sm rounded-2xl shadow-lg hover:shadow-[#e63f88]/30 hover:shadow-xl transition-all"
+            className="px-8 py-3 bg-gradient-to-r from-[#7A2740] to-[#651D32] text-white font-bold text-sm rounded-2xl shadow-lg hover:shadow-[#651D32]/30 hover:shadow-xl transition-all"
           >
             <span className="flex items-center gap-2">
               <Sparkles className="w-4 h-4" /> Find New Matches
@@ -361,7 +361,7 @@ export function useMatchInterface(onChatUnlocked?: () => void) {
       {isFullProfileModalOpen && (
         <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 z-50 animate-in fade-in duration-200">
           <div className="bg-white rounded-3xl max-w-2xl w-full max-h-[85vh] overflow-y-auto shadow-2xl border border-zinc-200 flex flex-col">
-            <div className="p-6 border-b border-zinc-100 flex justify-between items-center bg-gradient-to-r from-[#e63f88] to-[#cc2d71] rounded-t-3xl sticky top-0 z-10">
+            <div className="p-6 border-b border-zinc-100 flex justify-between items-center bg-gradient-to-r from-[#651D32] to-[#4E1626] rounded-t-3xl sticky top-0 z-10">
               <div>
                 <h3 className="text-base font-black text-white uppercase tracking-wide">Extended Profile</h3>
                 <p className="text-[11px] text-white/60 font-medium mt-0.5">
@@ -375,7 +375,7 @@ export function useMatchInterface(onChatUnlocked?: () => void) {
 
             <div className="p-6 space-y-5">
               <div className="p-4 rounded-2xl bg-amber-50 border border-amber-100">
-                <h5 className="text-xs font-black text-[#cc2d71] uppercase tracking-wider flex items-center gap-2 mb-3">
+                <h5 className="text-xs font-black text-[#651D32] uppercase tracking-wider flex items-center gap-2 mb-3">
                   <Eye className="w-4 h-4" /> Contact Information
                 </h5>
                 {contactUnlocked ? (
@@ -415,7 +415,7 @@ export function useMatchInterface(onChatUnlocked?: () => void) {
             <div className="p-4 border-t flex justify-end">
               <button
                 onClick={() => setIsFullProfileModalOpen(false)}
-                className="px-5 py-2.5 bg-[#e63f88] text-white text-sm font-bold rounded-xl shadow hover:bg-[#cc2d71] transition-colors"
+                className="px-5 py-2.5 bg-[#651D32] text-white text-sm font-bold rounded-xl shadow hover:bg-[#4E1626] transition-colors"
               >
                 Close
               </button>
