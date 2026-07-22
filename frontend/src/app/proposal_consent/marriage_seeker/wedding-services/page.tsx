@@ -277,24 +277,22 @@ export default function WeddingServicesPage() {
   const loadData = async () => {
     setLoading(true);
     try {
-      const cats = await getServiceCategories();
+      const [cats, unlock] = await Promise.all([getServiceCategories(), getUnlockStatus()]);
       setCategories(cats);
+      setStatus(unlock);
 
-      if (isWeddingOnly) {
-        if (typeof window !== "undefined") {
-          const stored = window.localStorage.getItem(WEDDING_ONLY_REQUEST_KEY);
-          if (stored) {
-            try {
-              setSoloRequest(JSON.parse(stored));
-            } catch {
-              setSoloRequest(null);
-            }
+      if (unlock.has_couple) {
+        const prefsMap = await getServicePreferences();
+        setPrefs(prefsMap);
+      } else if (isWeddingOnly && typeof window !== "undefined") {
+        const stored = window.localStorage.getItem(WEDDING_ONLY_REQUEST_KEY);
+        if (stored) {
+          try {
+            setSoloRequest(JSON.parse(stored));
+          } catch {
+            setSoloRequest(null);
           }
         }
-      } else {
-        const [unlock, prefsMap] = await Promise.all([getUnlockStatus(), getServicePreferences()]);
-        setStatus(unlock);
-        setPrefs(prefsMap);
       }
     } catch (err) {
       console.error("Failed to load wedding services", err);
@@ -311,7 +309,7 @@ export default function WeddingServicesPage() {
   const handleSavePreference = async (categoryId: string, choices: Choices) => {
     // Preference matching needs a confirmed couple on the backend — fail fast
     // with a clear message instead of letting the request 400.
-    if (isWeddingOnly || !status?.has_couple) {
+    if (!status?.has_couple) {
       setSaveError("You need a matched, confirmed partner before you can set preferences here.");
       return;
     }
@@ -345,7 +343,7 @@ export default function WeddingServicesPage() {
     }
   };
 
-  const isUnlocked = isWeddingOnly ? !!soloRequest : !!status?.is_unlocked;
+  const isUnlocked = status?.has_couple ? !!status?.is_unlocked : !!soloRequest;
 
   // NEW: status per card + counters
   const cardStatuses = useMemo(() => {
