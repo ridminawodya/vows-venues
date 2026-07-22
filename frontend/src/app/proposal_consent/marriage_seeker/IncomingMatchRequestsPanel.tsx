@@ -69,7 +69,7 @@ export default function IncomingMatchRequestsPanel() {
 
   if (loading) {
     return (
-      <div className="bg-white border border-zinc-200/80 rounded-3xl shadow-sm p-6 text-sm font-medium text-zinc-400">
+      <div className="rounded-3xl shadow-sm p-6 text-sm font-medium border border-white/10" style={{ background: "var(--bg-card)", color: "var(--text-faint)" }}>
         Loading your requests…
       </div>
     );
@@ -78,21 +78,21 @@ export default function IncomingMatchRequestsPanel() {
   return (
     <div className="space-y-5">
       {/* Incoming requests — need my response */}
-      <div className="bg-white border border-zinc-200/80 rounded-3xl shadow-sm overflow-hidden">
-        <div className="px-6 py-4 border-b border-zinc-100 flex items-center gap-3">
-          <Inbox className="w-4 h-4 text-[#a93c49]" />
-          <h3 className="text-sm font-black text-zinc-800 uppercase tracking-wider">
+      <div className="rounded-3xl shadow-sm overflow-hidden border border-white/10" style={{ background: "var(--bg-card)" }}>
+        <div className="px-6 py-4 border-b border-white/10 flex items-center gap-3">
+          <Inbox className="w-4 h-4" style={{ color: "var(--gold)" }} />
+          <h3 className="text-sm font-black uppercase tracking-wider" style={{ color: "var(--text-primary)" }}>
             Incoming Requests {incoming.length > 0 && `(${incoming.length})`}
           </h3>
         </div>
         <div className="p-6 space-y-3">
           {incoming.length === 0 && (
-            <p className="text-sm text-zinc-400 font-medium">No one has requested to view your profile yet.</p>
+            <p className="text-sm font-medium" style={{ color: "var(--text-faint)" }}>No one has requested to view your profile yet.</p>
           )}
           {incoming.map((r) => (
-            <div key={r.id} className="flex items-center justify-between gap-4 bg-zinc-50 border border-zinc-100 rounded-2xl px-5 py-4">
+            <div key={r.id} className="flex items-center justify-between gap-4 border border-white/10 rounded-2xl px-5 py-4" style={{ background: "var(--bg-input)" }}>
               <div>
-                <p className="text-sm font-bold text-zinc-800">Anonymous Match</p>
+                <p className="text-sm font-bold" style={{ color: "var(--text-primary)" }}>{r.initiator_name}</p>
                 <span className={`inline-flex items-center gap-1 mt-2 px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-wider border ${statusStyles[r.status]}`}>
                   {r.status}
                 </span>
@@ -107,14 +107,15 @@ export default function IncomingMatchRequestsPanel() {
                   </button>
                   <button
                     onClick={() => handleRespond(r, "decline")}
-                    className="px-4 py-2 bg-white border border-zinc-200 text-zinc-500 text-xs font-bold rounded-xl hover:bg-zinc-50 transition-colors flex items-center gap-1.5"
+                    className="px-4 py-2 border border-white/10 text-xs font-bold rounded-xl hover:bg-white/5 transition-colors flex items-center gap-1.5"
+                    style={{ color: "var(--text-muted)" }}
                   >
                     <XCircle className="w-3.5 h-3.5" /> Decline
                   </button>
                 </div>
               )}
               {r.contact_unlocked && (
-                <span className="text-xs font-bold text-emerald-600 flex-shrink-0">Chat unlocked</span>
+                <span className="text-xs font-bold text-emerald-500 flex-shrink-0">Chat unlocked</span>
               )}
             </div>
           ))}
@@ -122,20 +123,20 @@ export default function IncomingMatchRequestsPanel() {
       </div>
 
       {/* Outgoing — sent by me, informational only (full interaction lives on the match card itself) */}
-      <div className="bg-white border border-zinc-200/80 rounded-3xl shadow-sm overflow-hidden">
-        <div className="px-6 py-4 border-b border-zinc-100 flex items-center gap-3">
-          <Send className="w-4 h-4 text-[#a93c49]" />
-          <h3 className="text-sm font-black text-zinc-800 uppercase tracking-wider">
+      <div className="rounded-3xl shadow-sm overflow-hidden border border-white/10" style={{ background: "var(--bg-card)" }}>
+        <div className="px-6 py-4 border-b border-white/10 flex items-center gap-3">
+          <Send className="w-4 h-4" style={{ color: "var(--gold)" }} />
+          <h3 className="text-sm font-black uppercase tracking-wider" style={{ color: "var(--text-primary)" }}>
             Your Sent Requests {outgoing.length > 0 && `(${outgoing.length})`}
           </h3>
         </div>
         <div className="p-6 space-y-3">
           {outgoing.length === 0 && (
-            <p className="text-sm text-zinc-400 font-medium">You haven't sent any requests yet.</p>
+            <p className="text-sm font-medium" style={{ color: "var(--text-faint)" }}>You haven't sent any requests yet.</p>
           )}
           {outgoing.map((r) => (
-            <div key={r.id} className="flex items-center justify-between gap-4 bg-zinc-50 border border-zinc-100 rounded-2xl px-5 py-4">
-              <p className="text-sm font-bold text-zinc-800">Anonymous Match</p>
+            <div key={r.id} className="flex items-center justify-between gap-4 border border-white/10 rounded-2xl px-5 py-4" style={{ background: "var(--bg-input)" }}>
+              <p className="text-sm font-bold" style={{ color: "var(--text-primary)" }}>{r.target_name}</p>
               <div className="flex items-center gap-2 flex-shrink-0">
                 {!r.contact_unlocked && !["declined", "withdrawn"].includes(r.status) && (
                   <button

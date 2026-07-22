@@ -3,7 +3,6 @@
 import React, { useEffect, useState } from "react";
 import { ShieldOff, Unlock } from "lucide-react";
 
-import DashboardShell from "../../DashboardShell";
 import { listBlockedProfiles, unblockProfile, BlockedProfileItem } from "../lib/weddingApi";
 
 export default function BlockedProfilesPage() {
@@ -35,7 +34,7 @@ export default function BlockedProfilesPage() {
   };
 
   return (
-    <DashboardShell>
+    <>
       <div className="rounded-3xl p-6 border border-white/10" style={{ background: "var(--bg-card)" }}>
         <div className="flex items-center gap-3 mb-1">
           <div className="w-10 h-10 rounded-xl flex items-center justify-center" style={{ background: "var(--gold-soft)" }}>
@@ -73,6 +72,6 @@ export default function BlockedProfilesPage() {
           ))
         )}
       </div>
-    </DashboardShell>
+    </>
   );
 }
