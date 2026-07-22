@@ -207,6 +207,24 @@ class FamilyMember(models.Model):
 
 
 # ──────────────────────────────────────────────────────────────────────────
+# Availability dates — dates the account owner is personally free/available
+# for the wedding. Purely owner-scoped (like FamilyMember/BlockedProfile);
+# not tied to Couple since a seeker may record these before being matched.
+# ──────────────────────────────────────────────────────────────────────────
+class AvailabilityDate(models.Model):
+    owner = models.ForeignKey(User, related_name="availability_dates", on_delete=models.CASCADE)
+    date = models.DateField()
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        unique_together = ("owner", "date")
+        ordering = ["date"]
+
+    def __str__(self):
+        return f"{self.owner} available on {self.date}"
+
+
+# ──────────────────────────────────────────────────────────────────────────
 # Blocked profiles
 # ──────────────────────────────────────────────────────────────────────────
 class BlockedProfile(models.Model):
