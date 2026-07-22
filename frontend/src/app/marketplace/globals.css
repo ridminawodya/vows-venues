@@ -4,35 +4,35 @@
    VOWS & VENUES — MARKETPLACE PINK TOKENS
 =================================================================== */
 :root{
-  --bg-primary:#fff4fb;
-  --bg-primary-2:#fce7f3;
-  --bg-sidebar:#f8dcea;
+  --bg-primary:#FCFBF7;
+  --bg-primary-2:#F4F1EA;
+  --bg-sidebar:#FFFFFF;
   --bg-card:#ffffff;
-  --bg-card-hover:#fff6fb;
-  --bg-input:#fff9fd;
+  --bg-card-hover:#FEFDFB;
+  --bg-input:#FFFFFF;
 
-  --purple:#cc2d71;
-  --purple-light:#ff86b7;
-  --gold:#e63f88;
-  --gold-light:#ff7aad;
-  --gold-soft:rgba(230,63,136,0.14);
-  --pink-strong:#d8327a;
+  --purple:#651D32;
+  --purple-light:#8A4258;
+  --gold:#C6A15B;
+  --gold-light:#D8BE84;
+  --gold-soft:rgba(198,161,91,0.16);
+  --pink-strong:#651D32;
 
-  --burgundy:#cc2d71;
-  --cream:#fff8fc;
-  --pink:#fde6f1;
+  --burgundy:#651D32;
+  --cream:#FCFBF7;
+  --pink:#F4F1EA;
 
-  --text-primary:#3b1330;
-  --text-muted:#7f4768;
-  --text-muted-2:#a2698b;
+  --text-primary:#2E2B2B;
+  --text-muted:#5C554D;
+  --text-muted-2:#857D72;
   --text-on-light:#ffffff;
 
-  --border-gold:rgba(230,63,136,0.28);
-  --border-light:rgba(230,63,136,0.16);
+  --border-gold:rgba(198,161,91,0.32);
+  --border-light:rgba(234,228,221,0.9);
 
-  --success:#1f9a5b;
-  --danger:#e44261;
-  --warning:#d97706;
+  --success:#5D6B52;
+  --danger:#B3303F;
+  --warning:#C6A15B;
 }
 
 body{
@@ -48,9 +48,9 @@ body{
 .vv-page{
   min-height:100vh;
   background:
-    radial-gradient(circle at 14% 8%, rgba(255, 186, 217, 0.38) 0%, transparent 30%),
-    radial-gradient(circle at 88% 18%, rgba(255, 199, 226, 0.42) 0%, transparent 36%),
-    linear-gradient(165deg, #fff4fb 0%, #feeef6 54%, #fce7f3 100%);
+    radial-gradient(circle at 14% 8%, rgba(198, 161, 91, 0.10) 0%, transparent 30%),
+    radial-gradient(circle at 88% 18%, rgba(101, 29, 50, 0.05) 0%, transparent 36%),
+    linear-gradient(165deg, #FEFDFB 0%, #FCFBF7 54%, #F4F1EA 100%);
 }
 
 /* Card surface */
@@ -58,7 +58,7 @@ body{
   background:var(--bg-card);
   border:1px solid var(--border-gold);
   border-radius:1.5rem;
-  box-shadow:0 14px 34px rgba(230,63,136,0.14);
+  box-shadow:0 14px 34px rgba(46,43,43,0.08);
 }
 
 /* Section heading */
@@ -108,7 +108,7 @@ body{
 
 /* Primary gradient button */
 .vv-btn-gold{
-  background:linear-gradient(120deg,#ff8bb6 0%, #e63f88 55%, #cc2d71 100%);
+  background:linear-gradient(120deg,#7A2740 0%, #651D32 55%, #4E1626 100%);
   color:#fff;
   font-weight:700;
   padding:0.85rem 2rem;
@@ -119,7 +119,7 @@ body{
 }
 .vv-btn-gold:hover{
   transform:translateY(-2px);
-  box-shadow:0 10px 25px rgba(230,63,136,0.32);
+  box-shadow:0 10px 25px rgba(101,29,50,0.32);
   opacity:0.95;
 }
 
@@ -166,9 +166,9 @@ body{
   border-radius:9999px;
 }
 .vv-badge-pending{
-  background:rgba(230,63,136,0.11);
+  background:rgba(198,161,91,0.16);
   color:var(--purple);
-  border:1px solid rgba(230,63,136,0.34);
+  border:1px solid rgba(198,161,91,0.4);
 }
 .vv-badge-approved{
   background:rgba(31,154,91,0.12);
@@ -183,9 +183,9 @@ body{
 
 /* Scrollbar (subtle, matches theme) */
 ::-webkit-scrollbar{ width:10px; height:10px; }
-::-webkit-scrollbar-track{ background:#f6ddea; }
-::-webkit-scrollbar-thumb{ background:#e26b9e; border-radius:8px; }
-::-webkit-scrollbar-thumb:hover{ background:#cc2d71; }
+::-webkit-scrollbar-track{ background:#F4F1EA; }
+::-webkit-scrollbar-thumb{ background:#C6A15B; border-radius:8px; }
+::-webkit-scrollbar-thumb:hover{ background:#651D32; }
 
 .vv-page .text-white,
 .vv-page .text-white\/80,

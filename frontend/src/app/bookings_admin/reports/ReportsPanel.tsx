@@ -432,10 +432,10 @@ export default function ReportsPanel({
 
   const bookingStatusData = useMemo(
     () => [
-      { name: "Confirmed", value: summary.confirmed_bookings, color: "#e63f88" },
+      { name: "Confirmed", value: summary.confirmed_bookings, color: "#651D32" },
       { name: "Pending", value: summary.pending_bookings, color: "#f59e0b" },
       { name: "Completed", value: summary.completed_bookings, color: "#10b981" },
-      { name: "Cancelled", value: summary.cancelled_bookings, color: "#64748b" },
+      { name: "Cancelled", value: summary.cancelled_bookings, color: "#5C554D" },
     ],
     [
       summary.confirmed_bookings,
@@ -459,7 +459,7 @@ export default function ReportsPanel({
     <div className="p-6 md:p-8 max-w-6xl mx-auto">
       <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-4 mb-6">
         <div>
-          <h1 className="text-4xl font-bold text-[#3B0764]">Reports Center</h1>
+          <h1 className="text-4xl font-bold text-[#4E1626]">Reports Center</h1>
           <p className="text-gray-500 mt-1">
             All report generation and documentation for the platform — generate, review, and download.
           </p>
@@ -500,7 +500,7 @@ export default function ReportsPanel({
             onClick={() => setActiveTab(tab.key)}
             className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold border transition-all ${
               activeTab === tab.key
-                ? "bg-gradient-to-r from-[#8b5cf6] to-[#D4AF37] text-[#0F051A] border-transparent"
+                ? "bg-gradient-to-r from-[#8A4258] to-[#C6A15B] text-[#2E2B2B] border-transparent"
                 : "bg-white text-gray-600 border-gray-200 hover:bg-gray-50"
             }`}
           >
@@ -534,7 +534,7 @@ export default function ReportsPanel({
           {(dateFrom || dateTo) && (
             <button
               onClick={() => { setDateFrom(""); setDateTo(""); }}
-              className="text-xs font-semibold text-gray-400 hover:text-gray-600"
+              className="text-xs font-semibold text-gray-600 hover:text-gray-600"
             >
               Clear
             </button>
@@ -546,34 +546,34 @@ export default function ReportsPanel({
       <div className="bg-white border rounded-3xl p-6 shadow-sm mb-6">
         {activeTab === "overview" && (
           <div>
-            <h3 className="text-lg font-bold text-[#3B0764] mb-4 flex items-center gap-2">
+            <h3 className="text-lg font-bold text-[#4E1626] mb-4 flex items-center gap-2">
               <ClipboardList size={18} /> Monthly Revenue Trend
             </h3>
             <div className="grid grid-cols-1 xl:grid-cols-5 gap-5 mb-2">
-              <div className="xl:col-span-3 h-[260px] rounded-2xl border border-[#f2d8e7] bg-[#fff9fd] p-3">
+              <div className="xl:col-span-3 h-[260px] rounded-2xl border border-[#F4F1EA] bg-[#FCFBF7] p-3">
                 <ResponsiveContainer width="100%" height="100%">
                   <ComposedChart data={monthlyTrendData}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#f5d9e8" />
-                    <XAxis dataKey="month" tick={{ fill: "#6b7280", fontSize: 11 }} />
-                    <YAxis yAxisId="left" tick={{ fill: "#6b7280", fontSize: 11 }} />
-                    <YAxis yAxisId="right" orientation="right" tick={{ fill: "#6b7280", fontSize: 11 }} />
+                    <CartesianGrid strokeDasharray="3 3" stroke="#F4F1EA" />
+                    <XAxis dataKey="month" tick={{ fill: "#5C554D", fontSize: 11 }} />
+                    <YAxis yAxisId="left" tick={{ fill: "#5C554D", fontSize: 11 }} />
+                    <YAxis yAxisId="right" orientation="right" tick={{ fill: "#5C554D", fontSize: 11 }} />
                     <Tooltip
                       formatter={(value: number, name: string) =>
                         name === "Revenue (LKR)"
                           ? [`LKR ${(value * 1_000_000).toLocaleString()}`, name]
                           : [value, name]
                       }
-                      contentStyle={{ borderRadius: 12, borderColor: "#f2d8e7" }}
+                      contentStyle={{ borderRadius: 12, borderColor: "#F4F1EA" }}
                     />
                     <Legend wrapperStyle={{ fontSize: 12 }} />
-                    <Bar yAxisId="left" dataKey="revenueLkr" name="Revenue (LKR)" fill="#e63f88" radius={[8, 8, 0, 0]} />
-                    <Line yAxisId="right" type="monotone" dataKey="bookings" name="Bookings" stroke="#6b21a8" strokeWidth={2.5} dot={{ r: 3 }} />
+                    <Bar yAxisId="left" dataKey="revenueLkr" name="Revenue (LKR)" fill="#651D32" radius={[8, 8, 0, 0]} />
+                    <Line yAxisId="right" type="monotone" dataKey="bookings" name="Bookings" stroke="#651D32" strokeWidth={2.5} dot={{ r: 3 }} />
                   </ComposedChart>
                 </ResponsiveContainer>
               </div>
 
-              <div className="xl:col-span-2 h-[260px] rounded-2xl border border-[#f2d8e7] bg-[#fff9fd] p-3">
-                <p className="text-sm font-semibold text-[#4c1d5f] mb-2">Booking Status Split</p>
+              <div className="xl:col-span-2 h-[260px] rounded-2xl border border-[#F4F1EA] bg-[#FCFBF7] p-3">
+                <p className="text-sm font-semibold text-[#4E1626] mb-2">Booking Status Split</p>
                 <ResponsiveContainer width="100%" height="92%">
                   <PieChart>
                     <Tooltip formatter={(value: number) => value.toLocaleString()} />
@@ -596,7 +596,7 @@ export default function ReportsPanel({
                 </ResponsiveContainer>
               </div>
             </div>
-            <p className="text-xs text-gray-400 mt-2">
+            <p className="text-xs text-gray-600 mt-2">
               Revenue bars and booking line are shown together. Full breakdown remains in Revenue and Bookings tabs.
             </p>
           </div>
@@ -604,10 +604,10 @@ export default function ReportsPanel({
 
         {activeTab === "revenue" && (
           <div className="overflow-x-auto">
-            <h3 className="text-lg font-bold text-[#3B0764] mb-4">Revenue by Month</h3>
+            <h3 className="text-lg font-bold text-[#4E1626] mb-4">Revenue by Month</h3>
             <table className="w-full text-sm">
               <thead>
-                <tr className="text-left text-gray-400 text-xs uppercase border-b">
+                <tr className="text-left text-gray-600 text-xs uppercase border-b">
                   <th className="pb-2">Month</th>
                   <th className="pb-2">Revenue (LKR)</th>
                   <th className="pb-2">Bookings</th>
@@ -616,7 +616,7 @@ export default function ReportsPanel({
               <tbody>
                 {monthlyRevenueData.map((m) => (
                   <tr key={m.month} className="border-b last:border-0">
-                    <td className="py-2 font-semibold text-[#3B0764]">{m.month}</td>
+                    <td className="py-2 font-semibold text-[#4E1626]">{m.month}</td>
                     <td className="py-2">LKR {m.revenue.toLocaleString()}</td>
                     <td className="py-2">{m.bookings}</td>
                   </tr>
@@ -628,12 +628,12 @@ export default function ReportsPanel({
 
         {activeTab === "bookings" && (
           <div className="overflow-x-auto">
-            <h3 className="text-lg font-bold text-[#3B0764] mb-4">
-              Bookings {(dateFrom || dateTo) && <span className="text-xs text-gray-400 font-normal">(filtered)</span>}
+            <h3 className="text-lg font-bold text-[#4E1626] mb-4">
+              Bookings {(dateFrom || dateTo) && <span className="text-xs text-gray-600 font-normal">(filtered)</span>}
             </h3>
             <table className="w-full text-sm">
               <thead>
-                <tr className="text-left text-gray-400 text-xs uppercase border-b">
+                <tr className="text-left text-gray-600 text-xs uppercase border-b">
                   <th className="pb-2">Customer</th>
                   <th className="pb-2">Vendor</th>
                   <th className="pb-2">Location</th>
@@ -645,7 +645,7 @@ export default function ReportsPanel({
               <tbody>
                 {filteredBookings.map((b) => (
                   <tr key={b.id} className="border-b last:border-0">
-                    <td className="py-2 font-semibold text-[#3B0764]">{b.customerName}</td>
+                    <td className="py-2 font-semibold text-[#4E1626]">{b.customerName}</td>
                     <td className="py-2">{b.vendorName}</td>
                     <td className="py-2">{b.location}</td>
                     <td className="py-2">{b.weddingDate}</td>
@@ -654,7 +654,7 @@ export default function ReportsPanel({
                   </tr>
                 ))}
                 {filteredBookings.length === 0 && (
-                  <tr><td colSpan={6} className="py-6 text-center text-gray-400">No bookings in this range.</td></tr>
+                  <tr><td colSpan={6} className="py-6 text-center text-gray-600">No bookings in this range.</td></tr>
                 )}
               </tbody>
             </table>
@@ -664,25 +664,25 @@ export default function ReportsPanel({
         {activeTab === "vendors" && (
           <div className="space-y-5">
             <div>
-              <h3 className="text-lg font-bold text-[#3B0764] mb-3">Top Vendors by Revenue</h3>
-              <div className="h-[250px] rounded-2xl border border-[#f2d8e7] bg-[#fff9fd] p-3">
+              <h3 className="text-lg font-bold text-[#4E1626] mb-3">Top Vendors by Revenue</h3>
+              <div className="h-[250px] rounded-2xl border border-[#F4F1EA] bg-[#FCFBF7] p-3">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={vendorRevenueData}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#f5d9e8" />
-                    <XAxis dataKey="name" tick={{ fill: "#6b7280", fontSize: 11 }} />
-                    <YAxis tick={{ fill: "#6b7280", fontSize: 11 }} />
+                    <CartesianGrid strokeDasharray="3 3" stroke="#F4F1EA" />
+                    <XAxis dataKey="name" tick={{ fill: "#5C554D", fontSize: 11 }} />
+                    <YAxis tick={{ fill: "#5C554D", fontSize: 11 }} />
                     <Tooltip formatter={(value: number) => `LKR ${(value * 1_000_000).toLocaleString()}`} />
-                    <Bar dataKey="revenueM" name="Revenue (LKR)" fill="#cc2d71" radius={[8, 8, 0, 0]} />
+                    <Bar dataKey="revenueM" name="Revenue (LKR)" fill="#4E1626" radius={[8, 8, 0, 0]} />
                   </BarChart>
                 </ResponsiveContainer>
               </div>
             </div>
 
             <div className="overflow-x-auto">
-              <h3 className="text-lg font-bold text-[#3B0764] mb-4">Vendor Performance</h3>
+              <h3 className="text-lg font-bold text-[#4E1626] mb-4">Vendor Performance</h3>
               <table className="w-full text-sm">
                 <thead>
-                  <tr className="text-left text-gray-400 text-xs uppercase border-b">
+                  <tr className="text-left text-gray-600 text-xs uppercase border-b">
                     <th className="pb-2">Vendor</th>
                     <th className="pb-2">Category</th>
                     <th className="pb-2">Location</th>
@@ -694,7 +694,7 @@ export default function ReportsPanel({
                 <tbody>
                   {vendorsData.map((v) => (
                     <tr key={v.id} className="border-b last:border-0">
-                      <td className="py-2 font-semibold text-[#3B0764]">{v.vendorName}</td>
+                      <td className="py-2 font-semibold text-[#4E1626]">{v.vendorName}</td>
                       <td className="py-2">{v.category}</td>
                       <td className="py-2">{v.location}</td>
                       <td className="py-2">{v.totalBookings}</td>
@@ -710,10 +710,10 @@ export default function ReportsPanel({
 
         {activeTab === "customers" && (
           <div className="overflow-x-auto">
-            <h3 className="text-lg font-bold text-[#3B0764] mb-4">Customer Requests</h3>
+            <h3 className="text-lg font-bold text-[#4E1626] mb-4">Customer Requests</h3>
             <table className="w-full text-sm">
               <thead>
-                <tr className="text-left text-gray-400 text-xs uppercase border-b">
+                <tr className="text-left text-gray-600 text-xs uppercase border-b">
                   <th className="pb-2">Name</th>
                   <th className="pb-2">Contact</th>
                   <th className="pb-2">Location</th>
@@ -724,7 +724,7 @@ export default function ReportsPanel({
               <tbody>
                 {customersData.map((c) => (
                   <tr key={c.id} className="border-b last:border-0">
-                    <td className="py-2 font-semibold text-[#3B0764]">{c.fullName}</td>
+                    <td className="py-2 font-semibold text-[#4E1626]">{c.fullName}</td>
                     <td className="py-2">{c.email} · {c.phone}</td>
                     <td className="py-2">{c.location}</td>
                     <td className="py-2">{c.requestsSubmitted}</td>
@@ -747,16 +747,16 @@ export default function ReportsPanel({
 
       {/* Documentation trail — every generated report is logged here */}
       <section className="bg-white border rounded-3xl p-6 shadow-sm">
-        <h3 className="text-lg font-bold text-[#3B0764] mb-4 flex items-center gap-2">
+        <h3 className="text-lg font-bold text-[#4E1626] mb-4 flex items-center gap-2">
           <History size={18} /> Report Generation History
         </h3>
         {history.length === 0 ? (
-          <p className="text-sm text-gray-400">No reports generated yet this session. Generated PDFs are logged here for documentation purposes.</p>
+          <p className="text-sm text-gray-600">No reports generated yet this session. Generated PDFs are logged here for documentation purposes.</p>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
-                <tr className="text-left text-gray-400 text-xs uppercase border-b">
+                <tr className="text-left text-gray-600 text-xs uppercase border-b">
                   <th className="pb-2">Report</th>
                   <th className="pb-2">File</th>
                   <th className="pb-2">Generated At</th>
@@ -766,7 +766,7 @@ export default function ReportsPanel({
               <tbody>
                 {history.map((h) => (
                   <tr key={h.id} className="border-b last:border-0">
-                    <td className="py-2 font-semibold text-[#3B0764]">{h.label}</td>
+                    <td className="py-2 font-semibold text-[#4E1626]">{h.label}</td>
                     <td className="py-2 text-gray-500">{h.fileName}</td>
                     <td className="py-2">{h.generatedAt}</td>
                     <td className="py-2">{h.generatedBy}</td>

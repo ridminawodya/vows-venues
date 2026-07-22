@@ -29,7 +29,7 @@ export default function UserPackagesPage() {
   return (
     <div className="vv-page p-10">
 
-      <h1 className="text-4xl font-bold text-white text-center">
+      <h1 className="text-4xl font-bold text-center" style={{ color: "var(--text-primary)" }}>
         Our Packages
       </h1>
 
@@ -53,15 +53,7 @@ export default function UserPackagesPage() {
 
       {/* Package List */}
 
-      <div
-        className="
-        mt-10
-        grid
-        md:grid-cols-2
-        xl:grid-cols-3
-        gap-8
-      "
-      >
+      <div className="mt-10 grid md:grid-cols-2 xl:grid-cols-3 gap-8">
 
         {packages.map((pkg) => (
 
@@ -74,17 +66,13 @@ export default function UserPackagesPage() {
               <img
                 src={pkg.image}
                 alt={pkg.name}
-                className="
-                w-full
-                h-56
-                object-cover
-              "
+                className="w-full h-56 object-cover"
               />
             )}
 
             <div className="p-6">
 
-              <h2 className="text-2xl font-bold text-white">
+              <h2 className="text-2xl font-bold" style={{ color: "var(--text-primary)" }}>
                 {pkg.name}
               </h2>
 
@@ -100,7 +88,7 @@ export default function UserPackagesPage() {
               </p>
 
               <div className="mt-4">
-                <strong className="text-white">Includes:</strong>
+                <strong style={{ color: "var(--text-primary)" }}>Includes:</strong>
                 <p className="vv-text-muted">{pkg.inclusions}</p>
               </div>
 

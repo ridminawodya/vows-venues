@@ -7,7 +7,7 @@ export default function Navbar() {
     <nav
       className="sticky top-0 z-50 border-b"
       style={{
-        background: "rgba(21,11,36,0.85)",
+        background: "rgba(255,255,255,0.92)",
         backdropFilter: "blur(10px)",
         borderColor: "var(--border-gold)",
       }}
@@ -15,7 +15,7 @@ export default function Navbar() {
       <div className="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
         {/* Logo */}
         <Link href="/marketplace" className="leading-tight">
-          <h1 className="text-2xl font-bold text-white">
+          <h1 className="text-2xl font-bold" style={{ color: "var(--text-primary)" }}>
             Vows <span style={{ color: "var(--gold)" }}>&amp;</span> Venues
           </h1>
           <p
@@ -30,19 +30,22 @@ export default function Navbar() {
         <div className="hidden md:flex items-center gap-10">
           <Link
             href="#services"
-            className="text-xs font-semibold tracking-[2px] uppercase text-white/80 hover:text-[var(--gold)] transition"
+            className="text-xs font-semibold tracking-[2px] uppercase transition hover:text-[var(--gold)]"
+            style={{ color: "var(--purple)" }}
           >
             How It Works
           </Link>
           <Link
             href="/marketplace/vendor-dashboard"
-            className="text-xs font-semibold tracking-[2px] uppercase text-white/80 hover:text-[var(--gold)] transition"
+            className="text-xs font-semibold tracking-[2px] uppercase transition hover:text-[var(--gold)]"
+            style={{ color: "var(--purple)" }}
           >
             For Vendors
           </Link>
           <Link
             href="/marketplace/vendors"
-            className="text-xs font-semibold tracking-[2px] uppercase text-white/80 hover:text-[var(--gold)] transition"
+            className="text-xs font-semibold tracking-[2px] uppercase transition hover:text-[var(--gold)]"
+            style={{ color: "var(--purple)" }}
           >
             Success Stories
           </Link>
