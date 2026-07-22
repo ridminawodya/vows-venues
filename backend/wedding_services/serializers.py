@@ -9,6 +9,7 @@ from .models import (
     ServicePreference,
     ChatRequest,
     FamilyMember,
+    AvailabilityDate,
     BlockedProfile,
 )
 
@@ -106,6 +107,13 @@ class FamilyMemberSerializer(serializers.ModelSerializer):
 
     def get_is_linked(self, obj):
         return obj.user_id is not None
+
+
+class AvailabilityDateSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = AvailabilityDate
+        fields = ["id", "date", "created_at"]
+        read_only_fields = ["id", "created_at"]
 
 
 class BlockedProfileSerializer(serializers.ModelSerializer):

@@ -11,6 +11,8 @@ from .views import (
     ChatRequestViewSet,
     FamilyMemberViewSet,
     FamilyDashboardView,
+    AvailabilityDatesView,
+    AvailabilityDateDetailView,
     BlockedProfileViewSet,
 )
 
@@ -27,5 +29,7 @@ urlpatterns = [
     path("service-preferences/", ServicePreferenceListView.as_view(), name="service-preference-list"),
     path("service-preferences/<int:category_id>/", ServicePreferenceDetailView.as_view(), name="service-preference-detail"),
     path("family-dashboard/", FamilyDashboardView.as_view(), name="family-dashboard"),
+    path("availability-dates/", AvailabilityDatesView.as_view(), name="availability-dates"),
+    path("availability-dates/<str:date>/", AvailabilityDateDetailView.as_view(), name="availability-date-detail"),
     path("", include(router.urls)),
 ]
