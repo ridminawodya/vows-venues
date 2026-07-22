@@ -42,7 +42,7 @@ export default function CompleteProfilePage() {
 
       {/* Title */}
       <div className="anim-fade-up mb-7">
-        <div className="text-xs tracking-[0.2em] uppercase mb-2" style={{color:'rgba(212,175,55,0.5)'}}>Step 2 of 2</div>
+        <div className="text-xs tracking-[0.2em] uppercase mb-2" style={{color:'rgba(198,161,91,0.5)'}}>Step 2 of 2</div>
         <h1 className="display-title text-4xl cream-text mb-2">
           Complete your <span className="gold-text italic">profile</span>
         </h1>
@@ -63,12 +63,12 @@ export default function CompleteProfilePage() {
                 onClick={() => setForm({...form, role: r.value})}>
                 <div className="text-2xl mb-2">{r.icon}</div>
                 <div className="text-xs font-body whitespace-pre-line leading-tight"
-                  style={{color: form.role === r.value ? '#D4AF37' : 'rgba(212,175,55,0.5)'}}>
+                  style={{color: form.role === r.value ? '#C6A15B' : 'rgba(198,161,91,0.5)'}}>
                   {r.label}
                 </div>
                 {form.role === r.value && (
                   <div className="absolute bottom-2 left-1/2 -translate-x-1/2 w-4 h-0.5 rounded-full"
-                    style={{background:'linear-gradient(90deg,transparent,#D4AF37,transparent)'}} />
+                    style={{background:'linear-gradient(90deg,transparent,#C6A15B,transparent)'}} />
                 )}
               </div>
             ))}

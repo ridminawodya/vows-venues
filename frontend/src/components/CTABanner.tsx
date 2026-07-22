@@ -7,7 +7,7 @@ export default function CTABanner() {
     <div
       className="relative py-24 px-6 text-center overflow-hidden border-t border-b"
       style={{
-        background: "linear-gradient(135deg, #f0418f 0%, #d82f77 52%, #b2245f 100%)",
+        background: "linear-gradient(135deg, #7A2740 0%, #651D32 52%, #4E1626 100%)",
         borderColor: "rgba(255, 255, 255, 0.28)",
       }}
     >

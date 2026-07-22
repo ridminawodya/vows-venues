@@ -24,7 +24,7 @@ export default function PaymentGatewayModal({
   return (
     <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm animate-in fade-in duration-200">
       <div className="w-full max-w-md rounded-3xl border border-zinc-200 bg-white shadow-2xl overflow-hidden">
-        <div className="bg-gradient-to-r from-[#e63f88] to-[#cc2d71] px-6 py-5 text-white">
+        <div className="bg-gradient-to-r from-[#651D32] to-[#4E1626] px-6 py-5 text-white">
           <h3 className="text-sm font-black uppercase tracking-wider">{title}</h3>
           <p className="mt-1 text-xs text-white/80">{subtitle}</p>
         </div>
@@ -50,7 +50,7 @@ export default function PaymentGatewayModal({
             <button
               type="button"
               onClick={onSuccess}
-              className="rounded-xl bg-gradient-to-r from-[#ff8eb2] to-[#e63f88] px-5 py-2 text-xs font-bold text-white shadow-[0_8px_24px_rgba(230,63,136,0.28)] transition hover:brightness-105"
+              className="rounded-xl bg-gradient-to-r from-[#7A2740] to-[#651D32] px-5 py-2 text-xs font-bold text-white shadow-[0_8px_24px_rgba(101,29,50,0.28)] transition hover:brightness-105"
             >
               Complete Payment
             </button>
