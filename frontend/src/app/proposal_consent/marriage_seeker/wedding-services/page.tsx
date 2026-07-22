@@ -4,7 +4,6 @@ import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { Lock, CheckCircle2, Clock, Sparkles, ArrowRight, AlertTriangle } from "lucide-react";
 
-import DashboardShell from "../../DashboardShell";
 import { useAppState } from "../../AppStateContext";
 import {
   getServiceCategories,
@@ -361,7 +360,7 @@ export default function WeddingServicesPage() {
   const openCategory = categories.find((c) => String(c.id) === openId) || null;
 
   return (
-    <DashboardShell>
+    <>
       <div className="p-6 border rounded-3xl border-white/10" style={{ background: "var(--bg-card)" }}>
         <div className="flex items-center gap-3 mb-1">
           <div className="flex items-center justify-center w-10 h-10 rounded-xl" style={{ background: "var(--gold-soft)" }}>
@@ -561,6 +560,6 @@ export default function WeddingServicesPage() {
           error={saveError}
         />
       )}
-    </DashboardShell>
+    </>
   );
 }
