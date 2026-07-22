@@ -323,7 +323,7 @@ Pay Now
 
 
 
-<div className="flex justify-center items-center gap-2 mt-5 text-sm text-gray-400">
+<div className="flex justify-center items-center gap-2 mt-5 text-sm text-gray-600">
 
 
 <Lock className="w-4 h-4"/>
@@ -344,7 +344,7 @@ Secure payment powered by Stripe
 onClick={()=>onNavigate('admin')}
 
 
-className="w-full mt-6 text-gray-400 hover:text-red-900"
+className="w-full mt-6 text-gray-600 hover:text-red-900"
 
 
 >

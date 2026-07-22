@@ -12,6 +12,7 @@ class Payment(models.Model):
     STATUS_CHOICES = [
         ('pending', 'Pending'),
         ('completed', 'Completed'),
+        ('verified', 'Verified'),
         ('failed', 'Failed'),
         ('refunded', 'Refunded'),
     ]

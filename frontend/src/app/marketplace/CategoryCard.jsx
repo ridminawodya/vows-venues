@@ -3,32 +3,10 @@ import Link from "next/link";
 export default function CategoryCard({ category }) {
   return (
     <Link href="/marketplace/vendor-dashboard">
-      <div
-        className="
-        vv-card
-        p-8
-        hover:-translate-y-3
-        transition-all
-        duration-300
-        cursor-pointer
-        group
-        "
-      >
+      <div className="vv-card p-8 hover:-translate-y-3 transition-all duration-300 cursor-pointer group">
         {/* Icon Circle */}
         <div
-          className="
-          w-20
-          h-20
-          mx-auto
-          rounded-full
-          flex
-          items-center
-          justify-center
-          text-4xl
-          shadow-md
-          group-hover:scale-110
-          transition
-          "
+          className="w-20 h-20 mx-auto rounded-full flex items-center justify-center text-4xl shadow-md group-hover:scale-110 transition"
           style={{
             background:
               "linear-gradient(135deg, var(--purple-light) 0%, var(--gold) 100%)",
@@ -38,7 +16,7 @@ export default function CategoryCard({ category }) {
         </div>
 
         {/* Category Name */}
-        <h3 className="text-2xl font-bold text-center text-white mt-6">
+        <h3 className="text-2xl font-bold text-center mt-6" style={{ color: "var(--text-primary)" }}>
           {category.name}
         </h3>
 
