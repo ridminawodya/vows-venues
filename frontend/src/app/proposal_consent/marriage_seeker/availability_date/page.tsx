@@ -141,6 +141,10 @@ export default function AvailabilityDatePage() {
                     ✕
                   </button>
                 </div>
+              ))}
+            </div>
+          )}
+        </div>
 
         {/* Save Button */}
         <div className="flex justify-center mt-10">
@@ -153,6 +157,5 @@ export default function AvailabilityDatePage() {
           </button>
         </div>
       </div>
-    </div>
   );
 }
