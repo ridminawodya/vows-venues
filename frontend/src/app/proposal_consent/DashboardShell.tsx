@@ -83,7 +83,6 @@ function ShellInner({ children }: { children: React.ReactNode }) {
     refreshNotifications,
     markNotificationRead,
     markAllAsRead,
-    markNotificationRead,
     isSidebarOpen,
     setIsSidebarOpen,
     serviceMode,
@@ -171,7 +170,6 @@ function ShellInner({ children }: { children: React.ReactNode }) {
                     <Link
                       key={key}
                       href={href}
-                      onClick={() => setIsSidebarOpen(false)}
                       className="w-full flex items-center gap-3.5 px-4 py-3.5 rounded-xl text-[13.5px] font-bold tracking-wide cursor-pointer transition-all duration-200 hover:shadow-lg"
                       style={
                         isActive
