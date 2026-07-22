@@ -430,9 +430,11 @@ export const msgApi = {
 // ─── NOTIFICATIONS ────────────────────────────────────────────────────────────
 export interface AppNotification {
   id: string;
+  notification_type: "like" | "message" | "match" | "system" | "approval";
   title: string;
   body: string;
   is_read: boolean;
+  related_user_data?: { id: number; first_name: string; last_name: string; email: string } | null;
   created_at: string;
 }
 
