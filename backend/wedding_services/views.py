@@ -1,5 +1,6 @@
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
+from django.utils.dateparse import parse_date
 from django.contrib.auth import get_user_model
 from rest_framework import viewsets, permissions, status
 from rest_framework.decorators import action
@@ -14,6 +15,7 @@ from .models import (
     ServicePreference,
     ChatRequest,
     FamilyMember,
+    AvailabilityDate,
     BlockedProfile,
 )
 from .serializers import (
@@ -23,6 +25,7 @@ from .serializers import (
     ServiceUnlockSerializer,
     ChatRequestSerializer,
     FamilyMemberSerializer,
+    AvailabilityDateSerializer,
     BlockedProfileSerializer,
 )
 
@@ -305,6 +308,57 @@ class FamilyDashboardView(APIView):
             "wedding_date": wedding_date,
             "wedding_services_unlocked": bool(unlock and unlock.is_unlocked),
         })
+
+
+# ──────────────────────────────────────────────────────────────────────────
+# Availability dates
+# GET /api/wedding-services/availability-dates/ — dates I've marked available
+# PUT  /api/wedding-services/availability-dates/ — replace the full set
+# ──────────────────────────────────────────────────────────────────────────
+class AvailabilityDatesView(APIView):
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get(self, request):
+        dates = AvailabilityDate.objects.filter(owner=request.user)
+        return Response(AvailabilityDateSerializer(dates, many=True).data)
+
+    def put(self, request):
+        raw_dates = request.data.get("dates", [])
+        if not isinstance(raw_dates, list):
+            return Response({"detail": "dates must be a list."}, status=status.HTTP_400_BAD_REQUEST)
+
+        parsed_dates = set()
+        for value in raw_dates:
+            parsed = parse_date(value) if isinstance(value, str) else None
+            if not parsed:
+                return Response({"detail": f"Invalid date: {value!r}"}, status=status.HTTP_400_BAD_REQUEST)
+            parsed_dates.add(parsed)
+
+        existing_dates = set(
+            AvailabilityDate.objects.filter(owner=request.user).values_list("date", flat=True)
+        )
+        AvailabilityDate.objects.filter(
+            owner=request.user, date__in=(existing_dates - parsed_dates)
+        ).delete()
+        AvailabilityDate.objects.bulk_create([
+            AvailabilityDate(owner=request.user, date=d) for d in (parsed_dates - existing_dates)
+        ])
+
+        dates = AvailabilityDate.objects.filter(owner=request.user)
+        return Response(AvailabilityDateSerializer(dates, many=True).data)
+
+
+class AvailabilityDateDetailView(APIView):
+    """DELETE /api/wedding-services/availability-dates/<date>/ — remove a
+    single date immediately (the ✕ button), without needing another PUT."""
+    permission_classes = [permissions.IsAuthenticated]
+
+    def delete(self, request, date):
+        parsed = parse_date(date)
+        if not parsed:
+            return Response({"detail": "Invalid date."}, status=status.HTTP_400_BAD_REQUEST)
+        AvailabilityDate.objects.filter(owner=request.user, date=parsed).delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)
 
 
 # ──────────────────────────────────────────────────────────────────────────

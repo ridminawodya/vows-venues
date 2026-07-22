@@ -8,6 +8,7 @@ from .models import (
     ServicePreference,
     ChatRequest,
     FamilyMember,
+    AvailabilityDate,
     BlockedProfile,
 )
 
@@ -53,6 +54,12 @@ class ChatRequestAdmin(admin.ModelAdmin):
 @admin.register(FamilyMember)
 class FamilyMemberAdmin(admin.ModelAdmin):
     list_display = ("name", "owner", "relation", "created_at")
+
+
+@admin.register(AvailabilityDate)
+class AvailabilityDateAdmin(admin.ModelAdmin):
+    list_display = ("owner", "date", "created_at")
+    list_filter = ("date",)
 
 
 @admin.register(BlockedProfile)
