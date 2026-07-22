@@ -1,7 +1,7 @@
 .react-calendar {
   width: 100%;
   border: none;
-  background: var(--bg-input, #1F1235);
+  background: var(--bg-input, #fff9fd);
   border-radius: 30px;
   padding: 20px;
   font-family: inherit;
@@ -12,7 +12,7 @@
 }
 
 .react-calendar__navigation button {
-  color: var(--gold, #D4AF37);
+  color: var(--purple, #cc2d71);
   font-size: 18px;
   font-weight: bold;
   min-width: 44px;
@@ -20,14 +20,14 @@
 }
 
 .react-calendar__navigation button:hover {
-  background: rgba(212, 175, 55, 0.15);
+  background: var(--gold-soft, rgba(230,63,136,0.14));
   border-radius: 12px;
 }
 
 .react-calendar__month-view__weekdays {
   text-transform: uppercase;
   font-weight: 700;
-  color: var(--gold-light, #E8C874);
+  color: var(--purple, #cc2d71);
   margin-bottom: 10px;
 }
 
@@ -46,51 +46,52 @@
   border-radius: 50%;
   margin: 5px auto;
   font-weight: 600;
-  color: #FFFFFF;
+  color: var(--text-primary, #3b1330);
   transition: all 0.3s ease;
 }
 
 .react-calendar__tile:hover {
   transform: scale(1.1);
-  box-shadow: 0 6px 15px rgba(212, 175, 55, 0.3);
+  box-shadow: 0 6px 15px rgba(230, 63, 136, 0.25);
 }
 
 /* Future available dates */
 .available-date {
-  background: rgba(255, 255, 255, 0.06);
-  color: #FFFFFF;
+  background: rgba(230, 63, 136, 0.06);
+  color: var(--text-primary, #3b1330);
 }
 
 /* Today's date */
 .today-date {
-  background: var(--purple-light, #A78BFA) !important;
-  color: #1A0F2E !important;
+  background: var(--purple-light, #ff86b7) !important;
+  color: #fff !important;
   border-radius: 50% !important;
 }
 
 /* Blocked dates */
 .blocked-date {
-  background: var(--gold, #D4AF37) !important;
-  color: #1A0F2E !important;
+  background: var(--pink-strong, #d8327a) !important;
+  color: #fff !important;
   border-radius: 50% !important;
 }
 
 /* Selected date */
 .react-calendar__tile--active {
-  background: #8B5CF6 !important;
-  color: #FFFFFF !important;
+  background: var(--purple, #cc2d71) !important;
+  color: #fff !important;
   border-radius: 50% !important;
 }
 
 /* Keep today's color even when selected */
 .today-date.react-calendar__tile--active {
-  background: var(--purple-light, #A78BFA) !important;
-  color: #1A0F2E !important;
+  background: var(--purple-light, #ff86b7) !important;
+  color: #fff !important;
 }
 /* Disabled (past) dates */
 .react-calendar__tile:disabled {
-  background: rgba(255, 255, 255, 0.03) !important;
-  color: rgba(255, 255, 255, 0.25) !important;
+  background: rgba(230, 63, 136, 0.04) !important;
+  color: var(--text-muted-2, #a2698b) !important;
+  opacity: 0.55;
   cursor: not-allowed;
   border-radius: 50%;
 }
@@ -101,5 +102,6 @@
 }
 
 .react-calendar__month-view__days__day--neighboringMonth {
-  color: rgba(255, 255, 255, 0.25);
+  color: var(--text-muted-2, #a2698b);
+  opacity: 0.45;
 }
