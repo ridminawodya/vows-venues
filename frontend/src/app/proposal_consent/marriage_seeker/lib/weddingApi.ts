@@ -202,6 +202,30 @@ export async function unblockProfile(id: number) {
   await apiInstance.delete(`/wedding-services/blocked-profiles/${id}/`);
 }
 
+/* ─────────────────────────── Availability dates ─────────────────────────── */
+
+export interface AvailabilityDateItem {
+  id: number;
+  date: string; // ISO "YYYY-MM-DD"
+  created_at: string;
+}
+
+export async function getAvailabilityDates(): Promise<AvailabilityDateItem[]> {
+  const res = await apiInstance.get("/wedding-services/availability-dates/");
+  return res.data?.results ?? res.data;
+}
+
+// Replaces the full set of availability dates with `dates` (ISO "YYYY-MM-DD" strings).
+export async function saveAvailabilityDates(dates: string[]): Promise<AvailabilityDateItem[]> {
+  const res = await apiInstance.put("/wedding-services/availability-dates/", { dates });
+  return res.data;
+}
+
+// Removes a single date immediately (ISO "YYYY-MM-DD").
+export async function deleteAvailabilityDate(date: string): Promise<void> {
+  await apiInstance.delete(`/wedding-services/availability-dates/${date}/`);
+}
+
 /* ─────────────────────────── Package suggestion (wedding-only seekers) ─────────────────────────── */
 
 export interface SuggestedPackage {
