@@ -6,7 +6,9 @@ import { useRouter } from "next/navigation";
 
 const TRIAL_EMAIL_KEY = "vv_trial_email";
 
-type Step = "register" | "claim_check" | "claim_preview" | "done";
+type Step = "register" | "claim_check" | "claim_preview";
+
+const KYC_NEXT = `/registration/kyc/upload?next=${encodeURIComponent("/proposal_consent/marriage_seeker/couple-room")}`;
 
 interface TrialPreview {
   preferred_name: string;
@@ -17,12 +19,12 @@ interface TrialPreview {
 }
 
 const inputCls =
-  "w-full p-2.5 text-sm outline-none rounded-lg bg-white/90 border border-[#e63f88]/25 text-[#4a1a39] focus:border-[#e63f88]";
-const labelCls = "block text-[10px] tracking-widest uppercase text-gray-400 mb-1";
+  "w-full p-2.5 text-sm outline-none rounded-lg bg-white/90 border border-[#651D32]/25 text-[#2E2B2B] focus:border-[#651D32]";
+const labelCls = "block text-[10px] tracking-widest uppercase text-gray-600 mb-1";
 
 function PageShell({ children }: { children: React.ReactNode }) {
   return (
-    <div className="min-h-screen flex items-center justify-center p-6 text-[#4a1a39]" style={{ background: "var(--mm-bg-main)" }}>
+    <div className="min-h-screen flex items-center justify-center p-6 text-[#2E2B2B]" style={{ background: "var(--mm-bg-main)" }}>
       {children}
     </div>
   );
@@ -31,7 +33,7 @@ function PageShell({ children }: { children: React.ReactNode }) {
 function Card({ children, className = "" }: { children: React.ReactNode; className?: string }) {
   return (
     <div
-      className={`max-w-md w-full mx-auto rounded-2xl border backdrop-blur-md shadow-[0_20px_50px_rgba(230,63,136,0.14)] p-8 ${className}`}
+      className={`max-w-md w-full mx-auto rounded-2xl border backdrop-blur-md shadow-[0_20px_50px_rgba(101,29,50,0.14)] p-8 ${className}`}
       style={{ background: "var(--mm-panel)", borderColor: "var(--mm-border)" }}
     >
       {children}
@@ -162,11 +164,11 @@ export default function CompleteRegistrationPage() {
         // No unclaimed trial matched this email — shouldn't normally happen
         // given this page locks the email to the trial value, but handle
         // gracefully rather than block the person from reaching their dashboard.
-        setStep("done");
+        router.push(KYC_NEXT);
       }
     } catch (err) {
       console.error("Trial claim check failed", err);
-      setStep("done");
+      router.push(KYC_NEXT);
     }
   };
 
@@ -184,7 +186,7 @@ export default function CompleteRegistrationPage() {
         body: JSON.stringify({ trial_id: trialId }),
       });
       if (res.ok) {
-        setStep("done");
+        router.push(KYC_NEXT);
       } else {
         setError("Could not activate your profile. Please try again or contact support.");
       }
@@ -196,29 +198,10 @@ export default function CompleteRegistrationPage() {
     }
   };
 
-  if (step === "done") {
-    return (
-      <PageShell>
-        <Card className="text-center space-y-4">
-          <h1 className="font-cormorant text-3xl font-light text-[#cc2d71]">You're all set!</h1>
-          <p className="text-sm text-[#7f4968]">
-            Your account is active and any interests you sent or received during your trial have been carried over.
-          </p>
-          <button
-            onClick={() => router.push("/proposal_consent/marriage_seeker/couple-room")}
-            className="w-full py-3 bg-gradient-to-r from-[#ff8eb8] to-[#e63f88] hover:brightness-110 text-white font-bold text-xs tracking-widest uppercase rounded-lg transition"
-          >
-            Go to My Dashboard
-          </button>
-        </Card>
-      </PageShell>
-    );
-  }
-
   if (step === "claim_check") {
     return (
       <PageShell>
-        <p className="text-sm text-[#7f4968]">Activating your matches…</p>
+        <p className="text-sm text-[#5C554D]">Activating your matches…</p>
       </PageShell>
     );
   }
@@ -227,21 +210,21 @@ export default function CompleteRegistrationPage() {
     return (
       <PageShell>
         <Card className="space-y-5">
-          <h1 className="font-cormorant text-2xl font-light text-[#cc2d71]">Is this you?</h1>
-          <p className="text-xs text-[#7f4968]">
+          <h1 className="font-cormorant text-2xl font-light text-[#4E1626]">Is this you?</h1>
+          <p className="text-xs text-[#5C554D]">
             We found a trial profile matching your email. Confirm it's yours to activate your matches.
           </p>
           <div className="rounded-lg border p-4 space-y-1.5 text-xs" style={{ background: "var(--mm-panel-soft)", borderColor: "var(--mm-border)" }}>
-            <p><span className="text-gray-400">Name:</span> {preview.preferred_name}</p>
-            <p><span className="text-gray-400">District:</span> {preview.district}</p>
-            <p><span className="text-gray-400">Religion:</span> {preview.religion}</p>
-            <p><span className="text-gray-400">Occupation:</span> {preview.occupation}</p>
+            <p><span className="text-gray-600">Name:</span> {preview.preferred_name}</p>
+            <p><span className="text-gray-600">District:</span> {preview.district}</p>
+            <p><span className="text-gray-600">Religion:</span> {preview.religion}</p>
+            <p><span className="text-gray-600">Occupation:</span> {preview.occupation}</p>
           </div>
           {error && <p className="text-xs text-rose-600">{error}</p>}
           <button
             onClick={confirmClaim}
             disabled={loading}
-            className="w-full py-3 bg-gradient-to-r from-[#ff8eb8] to-[#e63f88] hover:brightness-110 text-white font-bold text-xs tracking-widest uppercase rounded-lg transition disabled:opacity-50"
+            className="w-full py-3 bg-gradient-to-r from-[#8A4258] to-[#651D32] hover:brightness-110 text-white font-bold text-xs tracking-widest uppercase rounded-lg transition disabled:opacity-50"
           >
             {loading ? "Activating…" : "Yes, that's me — Activate"}
           </button>
@@ -255,8 +238,8 @@ export default function CompleteRegistrationPage() {
     <PageShell>
       <form onSubmit={handleRegister} className="w-full">
         <Card className="space-y-4">
-          <h1 className="font-cormorant text-3xl font-light text-[#cc2d71]">Create Your Account</h1>
-          <p className="text-xs text-[#7f4968]">
+          <h1 className="font-cormorant text-3xl font-light text-[#4E1626]">Create Your Account</h1>
+          <p className="text-xs text-[#5C554D]">
             Finish creating your account to activate the match interest you just sent.
           </p>
 
@@ -269,7 +252,7 @@ export default function CompleteRegistrationPage() {
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={photoPreviewUrl} alt="Profile preview" className="w-full h-full object-cover" />
               ) : (
-                <span className="text-[9px] tracking-widest uppercase text-[#7f4968] text-center px-1">No Photo</span>
+                <span className="text-[9px] tracking-widest uppercase text-[#5C554D] text-center px-1">No Photo</span>
               )}
             </div>
             <div>
@@ -278,7 +261,7 @@ export default function CompleteRegistrationPage() {
                 type="file"
                 accept="image/*"
                 onChange={handlePhotoChange}
-                className="text-xs text-[#7f4968] file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-[10px] file:tracking-widest file:uppercase file:font-bold file:bg-gradient-to-r file:from-[#ff8eb8] file:to-[#e63f88] file:text-white"
+                className="text-xs text-[#5C554D] file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-[10px] file:tracking-widest file:uppercase file:font-bold file:bg-gradient-to-r file:from-[#8A4258] file:to-[#651D32] file:text-white"
               />
             </div>
           </div>
@@ -289,7 +272,7 @@ export default function CompleteRegistrationPage() {
               type="email"
               value={email}
               disabled
-              className="w-full p-2.5 text-sm rounded-lg bg-black/5 border border-[#e63f88]/15 text-[#7f4968] cursor-not-allowed"
+              className="w-full p-2.5 text-sm rounded-lg bg-black/5 border border-[#651D32]/15 text-[#5C554D] cursor-not-allowed"
             />
           </div>
 
@@ -357,7 +340,7 @@ export default function CompleteRegistrationPage() {
           <button
             type="submit"
             disabled={loading}
-            className="w-full py-3 bg-gradient-to-r from-[#ff8eb8] to-[#e63f88] hover:brightness-110 text-white font-bold text-xs tracking-widest uppercase rounded-lg transition disabled:opacity-50"
+            className="w-full py-3 bg-gradient-to-r from-[#8A4258] to-[#651D32] hover:brightness-110 text-white font-bold text-xs tracking-widest uppercase rounded-lg transition disabled:opacity-50"
           >
             {loading ? "Creating Account…" : "Create Account & Activate Match"}
           </button>

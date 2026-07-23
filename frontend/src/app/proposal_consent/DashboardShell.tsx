@@ -25,6 +25,7 @@ import ServiceModeGate from "./ServiceModeGate";
 import ConfirmDialog from "./ConfirmDialog";
 import { useAppState } from "./AppStateContext";
 import { ThemeProvider, useTheme } from "./ThemeContext";
+import KycGate from "@/components/KycGate";
 
 
 
@@ -48,7 +49,6 @@ interface NavItem {
 
 const navItems: NavItem[] = [
   { key: "dashboard", href: "/proposal_consent/marriage_seeker", label: "Find Your Match", icon: Heart, onlyFor: "matchmaking" },
-  { key: "find-partner", href: "/matchmaking/profile-form", label: "Find Your Partner", icon: Heart, onlyFor: "wedding_only" },
   { key: "wedding-services", href: "/proposal_consent/marriage_seeker/wedding-services", label: "Wedding Services", icon: Sparkles },
   {
   key: "availability-date",
@@ -136,8 +136,23 @@ function ShellInner({ children }: { children: React.ReactNode }) {
 
   const { theme } = useTheme();
 
+  // Registration is reached by people who aren't signed in yet, so it
+  // shouldn't go through the KYC gate (there's no token to check yet) or
+  // show the authenticated dashboard's sidebar/header chrome at all.
+  if (pathname === "/proposal_consent/marriage_seeker/register") {
+    return <>{children}</>;
+  }
+
+  // The couple room uses its own full-page layout, so it skips the
+  // sidebar/header chrome — but it's still a real authenticated page, so
+  // it still goes through the KYC gate below like everything else.
+  const isNoChromeRoute = pathname === "/proposal_consent/marriage_seeker/couple-room";
+  if (isNoChromeRoute) {
+    return <KycGate>{children}</KycGate>;
+  }
+
   return (
-    <>
+    <KycGate>
       <div
         className={`relative h-screen w-screen flex text-[var(--text-primary)] overflow-hidden font-sans select-none ${
           theme === "dark" ? "vv-dashboard-dark-theme" : ""
@@ -218,9 +233,10 @@ function ShellInner({ children }: { children: React.ReactNode }) {
             <div className="flex items-center gap-4">
               <button
                 onClick={() => setIsSidebarOpen(!isSidebarOpen)}
-                className="flex items-center justify-center w-10 h-10 transition-all border cursor-pointer bg-white/5 border-white/10 text-white/80 hover:bg-white/10 hover:text-white rounded-xl"
+                className="flex items-center justify-center w-10 h-10 transition-all border cursor-pointer rounded-xl hover:brightness-95"
+                style={{ background: "var(--gold-soft)", borderColor: "var(--gold)", color: "var(--gold)" }}
               >
-                <Menu className="w-4 h-4 stroke-2" />
+                <Menu className="w-4 h-4 stroke-[2.5]" />
               </button>
               <div className="flex items-center gap-3">
                 <div className="flex items-center justify-center border rounded-full w-9 h-9" style={{ borderColor: "var(--gold-soft)", background: "rgba(255,255,255,0.05)" }}>
@@ -267,7 +283,7 @@ function ShellInner({ children }: { children: React.ReactNode }) {
       <ConfirmDialog />
 
       <ServiceModeGate />
-    </>
+    </KycGate>
   );
 }
 

@@ -2,7 +2,7 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { Lock, CheckCircle2, Clock, Sparkles, ArrowRight, AlertTriangle } from "lucide-react";
+import { Lock, CheckCircle2, Clock, Sparkles, ArrowRight, AlertTriangle, Heart } from "lucide-react";
 
 import { useAppState } from "../../AppStateContext";
 import {
@@ -399,6 +399,16 @@ export default function WeddingServicesPage() {
         </div>
       ) : (
         <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4">
+          {isWeddingOnly && (
+            <Link
+              href="/matchmaking/profile-form"
+              className="relative flex flex-col items-center justify-center gap-2 p-5 text-center transition-all border rounded-2xl hover:-translate-y-0.5 focus:outline-none"
+              style={{ background: "var(--bg-card)", borderColor: "rgba(255,255,255,0.08)" }}
+            >
+              <Heart className="w-7 h-7" style={{ color: "var(--gold)" }} />
+              <span className="text-xs font-bold" style={{ color: "var(--text-primary)" }}>Find Your Partner</span>
+            </Link>
+          )}
           {categories.map((cat) => {
             const cardStatus = cardStatuses[String(cat.id)];
             const ring =
