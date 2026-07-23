@@ -42,6 +42,10 @@ class CoupleProposalSerializer(serializers.ModelSerializer):
     partner_district = serializers.SerializerMethodField()
     partner_profession = serializers.SerializerMethodField()
     partner_bio = serializers.SerializerMethodField()
+    # False for an invite sent to an email with no account yet — lets the
+    # frontend show "waiting for them to sign up" instead of "waiting for
+    # them to accept" until registration links partner_user.
+    partner_registered = serializers.SerializerMethodField()
 
     class Meta:
         model = CoupleProfile
@@ -50,9 +54,12 @@ class CoupleProposalSerializer(serializers.ModelSerializer):
             'groom_name', 'groom_email', 'bride_name', 'bride_email',
             'partner_profile_id', 'partner_name', 'partner_phone',
             'partner_district', 'partner_profession', 'partner_bio',
-            'created_at', 'updated_at',
+            'partner_registered', 'created_at', 'updated_at',
         ]
         read_only_fields = ['id', 'couple_id', 'status', 'created_at', 'updated_at']
+
+    def get_partner_registered(self, obj):
+        return bool(obj.partner_user_id)
 
     def _other_user(self, obj):
         """
@@ -71,7 +78,12 @@ class CoupleProposalSerializer(serializers.ModelSerializer):
 
     def get_partner_email(self, obj):
         other = self._other_user(obj)
-        return other.email if other else None
+        if other:
+            return other.email
+        # Invite sent to an email with no account yet — only meaningful
+        # from the inviter's side (the invited side can't view this couple
+        # at all until they register and get linked as partner_user).
+        return obj.partner_email or None
 
     def get_partner_profile_id(self, obj):
         profile = self._other_profile(obj)
@@ -82,7 +94,9 @@ class CoupleProposalSerializer(serializers.ModelSerializer):
         if profile:
             return profile.full_name
         other = self._other_user(obj)
-        return other.email if other else None
+        if other:
+            return other.email
+        return obj.partner_email or None
 
     def get_partner_phone(self, obj):
         other = self._other_user(obj)

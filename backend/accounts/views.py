@@ -48,6 +48,19 @@ def rate_limited_response():
     )
 
 
+def link_pending_couple_invite(user):
+    """If someone invited this exact email before `user` had an account
+    (see wedding.views.InviteCoupleView), attach the new account to that
+    pending invite now so it shows up under "My Partner" immediately."""
+    invite = CoupleProfile.objects.filter(
+        partner_user__isnull=True, partner_email__iexact=user.email, status='pending'
+    ).first()
+    if invite:
+        invite.partner_user = user
+        invite.partner_email = ''
+        invite.save(update_fields=['partner_user', 'partner_email'])
+
+
 # ── 1. REGISTER ──
 # Max 3 registrations per hour per IP
 @api_view(['POST'])
@@ -64,6 +77,7 @@ def register(request):
     serializer = RegisterSerializer(data=request.data)
     if serializer.is_valid():
         user = serializer.save()
+        link_pending_couple_invite(user)
         return Response(issue_tokens(user), status=status.HTTP_201_CREATED)
     return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
@@ -110,6 +124,7 @@ def google_auth(request):
             )
             user.set_unusable_password()
             user.save()
+            link_pending_couple_invite(user)
 
     if not user.is_active:
         return Response({'error': 'This account has been suspended'}, status=403)

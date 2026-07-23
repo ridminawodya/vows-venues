@@ -304,7 +304,7 @@ function KYCUploadContent() {
             max={maxDob}
             min={minDob}
             required
-            style={{colorScheme:'dark'}}
+            style={{colorScheme:'light'}}
             onChange={e => {
               setDob(e.target.value)
               if (dobError) validateAge(e.target.value)
