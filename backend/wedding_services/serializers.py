@@ -11,6 +11,7 @@ from .models import (
     FamilyMember,
     AvailabilityDate,
     BlockedProfile,
+    Testimonial,
 )
 
 User = get_user_model()
@@ -126,3 +127,59 @@ class BlockedProfileSerializer(serializers.ModelSerializer):
 
     def get_blocked_user_name(self, obj):
         return getattr(obj.blocked_user, "get_full_name", lambda: "")() or obj.blocked_user.username
+
+
+class TestimonialSerializer(serializers.ModelSerializer):
+    """Couple-facing: their own submitted testimonials, including status
+    so they can see it's still pending review."""
+    couple_names = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Testimonial
+        fields = ["id", "rating", "review_text", "status", "couple_names", "created_at"]
+        read_only_fields = ["id", "status", "couple_names", "created_at"]
+
+    def get_couple_names(self, obj):
+        profile = getattr(obj.couple, "couple_profile", None)
+        if profile and profile.display_name:
+            return profile.display_name
+        return None
+
+    def validate_rating(self, value):
+        if not 1 <= value <= 5:
+            raise serializers.ValidationError("Rating must be between 1 and 5.")
+        return value
+
+
+class PublicTestimonialSerializer(serializers.ModelSerializer):
+    """Homepage-facing: no couple/user FKs, just what's safe to show
+    publicly — display name, district, and roughly when they married."""
+    names = serializers.SerializerMethodField()
+    location = serializers.SerializerMethodField()
+    married = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Testimonial
+        fields = ["id", "rating", "review_text", "names", "location", "married"]
+
+    def get_couple_profile(self, obj):
+        return getattr(obj.couple, "couple_profile", None)
+
+    def get_names(self, obj):
+        # Deliberately NOT using CoupleProfile.display_name here — it falls
+        # back to the user's email when bride/groom names aren't set, which
+        # would leak an email address on the public homepage.
+        profile = self.get_couple_profile(obj)
+        names = [n for n in (profile.bride_name, profile.groom_name)] if profile else []
+        names = [n for n in names if n]
+        return " & ".join(names) if names else "A Vows & Venues couple"
+
+    def get_location(self, obj):
+        profile = self.get_couple_profile(obj)
+        return profile.district if profile else ""
+
+    def get_married(self, obj):
+        profile = self.get_couple_profile(obj)
+        if profile and profile.wedding_date:
+            return profile.wedding_date.strftime("%B %Y")
+        return ""

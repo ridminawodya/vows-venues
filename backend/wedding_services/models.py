@@ -239,3 +239,32 @@ class BlockedProfile(models.Model):
 
     def __str__(self):
         return f"{self.owner} blocked {self.blocked_user}"
+
+
+# ──────────────────────────────────────────────────────────────────────────
+# Success-story testimonials — submitted by a confirmed couple, shown on
+# the public homepage once a subadmin approves them (same
+# pending/approved/rejected moderation pattern as KYC and reports).
+# ──────────────────────────────────────────────────────────────────────────
+class Testimonial(models.Model):
+    STATUS_CHOICES = [
+        ("pending", "Pending"),
+        ("approved", "Approved"),
+        ("rejected", "Rejected"),
+    ]
+
+    couple = models.ForeignKey(Couple, related_name="testimonials", on_delete=models.CASCADE)
+    submitted_by = models.ForeignKey(User, related_name="testimonials", on_delete=models.CASCADE)
+    rating = models.PositiveSmallIntegerField(default=5)
+    review_text = models.TextField()
+    status = models.CharField(max_length=10, choices=STATUS_CHOICES, default="pending")
+    reviewed_by = models.ForeignKey(
+        User, null=True, blank=True, on_delete=models.SET_NULL, related_name="reviewed_testimonials"
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return f"Testimonial by {self.submitted_by} ({self.status})"
