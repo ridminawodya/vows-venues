@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import VendorSidebar from "../../VendorSidebar";
 import apiInstance from "@/lib/api";
 import { useMyVendor } from "../../useMyVendor";
+import { fieldsForCategory } from "@/lib/servicePreferenceFields";
 
 export default function PackagesPage() {
 
@@ -33,6 +34,30 @@ export default function PackagesPage() {
   const [tempCategory, setTempCategory] = useState("");
   const [tempDescription, setTempDescription] = useState("");
   const [categoryEntries, setCategoryEntries] = useState([]);
+
+  // Preference answers for the category currently being added — the
+  // question set changes per category (see @/lib/servicePreferenceFields)
+  // so these reset whenever tempCategory changes.
+  const [tempPreferences, setTempPreferences] = useState({});
+
+  const activeFields = tempCategory ? fieldsForCategory(tempCategory) : [];
+
+  const handleCategorySelect = (value) => {
+    setTempCategory(value);
+    setTempPreferences({});
+  };
+
+  const handlePreferenceChange = (key, value) => {
+    setTempPreferences((prev) => ({ ...prev, [key]: value }));
+  };
+
+  const formatPreferences = (category, preferences) => {
+    if (!preferences) return "";
+    return fieldsForCategory(category)
+      .map((f) => (preferences[f.key] ? `${f.label}: ${preferences[f.key]}` : null))
+      .filter(Boolean)
+      .join(", ");
+  };
 
   // Load packages — scoped to this vendor's own packages only
   const fetchPackages = async () => {
@@ -106,16 +131,24 @@ export default function PackagesPage() {
       return;
     }
 
+    const missingField = activeFields.find((f) => !tempPreferences[f.key]);
+    if (missingField) {
+      alert(`Please fill in "${missingField.label}" for this category`);
+      return;
+    }
+
     const entry = {
       id: Date.now(),
       category: tempCategory,
       description: tempDescription,
+      preferences: tempPreferences,
     };
 
     setCategoryEntries([...categoryEntries, entry]);
 
     setTempCategory("");
     setTempDescription("");
+    setTempPreferences({});
   };
 
   const removeCategoryEntry = (id) => {
@@ -179,7 +212,10 @@ export default function PackagesPage() {
         .join(", ");
 
       const combinedDescription = categoryEntries
-        .map((entry) => `${entry.category}: ${entry.description}`)
+        .map((entry) => {
+          const prefText = formatPreferences(entry.category, entry.preferences);
+          return `${entry.category}: ${entry.description}${prefText ? ` (${prefText})` : ""}`;
+        })
         .join("\n");
 
       const payload = {
@@ -218,6 +254,7 @@ export default function PackagesPage() {
       setCategoryEntries([]);
       setTempCategory("");
       setTempDescription("");
+      setTempPreferences({});
 
       fetchPackages();
 
@@ -288,7 +325,7 @@ export default function PackagesPage() {
                 <select
                   name="tempCategory"
                   value={tempCategory}
-                  onChange={(e) => setTempCategory(e.target.value)}
+                  onChange={(e) => handleCategorySelect(e.target.value)}
                   className="vv-input"
                 >
                   <option value="">Select Category</option>
@@ -319,6 +356,34 @@ export default function PackagesPage() {
 
               </div>
 
+              {/* Preference questions for the selected category — the
+                  question set changes per category (see
+                  @/lib/servicePreferenceFields) so seekers on the
+                  Wedding Services page can match against these choices. */}
+              {tempCategory && (
+                <div className="grid gap-4 mt-4 sm:grid-cols-2">
+                  {activeFields.map((f) => (
+                    <div key={f.key}>
+                      <label className="block mb-1 text-xs font-semibold vv-text-muted">
+                        {f.label}
+                      </label>
+                      <select
+                        value={tempPreferences[f.key] || ""}
+                        onChange={(e) => handlePreferenceChange(f.key, e.target.value)}
+                        className="vv-input"
+                      >
+                        <option value="">Select…</option>
+                        {f.options.map((o) => (
+                          <option key={o} value={o}>
+                            {o}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  ))}
+                </div>
+              )}
+
               {/* Inner table listing added category/description rows */}
               <table className="w-full mt-5 border border-collapse" style={{ borderColor: "var(--border-gold)" }}>
                 <thead>
@@ -330,6 +395,9 @@ export default function PackagesPage() {
                       Description
                     </th>
                     <th className="p-2 text-left border" style={{ borderColor: "var(--border-gold)" }}>
+                      Preferences
+                    </th>
+                    <th className="p-2 text-left border" style={{ borderColor: "var(--border-gold)" }}>
                       Action
                     </th>
                   </tr>
@@ -338,7 +406,7 @@ export default function PackagesPage() {
                   {categoryEntries.length === 0 ? (
                     <tr>
                       <td
-                        colSpan={3}
+                        colSpan={4}
                         className="p-3 text-center border vv-text-muted"
                         style={{ borderColor: "var(--border-gold)" }}
                       >
@@ -353,6 +421,9 @@ export default function PackagesPage() {
                         </td>
                         <td className="p-2 align-top border" style={{ borderColor: "var(--border-gold)" }}>
                           {entry.description}
+                        </td>
+                        <td className="p-2 text-xs align-top border vv-text-muted" style={{ borderColor: "var(--border-gold)" }}>
+                          {formatPreferences(entry.category, entry.preferences) || "—"}
                         </td>
                         <td className="p-2 align-top border" style={{ borderColor: "var(--border-gold)" }}>
                           <button

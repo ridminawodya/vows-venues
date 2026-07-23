@@ -21,76 +21,25 @@ import {
 } from "../lib/weddingApi";
 import { WEDDING_ONLY_REQUEST_KEY } from "./WeddingServicesForm";
 import PartnerCard from "./PartnerCard";
+import { fieldsForCategory, PreferenceField } from "@/lib/servicePreferenceFields";
 
 /* ------------------------------------------------------------------ */
-/*  Per-card preference matching (NEW)                                 */
+/*  Per-card preference matching                                       */
 /*  Both partners pick preferences inside a card's form.               */
 /*    different choices -> conflict (locked, red flag)                 */
 /*    same choices      -> matched (unlocked -> search vendors)        */
+/*                                                                      */
+/*  Field definitions live in @/lib/servicePreferenceFields.ts so the  */
+/*  vendor package form (marketplace/vendor-dashboard/packages) offers */
+/*  the exact same per-category fields and stays in sync.              */
 /* ------------------------------------------------------------------ */
 
-type Field = { key: string; label: string; options: string[] };
+type Field = PreferenceField;
 type Pref = ServicePreferenceEntry;
 type PrefMap = ServicePreferenceMap;
 type CardStatus = "locked" | "conflict" | "matched";
 
-/* Form fields per service, keyed by a normalized label.
-   Any category that isn't listed falls back to DEFAULT_FIELDS,
-   so every card still gets a working form. Edit these freely. */
-const SERVICE_FIELDS: Record<string, Field[]> = {
-  dowryplanning: [
-    { key: "budget", label: "Budget range", options: ["Under 500k", "500k–1M", "1M–2M", "Above 2M"] },
-    { key: "type", label: "Type", options: ["Cash", "Property", "Mixed"] },
-  ],
-  hotelbooking: [
-    { key: "district", label: "District", options: ["Colombo", "Kandy", "Galle", "Negombo"] },
-    { key: "rating", label: "Star rating", options: ["3 Star", "4 Star", "5 Star"] },
-  ],
-  photography: [
-    { key: "style", label: "Style", options: ["Candid", "Traditional", "Cinematic"] },
-    { key: "package", label: "Package", options: ["Photo only", "Photo + Video"] },
-  ],
-  catering: [
-    { key: "cuisine", label: "Cuisine", options: ["Sri Lankan", "Indian", "Chinese", "Mixed"] },
-    { key: "service", label: "Service style", options: ["Buffet", "Plated"] },
-  ],
-  transport: [
-    { key: "vehicle", label: "Vehicle", options: ["Luxury Car", "Vintage Car", "Van", "Limousine"] },
-    { key: "count", label: "Vehicles", options: ["1", "2", "3+"] },
-  ],
-  decorations: [
-    { key: "theme", label: "Theme", options: ["Floral", "Modern", "Traditional", "Rustic"] },
-    { key: "color", label: "Colour", options: ["Pink", "Gold", "White", "Red"] },
-  ],
-  musicdj: [
-    { key: "type", label: "Type", options: ["DJ", "Live Band", "Both"] },
-    { key: "genre", label: "Genre", options: ["Pop", "Traditional", "Mixed"] },
-  ],
-  cake: [
-    { key: "flavor", label: "Flavour", options: ["Chocolate", "Vanilla", "Fruit", "Red Velvet"] },
-    { key: "tiers", label: "Tiers", options: ["1", "2", "3", "4+"] },
-  ],
-  weddingdress: [
-    { key: "style", label: "Style", options: ["Ball Gown", "Mermaid", "A-Line", "Saree"] },
-    { key: "color", label: "Colour", options: ["White", "Ivory", "Red", "Gold"] },
-  ],
-  jewellery: [
-    { key: "metal", label: "Metal", options: ["Gold", "Platinum", "White Gold"] },
-    { key: "budget", label: "Budget", options: ["Under 200k", "200k–500k", "Above 500k"] },
-  ],
-  invitations: [
-    { key: "style", label: "Style", options: ["Digital", "Printed", "Both"] },
-    { key: "qty", label: "Quantity", options: ["Under 100", "100–300", "300+"] },
-  ],
-};
-
-const DEFAULT_FIELDS: Field[] = [
-  { key: "budget", label: "Budget range", options: ["Low", "Medium", "High"] },
-  { key: "priority", label: "Priority", options: ["Nice to have", "Important", "Must have"] },
-];
-
-const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
-const fieldsFor = (label: string): Field[] => SERVICE_FIELDS[norm(label)] ?? DEFAULT_FIELDS;
+const fieldsFor = fieldsForCategory;
 
 function getCardStatus(label: string, pref?: Pref): CardStatus {
   const fields = fieldsFor(label);
