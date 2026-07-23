@@ -12,12 +12,14 @@ import {
   suggestWeddingPackage,
   getServicePreferences,
   setServicePreference,
+  listAllVendorPackages,
   ServiceCategory,
   SuggestedPackage,
   UnlockStatus,
   Choices,
   ServicePreferenceEntry,
   ServicePreferenceMap,
+  VendorPackage,
 } from "../lib/weddingApi";
 import { WEDDING_ONLY_REQUEST_KEY } from "./WeddingServicesForm";
 import PartnerCard from "./PartnerCard";
@@ -40,6 +42,49 @@ type PrefMap = ServicePreferenceMap;
 type CardStatus = "locked" | "conflict" | "matched";
 
 const fieldsFor = fieldsForCategory;
+
+/* Maps a wedding-services category label to the vendor-marketplace
+   `category` taxonomy (vendors.ServiceAgent.CATEGORY_CHOICES) — these are
+   two separate models/taxonomies, so categories with no sane equivalent
+   (Dowry Planning, Invitations, Poruwa...) are simply left unmapped and
+   fall back to showing everything. */
+const VENDOR_CATEGORY_MAP: Record<string, string> = {
+  hotelbooking: "Venue",
+  receptionhall: "Venue",
+  photography: "Photography",
+  catering: "Catering",
+  decorations: "Decoration",
+  musicdj: "Music",
+  weddingdress: "Dress",
+  jewellery: "Jewellery",
+  cake: "Cake",
+  transport: "Transport",
+  weddingplanner: "Planning",
+};
+
+/* Best-effort match: with no structured per-package attributes (district,
+   star rating, etc.) on the vendor side, score each candidate package by
+   how many of the couple's accepted values (the field they agreed on,
+   plus BOTH sides of any field still in conflict) show up in its free-text
+   name/description/inclusions — then sort best-first instead of pretending
+   to filter exactly. */
+function rankPackagesForConflict(packages: VendorPackage[], fields: Field[], you: Choices, partner: Choices): VendorPackage[] {
+  const acceptedValues = new Set<string>();
+  fields.forEach((f) => {
+    if (you[f.key]) acceptedValues.add(you[f.key].toLowerCase());
+    if (partner[f.key]) acceptedValues.add(partner[f.key].toLowerCase());
+  });
+
+  const scored = packages.map((pkg) => {
+    const haystack = `${pkg.name} ${pkg.category_details} ${pkg.description} ${pkg.inclusions}`.toLowerCase();
+    let score = 0;
+    acceptedValues.forEach((v) => { if (v && haystack.includes(v)) score += 1; });
+    return { pkg, score };
+  });
+
+  scored.sort((a, b) => b.score - a.score);
+  return scored.map((s) => s.pkg);
+}
 
 function getCardStatus(label: string, pref?: Pref): CardStatus {
   const fields = fieldsFor(label);
@@ -89,6 +134,32 @@ function PreferenceModal({ category, pref, onSave, onClose, error }: {
 
   const setYou = (key: string, value: string) => {
     onSave(String(category.id), { ...you, [key]: value });
+  };
+
+  // Conflict-resolution: ask whether the couple wants to sort it out
+  // themselves, or have the system suggest vendor packages that work
+  // around the mismatch instead of blocking on it.
+  const [conflictChoice, setConflictChoice] = useState<"ask" | "self" | "system">("ask");
+  const [packages, setPackages] = useState<VendorPackage[] | null>(null);
+  const [loadingPackages, setLoadingPackages] = useState(false);
+  const [selectedPackage, setSelectedPackage] = useState<VendorPackage | null>(null);
+
+  const findMatchingPackages = async () => {
+    setConflictChoice("system");
+    setLoadingPackages(true);
+    try {
+      const all = await listAllVendorPackages();
+      const vendorCategory = VENDOR_CATEGORY_MAP[norm(category.label)];
+      const inCategory = vendorCategory
+        ? all.filter((p) => p.category?.toLowerCase() === vendorCategory.toLowerCase())
+        : all;
+      setPackages(rankPackagesForConflict(inCategory, fields, you, partner));
+    } catch (err) {
+      console.error("Failed to load vendor packages", err);
+      setPackages([]);
+    } finally {
+      setLoadingPackages(false);
+    }
   };
 
   return (
@@ -171,17 +242,152 @@ function PreferenceModal({ category, pref, onSave, onClose, error }: {
         </div>
 
         <div className="mt-5">
-          {status === "locked" && (
+          {status === "locked" ? (
             <p className="text-sm" style={{ color: "var(--text-muted)" }}>
               Both partners must choose every option to unlock this service.
             </p>
-          )}
-          {status === "conflict" && (
-            <p className="flex items-center gap-2 text-sm font-semibold" style={{ color: "#f87171" }}>
-              <AlertTriangle className="w-4 h-4" /> Your choices don&apos;t match yet — adjust the red options to unlock.
-            </p>
-          )}
-          {status === "matched" && (
+          ) : status === "conflict" ? (
+            <div className="space-y-3">
+              <p className="flex items-center gap-2 text-sm font-semibold" style={{ color: "#f87171" }}>
+                <AlertTriangle className="w-4 h-4" /> Your choices don&apos;t match yet.
+              </p>
+
+              {conflictChoice === "ask" && (
+                <div className="p-5 border rounded-2xl" style={{ background: "linear-gradient(135deg, rgba(239,68,68,0.08), rgba(239,68,68,0.03))", borderColor: "rgba(239,68,68,0.25)" }}>
+                  <p className="mb-4 text-sm font-medium leading-relaxed" style={{ color: "var(--text-primary)" }}>
+                    Would you like to sort this out between yourselves, or should we suggest vendor packages that work for both of you?
+                  </p>
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <button
+                      onClick={() => setConflictChoice("self")}
+                      className="px-4 py-3 text-sm font-bold transition-all border rounded-xl hover:bg-white/5"
+                      style={{ color: "var(--text-primary)", borderColor: "rgba(255,255,255,0.15)" }}
+                    >
+                      We&apos;ll Resolve It Ourselves
+                    </button>
+                    <button
+                      onClick={findMatchingPackages}
+                      className="flex items-center justify-center gap-2 px-4 py-3 text-sm font-bold text-white transition-all rounded-xl hover:brightness-110"
+                      style={{ background: "linear-gradient(135deg, var(--purple), var(--gold))" }}
+                    >
+                      <Sparkles className="w-4 h-4" /> Let the System Help
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {conflictChoice === "self" && (
+                <p className="text-sm" style={{ color: "var(--text-muted)" }}>
+                  No rush — adjust the red options above whenever you&apos;ve agreed.{" "}
+                  <button onClick={findMatchingPackages} className="font-bold underline" style={{ color: "var(--gold)" }}>
+                    Actually, let the system help →
+                  </button>
+                </p>
+              )}
+
+              {conflictChoice === "system" && (
+                <div className="space-y-3">
+                  {loadingPackages ? (
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                      {Array.from({ length: 2 }).map((_, i) => (
+                        <div key={i} className="h-28 border rounded-2xl animate-pulse" style={{ background: "rgba(255,255,255,0.04)", borderColor: "rgba(255,255,255,0.08)" }} />
+                      ))}
+                    </div>
+                  ) : packages && packages.length > 0 ? (
+                    <>
+                      <p className="flex items-center gap-1.5 text-xs font-bold tracking-wide uppercase" style={{ color: "var(--gold)" }}>
+                        <Sparkles className="w-3.5 h-3.5" /> Best-matching {category.label} packages for both of you
+                      </p>
+                      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                        {packages.slice(0, 4).map((pkg, i) => (
+                          <button
+                            key={pkg.id}
+                            onClick={() => setSelectedPackage(pkg)}
+                            className="relative p-4 overflow-hidden text-left transition-all border-2 rounded-2xl hover:-translate-y-1 hover:shadow-lg group"
+                            style={{ background: "var(--bg-card)", borderColor: "rgba(255,255,255,0.1)" }}
+                          >
+                            {i === 0 && (
+                              <span className="absolute px-2 py-0.5 rounded-full text-[9px] font-bold uppercase tracking-wide top-3 right-3"
+                                    style={{ background: "var(--gold)", color: "var(--bg-primary-2, #1a1a1a)" }}>
+                                Best Match
+                              </span>
+                            )}
+                            <p className="pr-16 text-sm font-black transition-colors" style={{ color: "var(--text-primary)" }}>{pkg.name}</p>
+                            <p className="mt-1.5 text-sm font-bold" style={{ color: "var(--gold)" }}>LKR {pkg.price}</p>
+                            <p className="mt-1.5 text-xs leading-relaxed line-clamp-2" style={{ color: "var(--text-muted)" }}>{pkg.description}</p>
+                            <span className="inline-flex items-center gap-1 mt-3 text-xs font-bold transition-transform group-hover:translate-x-0.5" style={{ color: "var(--purple)" }}>
+                              View full details <ArrowRight className="w-3 h-3" />
+                            </span>
+                          </button>
+                        ))}
+                      </div>
+                      <p className="text-xs" style={{ color: "var(--text-muted)" }}>
+                        Use these as inspiration, then update your own choice above so it matches your partner&apos;s.
+                      </p>
+                    </>
+                  ) : (
+                    <p className="text-sm" style={{ color: "var(--text-muted)" }}>
+                      No {category.label.toLowerCase()} vendor packages are listed yet — check back soon, or resolve your preferences together for now.
+                    </p>
+                  )}
+                </div>
+              )}
+
+              {selectedPackage && (
+                <div className="fixed inset-0 z-[60] flex items-center justify-center p-4" style={{ background: "rgba(0,0,0,0.7)" }} onClick={() => setSelectedPackage(null)}>
+                  <div className="w-full max-w-lg overflow-y-auto border max-h-[85vh] rounded-3xl" style={{ background: "var(--bg-card)", borderColor: "rgba(255,255,255,0.12)" }} onClick={(e) => e.stopPropagation()}>
+                    {selectedPackage.image && (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={selectedPackage.image} alt={selectedPackage.name} className="object-cover w-full h-40" />
+                    )}
+                    <div className="p-6">
+                      <div className="flex items-start justify-between gap-3 mb-1">
+                        <h3 className="text-xl font-black" style={{ color: "var(--text-primary)" }}>{selectedPackage.name}</h3>
+                        <button onClick={() => setSelectedPackage(null)} className="p-1 rounded-full shrink-0" style={{ color: "var(--text-muted)" }}>✕</button>
+                      </div>
+                      <p className="mb-4 text-lg font-bold" style={{ color: "var(--gold)" }}>LKR {selectedPackage.price}</p>
+
+                      <div className="space-y-3 mb-5">
+                        <div>
+                          <p className="mb-1 text-[10px] font-bold tracking-widest uppercase" style={{ color: "var(--text-faint)" }}>Description</p>
+                          <p className="text-sm leading-relaxed" style={{ color: "var(--text-primary)" }}>{selectedPackage.description || "—"}</p>
+                        </div>
+                        {selectedPackage.inclusions && (
+                          <div>
+                            <p className="mb-1 text-[10px] font-bold tracking-widest uppercase" style={{ color: "var(--text-faint)" }}>Inclusions</p>
+                            <p className="text-sm leading-relaxed" style={{ color: "var(--text-primary)" }}>{selectedPackage.inclusions}</p>
+                          </div>
+                        )}
+                        {selectedPackage.category_details && (
+                          <div>
+                            <p className="mb-1 text-[10px] font-bold tracking-widest uppercase" style={{ color: "var(--text-faint)" }}>Category Details</p>
+                            <p className="text-sm leading-relaxed" style={{ color: "var(--text-primary)" }}>{selectedPackage.category_details}</p>
+                          </div>
+                        )}
+                        {selectedPackage.delivery_time && (
+                          <div>
+                            <p className="mb-1 text-[10px] font-bold tracking-widest uppercase" style={{ color: "var(--text-faint)" }}>Delivery Time</p>
+                            <p className="text-sm leading-relaxed" style={{ color: "var(--text-primary)" }}>{selectedPackage.delivery_time}</p>
+                          </div>
+                        )}
+                      </div>
+
+                      <div className="p-4 mb-4 border rounded-2xl" style={{ background: "rgba(198,161,91,0.06)", borderColor: "rgba(198,161,91,0.2)" }}>
+                        <p className="text-xs leading-relaxed" style={{ color: "var(--text-muted)" }}>
+                          Talk it over with your partner, then adjust your own <strong style={{ color: "var(--text-primary)" }}>{category.label}</strong> choice above so they match.
+                        </p>
+                      </div>
+
+                      <button onClick={() => setSelectedPackage(null)}
+                        className="w-full px-4 py-2.5 text-sm font-bold rounded-xl border" style={{ color: "var(--text-primary)", borderColor: "rgba(255,255,255,0.15)" }}>
+                        Close
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+          ) : status === "matched" && (
             <button onClick={onClose}
               className="flex items-center justify-center w-full gap-2 py-3 text-sm font-bold text-white rounded-xl"
               style={{ background: "var(--purple)" }}>
@@ -320,7 +526,9 @@ export default function WeddingServicesPage() {
         </p>
       </div>
 
-      <PartnerCard />
+      <div id="my-partner" className="scroll-mt-24">
+        <PartnerCard />
+      </div>
 
       {/* Progress bar (NEW) */}
       {!loading && categories.length > 0 && (
@@ -349,14 +557,33 @@ export default function WeddingServicesPage() {
       ) : (
         <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4">
           {isWeddingOnly && (
-            <Link
-              href="/matchmaking/profile-form"
-              className="relative flex flex-col items-center justify-center gap-2 p-5 text-center transition-all border rounded-2xl hover:-translate-y-0.5 focus:outline-none"
-              style={{ background: "var(--bg-card)", borderColor: "rgba(255,255,255,0.08)" }}
-            >
-              <Heart className="w-7 h-7" style={{ color: "var(--gold)" }} />
-              <span className="text-xs font-bold" style={{ color: "var(--text-primary)" }}>Find Your Partner</span>
-            </Link>
+            status?.has_couple ? (
+              // Already coupled — nothing left to find, so this tile is
+              // locked rather than pointing anywhere (matches the same
+              // locked treatment used on category cards below).
+              <div
+                className="relative flex flex-col items-center justify-center gap-2 p-5 text-center border rounded-2xl opacity-60"
+                style={{ background: "var(--bg-card)", borderColor: "rgba(255,255,255,0.08)" }}
+              >
+                <span className="absolute top-3 right-3">
+                  <Lock className="w-3.5 h-3.5" style={{ color: "var(--text-faint)" }} />
+                </span>
+                <Heart className="w-7 h-7" style={{ color: "var(--text-faint)" }} />
+                <span className="text-xs font-bold" style={{ color: "var(--text-muted)" }}>Partner Added</span>
+              </div>
+            ) : (
+              // Wedding-only accounts skip matchmaking entirely, so this
+              // links to the direct email-invite flow (PartnerCard, further
+              // down this page) rather than the anonymous matchmaking trial.
+              <a
+                href="#my-partner"
+                className="relative flex flex-col items-center justify-center gap-2 p-5 text-center transition-all border rounded-2xl hover:-translate-y-0.5 focus:outline-none"
+                style={{ background: "var(--bg-card)", borderColor: "rgba(255,255,255,0.08)" }}
+              >
+                <Heart className="w-7 h-7" style={{ color: "var(--gold)" }} />
+                <span className="text-xs font-bold" style={{ color: "var(--text-primary)" }}>Add Your Partner</span>
+              </a>
+            )
           )}
           {categories.map((cat) => {
             const cardStatus = cardStatuses[String(cat.id)];
@@ -510,6 +737,7 @@ export default function WeddingServicesPage() {
       {/* The per-card preference form */}
       {openCategory && (
         <PreferenceModal
+          key={openId}
           category={openCategory}
           pref={prefs[openId as string]}
           onSave={handleSavePreference}

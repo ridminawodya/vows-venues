@@ -7,6 +7,7 @@ from django.http import JsonResponse
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_http_methods
 from django.shortcuts import get_object_or_404
+from django.core.mail import send_mail
 from django.core.validators import validate_email
 from django.core.exceptions import ValidationError
 from django.utils.dateparse import parse_date
@@ -312,10 +313,16 @@ class ProposeCoupleView(APIView):
             couple_id=CoupleProfile.generate_couple_id(),
             status='pending',
         )
-        return Response(
-            CoupleProposalSerializer(couple, context={'request': request}).data,
-            status=drf_status.HTTP_201_CREATED,
-        )
+        # The requester who just created this proposal is always the
+        # initiator — without these, PartnerCard falls back to treating
+        # `am_i_initiator` as falsy and immediately shows its own proposal
+        # back to itself as "X invited you, Accept/Decline" instead of
+        # "Waiting for X to accept your invite" (see MyCoupleProfileView,
+        # which sets these the same way on every subsequent GET).
+        data = CoupleProposalSerializer(couple, context={'request': request}).data
+        data['exists'] = True
+        data['am_i_initiator'] = True
+        return Response(data, status=drf_status.HTTP_201_CREATED)
 
 
 class InviteCoupleView(APIView):
@@ -326,6 +333,11 @@ class InviteCoupleView(APIView):
     matchmaking entirely — same CoupleProfile pending/confirm/decline
     flow as ProposeCoupleView, just without the mutual-match requirement
     (there's no MatchInterest to check since these two never matched).
+
+    partner_email doesn't need an existing account: if none exists yet,
+    the invite is stored with partner_user=None + a partner_email
+    snapshot, and accounts.views.register()/google_auth() link it up
+    automatically the moment someone registers with that exact email.
     """
     permission_classes = [IsAuthenticated]
 
@@ -337,29 +349,70 @@ class InviteCoupleView(APIView):
         if partner_email.lower() == request.user.email.lower():
             return Response({'error': 'You cannot invite yourself.'}, status=drf_status.HTTP_400_BAD_REQUEST)
 
-        partner_user = User.objects.filter(email__iexact=partner_email).first()
-        if not partner_user:
-            return Response(
-                {'error': "We couldn't find an account with that email. Ask your partner to sign up first, then invite them."},
-                status=drf_status.HTTP_404_NOT_FOUND,
-            )
-
         if CoupleProfile.objects.filter(user=request.user).exists():
             return Response({'error': 'You already have an active couple proposal.'}, status=drf_status.HTTP_400_BAD_REQUEST)
 
-        if CoupleProfile.objects.filter(partner_user=partner_user, status__in=['pending', 'confirmed']).exists():
-            return Response({'error': 'That person already has a pending or confirmed couple proposal.'}, status=drf_status.HTTP_400_BAD_REQUEST)
+        partner_user = User.objects.filter(email__iexact=partner_email).first()
+
+        if partner_user:
+            if CoupleProfile.objects.filter(partner_user=partner_user, status__in=['pending', 'confirmed']).exists():
+                return Response({'error': 'That person already has a pending or confirmed couple proposal.'}, status=drf_status.HTTP_400_BAD_REQUEST)
+        else:
+            if CoupleProfile.objects.filter(partner_user__isnull=True, partner_email__iexact=partner_email, status='pending').exists():
+                return Response({'error': 'That email already has a pending invite waiting.'}, status=drf_status.HTTP_400_BAD_REQUEST)
 
         couple = CoupleProfile.objects.create(
             user=request.user,
             partner_user=partner_user,
+            partner_email='' if partner_user else partner_email,
             couple_id=CoupleProfile.generate_couple_id(),
             status='pending',
         )
-        return Response(
-            CoupleProposalSerializer(couple, context={'request': request}).data,
-            status=drf_status.HTTP_201_CREATED,
-        )
+
+        inviter_name = f'{request.user.first_name} {request.user.last_name}'.strip() or request.user.email
+        try:
+            if partner_user:
+                send_mail(
+                    subject=f'{inviter_name} invited you to plan your wedding on Vows & Venues',
+                    message=(
+                        f'{inviter_name} ({request.user.email}) has invited you to be their wedding partner '
+                        f'on Vows & Venues.\n\n'
+                        f'Sign in to your account and open "My Partner" under Wedding Services to accept or '
+                        f'decline this invite. Once you accept, you\'ll both see the same shared wedding dashboard.'
+                    ),
+                    from_email=None,
+                    recipient_list=[partner_user.email],
+                    fail_silently=False,
+                )
+            else:
+                send_mail(
+                    subject=f'{inviter_name} invited you to plan your wedding on Vows & Venues',
+                    message=(
+                        f'{inviter_name} ({request.user.email}) has invited you to be their wedding partner '
+                        f'on Vows & Venues.\n\n'
+                        f"You don't have an account yet — sign up using this exact email address "
+                        f'({partner_email}) and you\'ll be linked up automatically, landing straight on '
+                        f'your shared wedding dashboard.\n\n'
+                        f'Sign up here: http://localhost:3000/proposal_consent/marriage_seeker/register'
+                    ),
+                    from_email=None,
+                    recipient_list=[partner_email],
+                    fail_silently=False,
+                )
+        except Exception:
+            # The invite itself is already saved — don't fail the whole
+            # request over a flaky mail send; the partner can still see the
+            # pending invite next time they log in (or sign up, and get
+            # linked automatically).
+            logger.exception('Failed to send couple-invite email to %s', partner_email)
+
+        # See the matching comment in ProposeCoupleView — without these the
+        # frontend shows the inviter's own invite back to them as "X
+        # invited you" instead of "waiting for X to accept".
+        data = CoupleProposalSerializer(couple, context={'request': request}).data
+        data['exists'] = True
+        data['am_i_initiator'] = True
+        return Response(data, status=drf_status.HTTP_201_CREATED)
 
 
 class PendingCoupleProposalsView(APIView):

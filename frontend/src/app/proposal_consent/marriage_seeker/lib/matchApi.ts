@@ -161,6 +161,10 @@ export interface CoupleProfileDTO {
   partner_profession?: string | null;
   partner_bio?: string | null;
   am_i_initiator?: boolean;
+  // False for an invite sent to an email with no account yet — the
+  // frontend uses this to show "waiting for them to sign up" instead of
+  // "waiting for them to accept" until they register and get linked.
+  partner_registered?: boolean;
 }
 
 export async function getMyCoupleProfile(): Promise<CoupleProfileDTO> {

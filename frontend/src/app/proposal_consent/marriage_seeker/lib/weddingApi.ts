@@ -226,6 +226,29 @@ export async function deleteAvailabilityDate(date: string): Promise<void> {
   await apiInstance.delete(`/wedding-services/availability-dates/${date}/`);
 }
 
+/* ─────────────────────────── Vendor packages (conflict-resolution search) ─────────────────────────── */
+
+export interface VendorPackage {
+  id: number;
+  agent: number;
+  name: string;
+  category: string;
+  category_details: string;
+  price: string;
+  image: string;
+  description: string;
+  inclusions: string;
+  delivery_time: string;
+  status: string;
+}
+
+// Shared with the marketplace vendor-browsing pages — same `/packages/`
+// endpoint, no category filter server-side, so callers filter client-side.
+export async function listAllVendorPackages(): Promise<VendorPackage[]> {
+  const res = await apiInstance.get("/packages/");
+  return res.data?.results ?? res.data;
+}
+
 /* ─────────────────────────── Package suggestion (wedding-only seekers) ─────────────────────────── */
 
 export interface SuggestedPackage {
