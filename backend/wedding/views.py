@@ -460,6 +460,13 @@ class ConfirmCoupleView(APIView):
             defaults={'couple_profile': couple},
         )
 
+        # Give the Chat page something real to read immediately — wedding-only
+        # couples (formed via direct invite, not matchmaking) never go
+        # through the MatchInterest contact_unlocked flow that normally
+        # creates this, so confirmation is the only place to do it for them.
+        from profiles.views import _ensure_conversation
+        _ensure_conversation(couple.user, couple.partner_user)
+
         return Response(
             CoupleProposalSerializer(couple, context={'request': request}).data
         )

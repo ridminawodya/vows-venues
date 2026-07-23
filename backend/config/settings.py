@@ -11,6 +11,11 @@ load_dotenv(BASE_DIR / '.env', override=True)
 # SECURITY WARNING: keep the secret key used in production secret!
 SECRET_KEY = os.getenv('SECRET_KEY', 'django-insecure-4!1($ldza+tmr!e0nqk96=sigqci70cq)7mntiy*p4ybl(v0_*')
 
+# Encrypts chat message content at rest (see messaging.fields.EncryptedTextField).
+# SECURITY WARNING: same rule as SECRET_KEY above — override via env var in
+# production; this fallback is dev-only and must never be relied on there.
+MESSAGE_ENCRYPTION_KEY = os.getenv('MESSAGE_ENCRYPTION_KEY', '_DrI1ylJFYvwPBT9dsWXZO3HhOhjf3MRN-C2LxPSFYs=')
+
 # Media Files Engine Configuration (Handles User Image Upload Binary Buffers)
 MEDIA_URL = '/media/'
 MEDIA_ROOT = os.path.join(BASE_DIR, 'media')
