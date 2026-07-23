@@ -59,14 +59,15 @@ const navItems: NavItem[] = [
   { key: "profile", href: "/proposal_consent/marriage_seeker/profile", label: "Profile", icon: User },
   { key: "family-members", href: "/proposal_consent/marriage_seeker/family-members", label: "Family Members", icon: Users },
   { key: "blocked-profiles", href: "/proposal_consent/marriage_seeker/blocked-profiles", label: "Blocked Profiles", icon: ShieldOff, onlyFor: "matchmaking" },
-  { key: "chat", href: "/proposal_consent/marriage_seeker/chat", label: "Chat", icon: MessageCircle, locked: true, onlyFor: "matchmaking" },
+  { key: "chat", href: "/proposal_consent/marriage_seeker/chat", label: "Chat", icon: MessageCircle },
   { key: "settings", href: "/proposal_consent/marriage_seeker/settings", label: "Settings", icon: Settings },
 ];
 
 /** Routes that only make sense for matchmaking seekers — wedding-only
- * seekers get redirected away from these if they land here directly. */
+ * seekers get redirected away from these if they land here directly.
+ * Chat is NOT one of these — wedding-only couples chat too, once
+ * confirmed (see wedding.views.ConfirmCoupleView). */
 const matchmakingOnlyHrefs = [
-  "/proposal_consent/marriage_seeker/chat",
   "/proposal_consent/marriage_seeker/blocked-profiles",
 ];
 

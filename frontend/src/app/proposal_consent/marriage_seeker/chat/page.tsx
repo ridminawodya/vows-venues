@@ -2,10 +2,10 @@
 //
 // Replaces the old chat-request cycle (listChatRequests/sendChatRequest/
 // accept/decline from lib/weddingApi.ts) with real conversations. A
-// conversation only exists once a MatchInterest has reached
-// contact_unlocked — there is no separate "chat request" handshake
-// anymore, since mutual consent + payment already happened upstream
-// in the match flow.
+// conversation is created automatically once two people are actually a
+// couple — either a matchmaking MatchInterest reaching contact_unlocked,
+// or a wedding.CoupleProfile being confirmed (direct partner invite) —
+// there is no separate "chat request" handshake anymore.
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
@@ -100,7 +100,7 @@ export default function ChatPage() {
         </div>
         <p className="font-bold" style={{ color: "var(--text-primary)" }}>No conversations yet</p>
         <p className="text-sm max-w-sm" style={{ color: "var(--text-muted)" }}>
-          Chat unlocks automatically once you and a match both express interest and unlock each other's photo.
+          Chat unlocks automatically once you're a confirmed couple — whether that's through matchmaking or a direct partner invite.
         </p>
       </div>
     );
