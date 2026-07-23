@@ -6,6 +6,7 @@ import { useGoogleLogin } from '@react-oauth/google'
 import AuthLayout from '@/components/layout/AuthLayout'
 import api from '@/lib/api'
 import { useAuthStore } from '@/lib/auth'
+import { listPendingCoupleProposals } from '@/app/proposal_consent/marriage_seeker/lib/matchApi'
 
 // Ensure these keys match your exact backend role strings (case-sensitive)
 const dashboardMap: Record<string, string> = {
@@ -18,6 +19,22 @@ const dashboardMap: Record<string, string> = {
 }
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+
+// A seeker with a partner invite waiting for them lands directly on
+// Wedding Services (where PartnerCard's Accept/Decline lives) instead of
+// the generic dashboard root, so they don't have to go hunting the
+// sidebar for it right after signing in.
+async function resolveTargetRoute(role: string, fallback: string): Promise<string> {
+  if (role !== 'seeker') return fallback
+  try {
+    const pending = await listPendingCoupleProposals()
+    if (pending.length > 0) return '/proposal_consent/marriage_seeker/wedding-services'
+  } catch {
+    // If the check itself fails, don't block login over it — just fall
+    // back to the normal landing page.
+  }
+  return fallback
+}
 
 export default function LoginPage() {
   const router = useRouter()
@@ -86,7 +103,7 @@ export default function LoginPage() {
       localStorage.setItem('user_role', res.data.role)
 
       // Changed fallback to check for role, otherwise default to a general dashboard route
-      const targetRoute = dashboardMap[res.data.role] || '/dashboard'
+      const targetRoute = await resolveTargetRoute(res.data.role, dashboardMap[res.data.role] || '/dashboard')
       console.log('TARGET ROUTE:', targetRoute)
       router.push(targetRoute)
     } catch (err: any) {
@@ -118,7 +135,7 @@ export default function LoginPage() {
         }
 
         // Changed fallback to check for role, otherwise default to a general dashboard route
-        const targetRoute = dashboardMap[res.data.role] || '/dashboard'
+        const targetRoute = await resolveTargetRoute(res.data.role, dashboardMap[res.data.role] || '/dashboard')
         router.push(targetRoute)
       } catch {
         setError('Google sign-in failed. Please try again.')
