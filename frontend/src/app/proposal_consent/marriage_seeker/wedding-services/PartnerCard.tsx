@@ -161,7 +161,7 @@ export default function PartnerCard() {
                 </button>
               </div>
               <p className="text-[11px]" style={{ color: "var(--text-faint)" }}>
-                They'll need an existing account with that email — ask them to sign up first if they haven't.
+                No account yet? No problem — they'll get an email, and signing up with this exact address links them straight to you.
               </p>
             </>
           )}
@@ -169,7 +169,9 @@ export default function PartnerCard() {
           {couple?.exists && couple.status === "pending" && couple.am_i_initiator && (
             <p className="text-sm font-bold flex items-center gap-2" style={{ color: "var(--text-primary)" }}>
               <Loader2 className="w-4 h-4 animate-spin" style={{ color: "var(--gold)" }} />
-              Waiting for {couple.partner_name || couple.partner_email || "your partner"} to accept your invite…
+              {couple.partner_registered
+                ? <>Waiting for {couple.partner_name || couple.partner_email || "your partner"} to accept your invite…</>
+                : <>Waiting for {couple.partner_email || "your partner"} to sign up — they'll be linked to you automatically…</>}
             </p>
           )}
 

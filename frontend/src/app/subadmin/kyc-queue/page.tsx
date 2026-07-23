@@ -1,5 +1,6 @@
 'use client'
 import { useState, useEffect } from 'react'
+import { useRouter } from 'next/navigation'
 import api from '@/lib/api'
 
 type Status = 'pending'|'approved'|'rejected'
@@ -64,6 +65,7 @@ const initialsOf = (first: string, last: string) =>
   `${first?.[0] ?? ''}${last?.[0] ?? ''}`.toUpperCase() || '??'
 
 export default function SubAdminPage() {
+  const router = useRouter()
   const [section, setSection] = useState<Section>('kyc')
   const [kyc, setKyc]         = useState<any[]>([])
   const [loadingKyc, setLoadingKyc] = useState(true)
@@ -322,7 +324,24 @@ export default function SubAdminPage() {
               </div>
             </div>
           </button>
-          
+
+          <button onClick={()=>{
+              localStorage.removeItem('access_token')
+              localStorage.removeItem('refresh_token')
+              router.push('/registration/login')
+            }}
+            style={{width:'100%',background:'none',border:'none',cursor:'pointer',
+              display:'flex',alignItems:'center',gap:'10px',padding:'8px',marginTop:'4px',
+              borderRadius:'10px',transition:'background 0.2s',color:'#5C554D',
+              fontSize:'12.5px',fontWeight:500,fontFamily:"'Jost',sans-serif"}}
+            onMouseEnter={e=>{ e.currentTarget.style.background='rgba(220,38,38,0.08)'; e.currentTarget.style.color='#dc2626' }}
+            onMouseLeave={e=>{ e.currentTarget.style.background='none'; e.currentTarget.style.color='#5C554D' }}>
+            <span style={{width:'28px',height:'28px',borderRadius:'8px',flexShrink:0,
+              display:'flex',alignItems:'center',justifyContent:'center',fontSize:'14px',
+              background:'rgba(101,29,50,0.06)'}}>🚪</span>
+            Logout
+          </button>
+
           {showProfile&&(
             <div style={{position:'absolute',bottom:'90px',left:'12px',right:'12px',
               background:'linear-gradient(145deg, rgba(255,255,255,0.98) 0%, rgba(244,241,234,0.98) 100%)',backdropFilter:'blur(20px)',
