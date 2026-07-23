@@ -14,6 +14,8 @@ from .views import (
     AvailabilityDatesView,
     AvailabilityDateDetailView,
     BlockedProfileViewSet,
+    TestimonialViewSet,
+    PublicTestimonialListView,
 )
 
 router = DefaultRouter()
@@ -22,6 +24,7 @@ router.register("requests", WeddingServiceRequestViewSet, basename="wedding-serv
 router.register("chat-requests", ChatRequestViewSet, basename="chat-request")
 router.register("family-members", FamilyMemberViewSet, basename="family-member")
 router.register("blocked-profiles", BlockedProfileViewSet, basename="blocked-profile")
+router.register("testimonials", TestimonialViewSet, basename="testimonial")
 
 urlpatterns = [
     path("unlock-status/", ServiceUnlockStatusView.as_view(), name="service-unlock-status"),
@@ -31,5 +34,8 @@ urlpatterns = [
     path("family-dashboard/", FamilyDashboardView.as_view(), name="family-dashboard"),
     path("availability-dates/", AvailabilityDatesView.as_view(), name="availability-dates"),
     path("availability-dates/<str:date>/", AvailabilityDateDetailView.as_view(), name="availability-date-detail"),
+    # Must come before the router include — otherwise DRF's default pk
+    # lookup regex would try to match "public" as a testimonial id.
+    path("testimonials/public/", PublicTestimonialListView.as_view(), name="testimonial-public"),
     path("", include(router.urls)),
 ]
