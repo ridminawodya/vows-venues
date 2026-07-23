@@ -26,9 +26,6 @@ const ADMIN = {
   since: 'January 2026',
   avatar: 'SW',
   status: 'online',
-  reviewed: 142,
-  approved: 118,
-  rejected: 24,
 }
 
 /* ── HELPERS ── */
@@ -76,9 +73,11 @@ export default function SubAdminPage() {
   const [kycFilter, setKycFilter] = useState<'all'|Status>('all')
   const [matches, setMatches] = useState<any[]>([])
   const [loadingMatches, setLoadingMatches] = useState(true)
-  const [matchActionLoading, setMatchActionLoading] = useState<number|null>(null)
   const [expanded, setExpanded]   = useState<number|null>(null)
   const [userSearch, setUserSearch] = useState('')
+  const [matchSearch, setMatchSearch] = useState('')
+  const [kycSearch, setKycSearch] = useState('')
+  const [reportSearch, setReportSearch] = useState('')
   const [showProfile, setShowProfile] = useState(false)
   
   /* ── USERS STATE ── */
@@ -86,6 +85,7 @@ export default function SubAdminPage() {
   const [loadingUsers, setLoadingUsers] = useState(true)
   const [userActionLoading, setUserActionLoading] = useState<number|null>(null)
   const [viewUser, setViewUser] = useState<ApiUser|null>(null)
+  const [viewKyc, setViewKyc] = useState<any|null>(null)
 
   const fetchUsers = async () => {
     setLoadingUsers(true)
@@ -163,20 +163,6 @@ export default function SubAdminPage() {
     }
   }
 
-  const handleReviewMatch = async (matchId: number, action: 'approved' | 'rejected') => {
-    setMatchActionLoading(matchId)
-    const backendVerb = action === 'approved' ? 'approve' : 'reject'
-    try {
-      await api.patch(`/auth/matches/review-queue/${matchId}/`, { action: backendVerb })
-      setMatches(prev => prev.filter(m => m.id !== matchId))
-    } catch (err) {
-      console.error(err)
-      alert(`Failed to execute verification update on this match interaction.`)
-    } finally {
-      setMatchActionLoading(null)
-    }
-  }
-
   useEffect(() => {
     const fetchQueue = async () => {
       try {
@@ -184,6 +170,12 @@ export default function SubAdminPage() {
         const mapped = res.data.map((doc: any) => ({
           id: doc.id,
           name: doc.user_name,
+          lastName: doc.user_last_name,
+          email: doc.user_email,
+          phone: doc.user_phone,
+          dob: doc.user_dob,
+          age: doc.user_age,
+          profile: doc.profile,
           initials: doc.user_name
             .split(' ')
             .map((n: string) => n[0])
@@ -197,8 +189,10 @@ export default function SubAdminPage() {
               ? 'Service agent'
               : doc.user_role,
           docType: doc.doc_type.toUpperCase(),
-          docs: [doc.doc_type + '_' + doc.side + '.jpg'],
+          side: doc.side,
+          documentUrl: doc.document as string | null,
           submitted: new Date(doc.submitted_at).toLocaleString(),
+          reviewed: doc.reviewed_at ? new Date(doc.reviewed_at).toLocaleString() : null,
           status: doc.status,
           color: '#C6A15B',
         }))
@@ -230,10 +224,17 @@ export default function SubAdminPage() {
     { id:'matches'  as Section, icon:'🔍', label:'Match Review',   badge:counts.matches },
   ]
 
-  const visibleKyc = kyc.filter(e=>kycFilter==='all'||e.status===kycFilter)
+  const visibleKyc = kyc
+    .filter(e=>kycFilter==='all'||e.status===kycFilter)
+    .filter(e=>e.name.toLowerCase().includes(kycSearch.trim().toLowerCase()))
   const matchmakingReports = reports.filter(r => r.reported_role !== 'agent')
   const vendorReports = reports.filter(r => r.reported_role === 'agent')
-  const visibleReports = reportedTab === 'vendors' ? vendorReports : matchmakingReports
+  const visibleReports = (reportedTab === 'vendors' ? vendorReports : matchmakingReports)
+    .filter(r => {
+      const q = reportSearch.trim().toLowerCase()
+      if (!q) return true
+      return (r.reported || '').toLowerCase().includes(q) || (r.reporter || '').toLowerCase().includes(q)
+    })
   const visibleUsers = users.filter(u => {
     const fullName = `${u.first_name} ${u.last_name}`.toLowerCase()
     const q = userSearch.toLowerCase()
@@ -349,7 +350,7 @@ export default function SubAdminPage() {
               ))}
               <div className="gold-rule" style={{margin:'12px 0 10px'}}/>
               <div style={{display:'grid',gridTemplateColumns:'1fr 1fr 1fr',gap:'6px',textAlign:'center'}}>
-                {[['Reviewed',ADMIN.reviewed],['Approved',ADMIN.approved],['Rejected',ADMIN.rejected]].map(([l,v])=>(
+                {[['Reviewed',kycCounts.approved+kycCounts.rejected],['Approved',kycCounts.approved],['Rejected',kycCounts.rejected]].map(([l,v])=>(
                   <div key={String(l)} style={{background:'rgba(101,29,50,0.08)',borderRadius:'8px',padding:'6px 2px',border:'1px solid rgba(101,29,50,0.16)'}}>
                     <div style={{fontFamily:"'Cormorant Garamond',serif",fontSize:'18px',
                       background:'linear-gradient(135deg,#651D32,#4E1626)',WebkitBackgroundClip:'text',
@@ -395,6 +396,45 @@ export default function SubAdminPage() {
             <div style={{position:'relative'}}>
               <input value={userSearch} onChange={e=>setUserSearch(e.target.value)}
                 placeholder="Search users…"
+                style={{height:'38px',paddingLeft:'36px',paddingRight:'14px',width:'220px',
+                  background:'rgba(255,255,255,0.85)',border:'1px solid rgba(101,29,50,0.2)',
+                  borderRadius:'10px',color:'#651D32',fontSize:'13px',
+                  fontFamily:"'Jost',sans-serif",outline:'none'}}/>
+              <span style={{position:'absolute',left:'12px',top:'50%',transform:'translateY(-50%)',
+                color:'#9B7D3F',fontSize:'14px'}}>🔍</span>
+            </div>
+          )}
+
+          {section==='matches'&&(
+            <div style={{position:'relative'}}>
+              <input value={matchSearch} onChange={e=>setMatchSearch(e.target.value)}
+                placeholder="Search by name…"
+                style={{height:'38px',paddingLeft:'36px',paddingRight:'14px',width:'220px',
+                  background:'rgba(255,255,255,0.85)',border:'1px solid rgba(101,29,50,0.2)',
+                  borderRadius:'10px',color:'#651D32',fontSize:'13px',
+                  fontFamily:"'Jost',sans-serif",outline:'none'}}/>
+              <span style={{position:'absolute',left:'12px',top:'50%',transform:'translateY(-50%)',
+                color:'#9B7D3F',fontSize:'14px'}}>🔍</span>
+            </div>
+          )}
+
+          {section==='kyc'&&(
+            <div style={{position:'relative'}}>
+              <input value={kycSearch} onChange={e=>setKycSearch(e.target.value)}
+                placeholder="Search by name…"
+                style={{height:'38px',paddingLeft:'36px',paddingRight:'14px',width:'220px',
+                  background:'rgba(255,255,255,0.85)',border:'1px solid rgba(101,29,50,0.2)',
+                  borderRadius:'10px',color:'#651D32',fontSize:'13px',
+                  fontFamily:"'Jost',sans-serif",outline:'none'}}/>
+              <span style={{position:'absolute',left:'12px',top:'50%',transform:'translateY(-50%)',
+                color:'#9B7D3F',fontSize:'14px'}}>🔍</span>
+            </div>
+          )}
+
+          {section==='reported'&&(
+            <div style={{position:'relative'}}>
+              <input value={reportSearch} onChange={e=>setReportSearch(e.target.value)}
+                placeholder="Search by name…"
                 style={{height:'38px',paddingLeft:'36px',paddingRight:'14px',width:'220px',
                   background:'rgba(255,255,255,0.85)',border:'1px solid rgba(101,29,50,0.2)',
                   borderRadius:'10px',color:'#651D32',fontSize:'13px',
@@ -460,21 +500,35 @@ export default function SubAdminPage() {
                         {entry.role} · {entry.docType} · {entry.submitted}
                       </div>
                     </div>
+                    <button onClick={e=>{ e.stopPropagation(); setViewKyc(entry) }}
+                      style={{padding:'6px 12px',borderRadius:'8px',fontSize:'11px',fontWeight:500,cursor:'pointer',
+                        fontFamily:"'Jost',sans-serif",background:'rgba(101,29,50,0.06)',
+                        border:'1px solid rgba(101,29,50,0.2)',color:'#651D32',flexShrink:0}}>
+                      View
+                    </button>
                     <span style={{color:'#9B7D3F',fontSize:'12px',transition:'transform 0.2s',
                       display:'inline-block',transform:expanded===entry.id?'rotate(180deg)':'rotate(0)'}}>▼</span>
                   </div>
-                  
+
                   {expanded===entry.id&&(
                     <div style={{padding:'0 18px 16px',borderTop:'1px solid rgba(101,29,50,0.1)'}}>
                       <p style={{fontSize:'11px',color:'#5C554D',marginBottom:'10px',marginTop:'12px',letterSpacing:'0.1em',textTransform:'uppercase'}}>Documents submitted</p>
                       <div style={{display:'flex',flexWrap:'wrap',gap:'8px',marginBottom:'14px'}}>
-                        {entry.docs.map((doc: string) => (
-                          <div key={doc} style={{display:'flex',alignItems:'center',gap:'6px',
+                        {entry.documentUrl ? (
+                          <a href={entry.documentUrl} target="_blank" rel="noopener noreferrer"
+                            onClick={e=>e.stopPropagation()}
+                            style={{display:'flex',alignItems:'center',gap:'6px',textDecoration:'none',
                             background:'rgba(255,255,255,0.86)',border:'1px solid rgba(101,29,50,0.15)',
-                            borderRadius:'8px',padding:'6px 12px',fontSize:'12px',color:'#5C554D',cursor:'pointer'}}>
-                            📄 {doc}
+                            borderRadius:'8px',padding:'6px 12px',fontSize:'12px',color:'#651D32',cursor:'pointer'}}>
+                            📄 {entry.docType} ({entry.side}) — Open ↗
+                          </a>
+                        ) : (
+                          <div style={{display:'flex',alignItems:'center',gap:'6px',
+                            background:'rgba(148,163,184,0.08)',border:'1px solid rgba(148,163,184,0.2)',
+                            borderRadius:'8px',padding:'6px 12px',fontSize:'12px',color:'#5C554D'}}>
+                            📄 No file attached
                           </div>
-                        ))}
+                        )}
                       </div>
                       {entry.status==='pending'&&(
                         <div style={{display:'flex',gap:'10px'}}>
@@ -664,42 +718,68 @@ export default function SubAdminPage() {
               <div style={{ padding: '40px', textAlign: 'center', color: '#5C554D', fontSize: '13px' }}>
                 No match profiles pending verification.
               </div>
-            ) : (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-                {matches.map(m => {
-                  const isBusy = matchActionLoading === m.id;
-                  return (
-                    <div key={m.id} style={{ background: 'rgba(255,255,255,0.72)', border: '1px solid rgba(101,29,50,0.12)', borderRadius: '14px', padding: '18px 20px' }}>
-                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '12px' }}>
-                        <div style={{ flex: 1, minWidth: '220px' }}>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '4px', flexWrap: 'wrap' }}>
-                            <span style={{ fontSize: '14px', fontWeight: 500, color: '#2E2B2B' }}>
-                              {m.seeker_name || 'User'} ➔ {m.matched_partner_name || 'Matched Profile'}
-                            </span>
-                            <Pill label="Paid" color="rgba(34,197,94,0.8)" bg="rgba(34,197,94,0.08)" />
-                          </div>
-                          <div style={{ fontSize: '11px', color: '#5C554D' }}>
-                            Amount: LKR {m.amount || '0.00'} · Ref: {m.transaction_reference || 'N/A'}
-                          </div>
-                        </div>
-                        <div style={{ display: 'flex', gap: '6px', flexShrink: 0 }}>
-                          <button disabled={isBusy} onClick={() => handleReviewMatch(m.id, 'approved')}
-                            style={{ padding: '6px 14px', borderRadius: '8px', fontSize: '11px', cursor: isBusy ? 'wait' : 'pointer',
-                              background: 'rgba(34,197,94,0.12)', border: '1px solid rgba(34,197,94,0.3)', color: '#86efac' }}>
-                            ✓ Approve
-                          </button>
-                          <button disabled={isBusy} onClick={() => handleReviewMatch(m.id, 'rejected')}
-                            style={{ padding: '6px 14px', borderRadius: '8px', fontSize: '11px', cursor: isBusy ? 'wait' : 'pointer',
-                              background: 'rgba(220,38,38,0.1)', border: '1px solid rgba(220,38,38,0.3)', color: '#fca5a5' }}>
-                            ✕ Reject
-                          </button>
-                        </div>
-                      </div>
+            ) : (() => {
+              const q = matchSearch.trim().toLowerCase()
+              const filteredMatches = q
+                ? matches.filter(m =>
+                    (m.seeker_name || '').toLowerCase().includes(q) ||
+                    (m.matched_partner_name || '').toLowerCase().includes(q))
+                : matches
+
+              const inCoupleRoom = filteredMatches.filter(m => m.couple_status !== 'confirmed')
+              const alreadyMatched = filteredMatches.filter(m => m.couple_status === 'confirmed')
+
+              const renderRow = (m: any) => (
+                <div key={m.id} style={{ background: 'rgba(255,255,255,0.72)', border: '1px solid rgba(101,29,50,0.12)', borderRadius: '14px', padding: '18px 20px' }}>
+                  <div style={{ flex: 1, minWidth: '220px' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '4px', flexWrap: 'wrap' }}>
+                      <span style={{ fontSize: '14px', fontWeight: 500, color: '#2E2B2B' }}>
+                        {m.seeker_name || 'User'} ➔ {m.matched_partner_name || 'Matched Profile'}
+                      </span>
+                      <Pill label="Paid" color="rgba(34,197,94,0.8)" bg="rgba(34,197,94,0.08)" />
+                      {m.couple_status === 'confirmed' && (
+                        <Pill label="Confirmed Couple" color="rgba(101,29,50,0.9)" bg="rgba(101,29,50,0.08)" />
+                      )}
+                      {m.couple_status === 'pending' && (
+                        <Pill label="Awaiting Confirmation" color="rgba(198,161,91,0.9)" bg="rgba(198,161,91,0.12)" />
+                      )}
+                      {m.couple_status === 'none' && (
+                        <Pill label="Not in Couple Room" color="rgba(148,163,184,0.9)" bg="rgba(148,163,184,0.08)" />
+                      )}
                     </div>
-                  );
-                })}
-              </div>
-            )
+                    <div style={{ fontSize: '11px', color: '#5C554D' }}>
+                      Amount: LKR {m.amount || '0.00'} · Ref: {m.transaction_reference || 'N/A'}
+                    </div>
+                  </div>
+                </div>
+              )
+
+              return (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '28px' }}>
+                  <div>
+                    <h3 style={{ fontSize: '13px', fontWeight: 600, color: '#651D32', marginBottom: '10px', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+                      🏠 In Couple Room ({inCoupleRoom.length})
+                    </h3>
+                    {inCoupleRoom.length === 0 ? (
+                      <div style={{ padding: '20px', textAlign: 'center', color: '#5C554D', fontSize: '12px' }}>Nobody currently in the Couple Room.</div>
+                    ) : (
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>{inCoupleRoom.map(renderRow)}</div>
+                    )}
+                  </div>
+
+                  <div>
+                    <h3 style={{ fontSize: '13px', fontWeight: 600, color: '#651D32', marginBottom: '10px', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+                      💍 Already Matched ({alreadyMatched.length})
+                    </h3>
+                    {alreadyMatched.length === 0 ? (
+                      <div style={{ padding: '20px', textAlign: 'center', color: '#5C554D', fontSize: '12px' }}>No confirmed couples yet.</div>
+                    ) : (
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>{alreadyMatched.map(renderRow)}</div>
+                    )}
+                  </div>
+                </div>
+              )
+            })()
           )}
         </div>
       </main> 
@@ -739,6 +819,112 @@ export default function SubAdminPage() {
                 </div>
               ))}
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* ── VIEW KYC SUBMISSION MODAL ── */}
+      {viewKyc && (
+        <div onClick={()=>setViewKyc(null)} style={{position:'fixed',inset:0,background:'rgba(46,43,43,0.45)',
+          backdropFilter:'blur(4px)',display:'flex',alignItems:'center',justifyContent:'center',zIndex:200,padding:'20px'}}>
+          <div onClick={e=>e.stopPropagation()} style={{width:'480px',maxWidth:'90vw',maxHeight:'85vh',overflowY:'auto',
+            background:'linear-gradient(145deg, rgba(255,255,255,0.98) 0%, rgba(244,241,234,0.98) 100%)',border:'1px solid rgba(101,29,50,0.2)',
+            borderRadius:'16px',padding:'24px',boxShadow:'0 24px 70px rgba(101,29,50,0.22)'}}>
+            <div style={{display:'flex',alignItems:'center',gap:'14px',marginBottom:'18px'}}>
+              <div style={{width:'52px',height:'52px',borderRadius:'50%',flexShrink:0,
+                background:'linear-gradient(135deg,rgba(122,39,64,0.9),rgba(101,29,50,0.95))',
+                display:'flex',alignItems:'center',justifyContent:'center',
+                fontSize:'16px',fontWeight:600,color:'#fff'}}>
+                {viewKyc.initials}
+              </div>
+              <div style={{flex:1}}>
+                <div style={{fontFamily:"'Cormorant Garamond',serif",fontSize:'20px',color:'#651D32'}}>
+                  {viewKyc.name} {viewKyc.lastName}
+                </div>
+                <div style={{fontSize:'12px',color:'#5C554D'}}>{viewKyc.email}</div>
+              </div>
+              <Pill label={viewKyc.status}
+                color={viewKyc.status==='approved'?'rgba(34,197,94,0.9)':viewKyc.status==='rejected'?'rgba(220,38,38,0.9)':'rgba(101,29,50,0.85)'}
+                bg={viewKyc.status==='approved'?'rgba(34,197,94,0.08)':viewKyc.status==='rejected'?'rgba(220,38,38,0.08)':'rgba(101,29,50,0.08)'}/>
+            </div>
+
+            <div className="gold-rule" style={{marginBottom:'14px'}}/>
+            <p style={{fontSize:'11px',color:'#5C554D',marginBottom:'8px',letterSpacing:'0.1em',textTransform:'uppercase'}}>Account details</p>
+            <div style={{display:'flex',flexDirection:'column',gap:'8px',marginBottom:'18px'}}>
+              {[
+                ['Role', viewKyc.role],
+                ['Phone', viewKyc.phone || '—'],
+                ['Date of birth', viewKyc.dob || '—'],
+                ['Age', viewKyc.age ?? '—'],
+              ].map(([label, val])=>(
+                <div key={String(label)} style={{display:'flex',justifyContent:'space-between',fontSize:'13px'}}>
+                  <span style={{color:'#5C554D'}}>{label}</span>
+                  <span style={{color:'#2E2B2B',fontWeight:500}}>{val}</span>
+                </div>
+              ))}
+            </div>
+
+            {viewKyc.profile && (
+              <>
+                <p style={{fontSize:'11px',color:'#5C554D',marginBottom:'8px',letterSpacing:'0.1em',textTransform:'uppercase'}}>Matchmaking profile</p>
+                <div style={{display:'flex',flexDirection:'column',gap:'8px',marginBottom:'18px'}}>
+                  {[
+                    ['Gender', viewKyc.profile.gender],
+                    ['District', viewKyc.profile.district],
+                    ['Province', viewKyc.profile.province],
+                    ['Religion', viewKyc.profile.religion],
+                    ['Caste', viewKyc.profile.caste],
+                    ['Family background', viewKyc.profile.family_background],
+                    ['Profession', viewKyc.profile.profession_title],
+                    ['Civil status', viewKyc.profile.civil_status],
+                  ].filter(([, v])=>v).map(([label, val])=>(
+                    <div key={String(label)} style={{display:'flex',justifyContent:'space-between',fontSize:'13px'}}>
+                      <span style={{color:'#5C554D'}}>{label}</span>
+                      <span style={{color:'#2E2B2B',fontWeight:500}}>{val}</span>
+                    </div>
+                  ))}
+                  {viewKyc.profile.bio && (
+                    <div style={{fontSize:'12px',color:'#5C554D',fontStyle:'italic',marginTop:'4px',
+                      background:'rgba(101,29,50,0.05)',borderRadius:'8px',padding:'8px 10px'}}>
+                      &ldquo;{viewKyc.profile.bio}&rdquo;
+                    </div>
+                  )}
+                </div>
+              </>
+            )}
+
+            <p style={{fontSize:'11px',color:'#5C554D',marginBottom:'8px',letterSpacing:'0.1em',textTransform:'uppercase'}}>KYC document</p>
+            <div style={{display:'flex',flexDirection:'column',gap:'6px',fontSize:'13px',marginBottom:'14px'}}>
+              <div style={{display:'flex',justifyContent:'space-between'}}>
+                <span style={{color:'#5C554D'}}>Type / Side</span>
+                <span style={{color:'#2E2B2B',fontWeight:500}}>{viewKyc.docType} · {viewKyc.side}</span>
+              </div>
+              <div style={{display:'flex',justifyContent:'space-between'}}>
+                <span style={{color:'#5C554D'}}>Submitted</span>
+                <span style={{color:'#2E2B2B',fontWeight:500}}>{viewKyc.submitted}</span>
+              </div>
+              {viewKyc.reviewed && (
+                <div style={{display:'flex',justifyContent:'space-between'}}>
+                  <span style={{color:'#5C554D'}}>Reviewed</span>
+                  <span style={{color:'#2E2B2B',fontWeight:500}}>{viewKyc.reviewed}</span>
+                </div>
+              )}
+            </div>
+
+            {viewKyc.documentUrl ? (
+              <a href={viewKyc.documentUrl} target="_blank" rel="noopener noreferrer"
+                style={{display:'block',textAlign:'center',textDecoration:'none',padding:'10px',borderRadius:'10px',
+                  background:'rgba(101,29,50,0.08)',border:'1px solid rgba(101,29,50,0.25)',color:'#651D32',
+                  fontSize:'13px',fontWeight:500}}>
+                📄 Open Document ↗
+              </a>
+            ) : (
+              <div style={{textAlign:'center',padding:'10px',borderRadius:'10px',
+                background:'rgba(148,163,184,0.08)',border:'1px solid rgba(148,163,184,0.2)',
+                color:'#5C554D',fontSize:'13px'}}>
+                No file attached to this submission.
+              </div>
+            )}
           </div>
         </div>
       )}

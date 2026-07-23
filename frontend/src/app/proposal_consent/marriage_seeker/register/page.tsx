@@ -38,7 +38,7 @@ export default function RegisterPage() {
         localStorage.setItem('access_token', res.data.access)
         localStorage.setItem('refresh_token', res.data.refresh)
         markWeddingOnly()
-        router.push(WEDDING_ONLY_LANDING)
+        router.push(`/registration/kyc/upload?next=${encodeURIComponent(WEDDING_ONLY_LANDING)}`)
       } catch {
         setError('Google sign-up failed. Please try again.')
       } finally {
@@ -67,7 +67,7 @@ export default function RegisterPage() {
       localStorage.setItem('access_token', res.data.access)
       localStorage.setItem('refresh_token', res.data.refresh)
       markWeddingOnly()
-      router.push(WEDDING_ONLY_LANDING)
+      router.push(`/registration/kyc/upload?next=${encodeURIComponent(WEDDING_ONLY_LANDING)}`)
     } catch (err: any) {
       const data = err?.response?.data
       if (data) {

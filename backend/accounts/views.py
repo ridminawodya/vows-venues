@@ -11,8 +11,9 @@ from django.views.decorators.cache import never_cache
 from django_ratelimit.decorators import ratelimit
 from rest_framework import status
 from wedding.models import CoupleProfile
-from rest_framework.decorators import api_view, permission_classes, authentication_classes
+from rest_framework.decorators import api_view, permission_classes, authentication_classes, parser_classes
 from rest_framework.permissions import AllowAny, IsAuthenticated
+from rest_framework.parsers import MultiPartParser, FormParser
 from rest_framework.response import Response
 from rest_framework_simplejwt.tokens import RefreshToken
 from google.oauth2 import id_token
@@ -247,8 +248,12 @@ def reset_password(request):
 
 # ── 7. KYC UPLOAD ──
 # Max 5 uploads per hour per user
+KYC_ALLOWED_CONTENT_TYPES = ('image/jpeg', 'image/jpg', 'image/png', 'application/pdf')
+KYC_MAX_FILE_SIZE = 5 * 1024 * 1024  # 5MB
+
 @api_view(['POST'])
 @permission_classes([IsAuthenticated])
+@parser_classes([MultiPartParser, FormParser])
 def kyc_upload(request):
     from django_ratelimit.core import is_ratelimited
     limited = is_ratelimited(
@@ -262,12 +267,17 @@ def kyc_upload(request):
         )
 
     doc_type      = request.data.get('doc_type')
-    doc_url       = request.data.get('doc_url')
+    document      = request.FILES.get('document')
     side          = request.data.get('side', 'front')
     date_of_birth = request.data.get('date_of_birth')
 
-    if not doc_type or not doc_url:
-        return Response({'error': 'doc_type and doc_url are required'}, status=400)
+    if not doc_type or not document:
+        return Response({'error': 'doc_type and document are required'}, status=400)
+
+    if document.content_type not in KYC_ALLOWED_CONTENT_TYPES:
+        return Response({'error': 'Only JPG, PNG or PDF files are allowed'}, status=400)
+    if document.size > KYC_MAX_FILE_SIZE:
+        return Response({'error': 'File size must be under 5MB'}, status=400)
 
     if date_of_birth:
         try:
@@ -280,11 +290,33 @@ def kyc_upload(request):
     doc = KYCDocument.objects.create(
         user=request.user,
         doc_type=doc_type,
-        doc_url=doc_url,
+        document=document,
         side=side,
         status='pending',
     )
     return Response(KYCDocumentSerializer(doc).data, status=201)
+
+
+# ── 7b. KYC STATUS (gates access for the account itself) ──
+# Drives the "your account is under review" gate shown by the frontend on
+# every protected dashboard entry point (seeker/matchmaking DashboardShell,
+# vendor-dashboard layout) until a subadmin has approved the account's KYC.
+#
+# Deliberately derived only from KYCDocument rows, NOT User.is_verified —
+# that field defaults to True for every account (see accounts/models.py)
+# and is also used to mean "email verified" (set True on Google sign-in
+# regardless of KYC), so it can't be trusted to mean "KYC approved" here.
+@api_view(['GET'])
+@permission_classes([IsAuthenticated])
+def kyc_status(request):
+    docs = KYCDocument.objects.filter(user=request.user)
+    if not docs.exists():
+        return Response({'kyc_status': 'not_submitted'})
+    if docs.filter(status='pending').exists():
+        return Response({'kyc_status': 'pending'})
+    if docs.filter(status='rejected').exists():
+        return Response({'kyc_status': 'rejected'})
+    return Response({'kyc_status': 'approved'})
 
 
 # ── 8. KYC QUEUE (Sub Admin view) ──
@@ -300,7 +332,7 @@ def kyc_queue(request):
     if status_filter and status_filter != 'all':
         docs = docs.filter(status=status_filter)
 
-    return Response(KYCQueueSerializer(docs, many=True).data)
+    return Response(KYCQueueSerializer(docs, many=True, context={'request': request}).data)
 
 
 # ── 9. KYC REVIEW (approve/reject) ──
@@ -667,15 +699,42 @@ def match_review_queue(request):
         photo_payment__status='completed',
     ).select_related('initiator__user', 'target__user', 'photo_payment').order_by('-photo_payment__created_at')
 
-    data = [{
-        'id': i.photo_payment.id,
-        'seeker_name': f'{i.initiator.user.first_name} {i.initiator.user.last_name}',
-        'matched_partner_name': f'{i.target.user.first_name} {i.target.user.last_name}',
-        'status': i.photo_payment.status,
-        'created_at': i.photo_payment.created_at.isoformat(),
-        'transaction_reference': i.photo_payment.gateway_ref or f'PAY-{i.photo_payment.id}',
-        'amount': str(i.photo_payment.amount_lkr),
-    } for i in interests]
+    # Couple-room status is tracked separately (wedding.CoupleProfile), keyed
+    # by the two USERS involved rather than the MatchInterest — look each
+    # pair up so a subadmin can see, at a glance, whether this photo-unlock
+    # pairing ever actually turned into someone waiting in (or confirmed in)
+    # the Couple Room, not just a paid photo reveal.
+    from wedding.models import CoupleProfile
+    involved_user_ids = [i.initiator.user_id for i in interests] + [i.target.user_id for i in interests]
+    couples = CoupleProfile.objects.filter(
+        user_id__in=involved_user_ids
+    ).select_related('user', 'partner_user')
+    couple_by_pair = {}
+    for c in couples:
+        if not c.partner_user_id:
+            continue
+        couple_by_pair[frozenset((c.user_id, c.partner_user_id))] = c
+
+    data = []
+    for i in interests:
+        couple = couple_by_pair.get(frozenset((i.initiator.user_id, i.target.user_id)))
+        if couple:
+            couple_status = 'confirmed' if couple.status == 'confirmed' else 'pending'
+        else:
+            couple_status = 'none'
+        data.append({
+            'id': i.photo_payment.id,
+            'seeker_name': f'{i.initiator.user.first_name} {i.initiator.user.last_name}',
+            'matched_partner_name': f'{i.target.user.first_name} {i.target.user.last_name}',
+            'status': i.photo_payment.status,
+            'created_at': i.photo_payment.created_at.isoformat(),
+            'transaction_reference': i.photo_payment.gateway_ref or f'PAY-{i.photo_payment.id}',
+            'amount': str(i.photo_payment.amount_lkr),
+            # 'none'      — photo unlocked/paid, but no couple-room proposal yet
+            # 'pending'   — in the Couple Room, waiting on the other side to confirm
+            # 'confirmed' — fully matched; wedding planning unlocked
+            'couple_status': couple_status,
+        })
 
     return Response(data)
 

@@ -15,6 +15,7 @@ urlpatterns = [
 
     # KYC
     path('kyc/upload/',            views.kyc_upload),
+    path('kyc/status/',            views.kyc_status),
     path('kyc/queue/',             views.kyc_queue),
     path('kyc/<int:pk>/review/',   views.kyc_review),
 
