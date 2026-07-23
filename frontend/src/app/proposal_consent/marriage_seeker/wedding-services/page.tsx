@@ -23,7 +23,7 @@ import {
 } from "../lib/weddingApi";
 import { WEDDING_ONLY_REQUEST_KEY } from "./WeddingServicesForm";
 import PartnerCard from "./PartnerCard";
-import { fieldsForCategory, PreferenceField } from "@/lib/servicePreferenceFields";
+import { fieldsForCategory, norm, PreferenceField } from "@/lib/servicePreferenceFields";
 
 /* ------------------------------------------------------------------ */
 /*  Per-card preference matching                                       */
