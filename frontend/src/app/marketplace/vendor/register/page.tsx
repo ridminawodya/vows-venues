@@ -38,7 +38,7 @@ export default function VendorRegisterPage() {
       })
       localStorage.setItem('access_token', res.data.access)
       localStorage.setItem('refresh_token', res.data.refresh)
-      router.push('/marketplace/vendor-dashboard')
+      router.push(`/registration/kyc/upload?next=${encodeURIComponent('/marketplace/vendor-dashboard')}`)
     } catch (err: any) {
       const data = err?.response?.data
       if (data) {

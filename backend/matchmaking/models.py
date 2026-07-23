@@ -148,18 +148,38 @@ class TrialInterest(models.Model):
 class TrialSkip(models.Model):
     """Records an anonymous trial user clicking 'Not Interested' on a
     candidate, so the feed never shows that pairing again and instead
-    advances to the next most-compatible candidate."""
+    advances to the next most-compatible candidate.
+
+    `reason` + `reason_value` capture WHY, so the feed can also steer away
+    from future candidates sharing the same disliked attribute (see
+    MatchFeedAndAdvancedFilterView.get_queryset), not just re-hide this one
+    exact candidate."""
+    REASON_CHOICES = [
+        ('religion', 'Religion'),
+        ('caste', 'Caste'),
+        ('location', 'Location'),
+        ('age', 'Age'),
+        ('height', 'Height'),
+        ('family_background', 'Family Background'),
+        ('occupation', 'Occupation'),
+        ('other', 'Other'),
+    ]
+
     viewer = models.ForeignKey(
         'matchmaking.PersonalInfo', related_name='skips_sent', on_delete=models.CASCADE
     )
     candidate = models.ForeignKey(
         'matchmaking.PersonalInfo', related_name='skips_received', on_delete=models.CASCADE
     )
+    reason = models.CharField(max_length=30, choices=REASON_CHOICES, blank=True, default='')
+    # The candidate's own attribute value at the time of the skip (e.g. their
+    # religion) — the concrete thing to steer future matches away from.
+    reason_value = models.CharField(max_length=255, blank=True, default='')
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
         db_table = 'matchmaking_trial_skip'
         unique_together = ('viewer', 'candidate')
- 
+
     def __str__(self):
         return f"{self.viewer_id} -> {self.candidate_id}"
