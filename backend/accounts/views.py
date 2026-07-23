@@ -25,6 +25,8 @@ from profiles.promotion import promote_personal_info_to_profile
 from matchmaking.models import TrialInterest
 from profiles.models import MatchInterest
 from payments.models import Payment
+from wedding_services.models import Testimonial
+from wedding_services.serializers import TestimonialQueueSerializer
 
 GOOGLE_CLIENT_ID = os.getenv('GOOGLE_CLIENT_ID')
 
@@ -397,6 +399,45 @@ def kyc_review(request, pk):
         return Response({'message': f'Account for {user_email} permanently deleted — underage user.'})
 
     return Response(KYCQueueSerializer(doc).data)
+
+
+# ── TESTIMONIAL QUEUE (Sub Admin) ──
+@api_view(['GET'])
+@permission_classes([IsAuthenticated])
+def testimonial_queue(request):
+    if request.user.role not in ('subadmin', 'admin'):
+        return Response({'error': 'Permission denied'}, status=403)
+
+    status_filter = request.query_params.get('status')
+    testimonials = Testimonial.objects.select_related('couple__couple_profile', 'submitted_by').order_by('-created_at')
+
+    if status_filter and status_filter != 'all':
+        testimonials = testimonials.filter(status=status_filter)
+
+    return Response(TestimonialQueueSerializer(testimonials, many=True, context={"request": request}).data)
+
+
+# ── TESTIMONIAL REVIEW (approve/reject) ──
+@api_view(['PATCH'])
+@permission_classes([IsAuthenticated])
+def testimonial_review(request, pk):
+    if request.user.role not in ('subadmin', 'admin'):
+        return Response({'error': 'Permission denied'}, status=403)
+
+    try:
+        testimonial = Testimonial.objects.get(pk=pk)
+    except Testimonial.DoesNotExist:
+        return Response({'error': 'Testimonial not found'}, status=404)
+
+    new_status = request.data.get('status')
+    if new_status not in ('approved', 'rejected'):
+        return Response({'error': 'status must be "approved" or "rejected"'}, status=400)
+
+    testimonial.status = new_status
+    testimonial.reviewed_by = request.user
+    testimonial.save(update_fields=['status', 'reviewed_by'])
+
+    return Response(TestimonialQueueSerializer(testimonial, context={"request": request}).data)
 
 
 # ── CURRENT USER PROFILE ──

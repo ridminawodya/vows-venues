@@ -151,6 +151,30 @@ class TestimonialSerializer(serializers.ModelSerializer):
         return value
 
 
+class TestimonialQueueSerializer(serializers.ModelSerializer):
+    """Subadmin-facing: who submitted it and the couple it's tied to, so
+    a reviewer has enough context to approve/reject responsibly."""
+    submitted_by_name = serializers.SerializerMethodField()
+    submitted_by_email = serializers.EmailField(source="submitted_by.email", read_only=True)
+    couple_names = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Testimonial
+        fields = [
+            "id", "rating", "review_text", "status",
+            "submitted_by_name", "submitted_by_email", "couple_names", "created_at",
+        ]
+
+    def get_submitted_by_name(self, obj):
+        return getattr(obj.submitted_by, "get_full_name", lambda: "")() or obj.submitted_by.email
+
+    def get_couple_names(self, obj):
+        profile = getattr(obj.couple, "couple_profile", None)
+        names = [n for n in (profile.bride_name, profile.groom_name)] if profile else []
+        names = [n for n in names if n]
+        return " & ".join(names) if names else None
+
+
 class PublicTestimonialSerializer(serializers.ModelSerializer):
     """Homepage-facing: no couple/user FKs, just what's safe to show
     publicly — display name, district, and roughly when they married."""
