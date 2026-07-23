@@ -77,10 +77,10 @@ export default function SettingsPage() {
           className="relative overflow-hidden rounded-[28px] mb-8 px-6 py-12 flex flex-col items-center text-center gap-3 shadow-xl"
           style={{
             background:
-              "radial-gradient(circle at 20% 20%, rgba(255,182,222,0.55) 0%, transparent 45%)," +
-              "radial-gradient(circle at 82% 15%, rgba(230,63,136,0.4) 0%, transparent 42%)," +
-              "radial-gradient(circle at 50% 90%, rgba(168,85,247,0.35) 0%, transparent 50%)," +
-              "linear-gradient(150deg, #fff0f8 0%, #fbe1ee 45%, #f3d3e6 100%)",
+              "radial-gradient(circle at 20% 20%, rgba(198,161,91,0.28) 0%, transparent 45%)," +
+              "radial-gradient(circle at 82% 15%, rgba(101,29,50,0.18) 0%, transparent 42%)," +
+              "radial-gradient(circle at 50% 90%, rgba(198,161,91,0.2) 0%, transparent 50%)," +
+              "linear-gradient(150deg, #FEFDFB 0%, #F4F1EA 45%, #EFE4D2 100%)",
           }}
         >
           <div className="absolute inset-0 backdrop-blur-[2px]" />
