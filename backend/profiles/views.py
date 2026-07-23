@@ -269,16 +269,23 @@ class MatchInterestViewSet(viewsets.ModelViewSet):
     permission_classes = [IsAuthenticated]
  
     def get_queryset(self):
-        me = self.request.user.profile
+        # Accounts that registered but never went through trial-claim
+        # promotion (e.g. wedding-only signups) have no Profile row yet —
+        # they simply have no interests, rather than a 500.
+        me = getattr(self.request.user, 'profile', None)
+        if me is None:
+            return MatchInterest.objects.none()
         return MatchInterest.objects.filter(
             django_models.Q(initiator=me) | django_models.Q(target=me)
         )
- 
+
     def get_serializer_context(self):
         return {'request': self.request}
- 
+
     def create(self, request, *args, **kwargs):
-        me = request.user.profile
+        me = getattr(request.user, 'profile', None)
+        if me is None:
+            return Response({'error': 'Complete your matchmaking profile first'}, status=403)
         target_id = request.data.get('target')
         if not target_id:
             return Response({'error': 'target is required'}, status=400)

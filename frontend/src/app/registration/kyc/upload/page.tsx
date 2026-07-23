@@ -1,17 +1,19 @@
 'use client'
-import { useState, useRef } from 'react'
-import { useRouter } from 'next/navigation'
+import { useState, useRef, Suspense } from 'react'
+import { useRouter, useSearchParams } from 'next/navigation'
 import AuthLayout from '@/components/layout/AuthLayout'
-import api from '@/lib/api'
+import apiInstance from '@/lib/api'
 
-interface DocFile { name:string; size:string; status:'uploading'|'done' }
+interface DocFile { file: File; name:string; size:string; status:'ready'|'uploading'|'done'; progress:number }
 
 const MAX_FILE_SIZE = 5 * 1024 * 1024 // 5MB
 const ALLOWED_TYPES = ['image/jpeg', 'image/jpg', 'image/png', 'application/pdf']
 const ALLOWED_EXT   = ['.jpg', '.jpeg', '.png', '.pdf']
 
-export default function KYCUploadPage() {
+function KYCUploadContent() {
   const router = useRouter()
+  const params = useSearchParams()
+  const next = params.get('next')
   const [docType, setDocType]     = useState('nic')
   const [frontFile, setFrontFile] = useState<DocFile|null>(null)
   const [backFile,  setBackFile]  = useState<DocFile|null>(null)
@@ -50,19 +52,14 @@ export default function KYCUploadPage() {
     if (side === 'front') setFrontError('')
     else setBackError('')
 
-    const info:DocFile = { name:file.name, size:fmtSize(file.size), status:'uploading' }
+    const info:DocFile = { file, name:file.name, size:fmtSize(file.size), status:'ready', progress:0 }
     side === 'front' ? setFrontFile(info) : setBackFile(info)
-    setTimeout(() => {
-      side === 'front'
-        ? setFrontFile(f => f ? {...f, status:'done'} : null)
-        : setBackFile(f  => f ? {...f, status:'done'} : null)
-    }, 1200)
   }
 
   const docTypes = [
-    { value:'nic',      icon:'🪪', label:'NIC',      sides:2 },
-    { value:'passport', icon:'📕', label:'Passport', sides:1 },
-    { value:'licence',  icon:'🚗', label:'Licence',  sides:2 },
+    { value:'nic',            icon:'🪪', label:'NIC',            sides:2 },
+    { value:'passport',       icon:'📕', label:'Passport',       sides:1 },
+    { value:'driver_license', icon:'🚗', label:'Driver License', sides:2 },
   ]
   const sel = docTypes.find(d => d.value === docType)!
 
@@ -98,34 +95,46 @@ export default function KYCUploadPage() {
     return true
   }
 
+  const uploadSide = async (docFile: DocFile, side: 'front'|'back', includeDob: boolean) => {
+    const setter = side === 'front' ? setFrontFile : setBackFile
+    setter(f => f ? { ...f, status: 'uploading', progress: 0 } : null)
+
+    const form = new FormData()
+    form.append('doc_type', docType)
+    form.append('side', side)
+    form.append('document', docFile.file)
+    if (includeDob) form.append('date_of_birth', dob)
+
+    await apiInstance.post('/auth/kyc/upload/', form, {
+      // The axios instance sets a default JSON Content-Type header — clear
+      // it per-request so axios/the browser can set the real
+      // multipart/form-data boundary for this FormData body instead.
+      headers: { 'Content-Type': undefined },
+      onUploadProgress: (evt) => {
+        const pct = evt.total ? Math.round((evt.loaded / evt.total) * 100) : 0
+        setter(f => f ? { ...f, progress: pct } : null)
+      },
+    })
+    setter(f => f ? { ...f, status: 'done', progress: 100 } : null)
+  }
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setSubmitError('')
     if (!validateAge(dob)) return
-    if (!frontFile || frontFile.status !== 'done' || frontError) {
+    if (!frontFile || frontError) {
       setSubmitError(`Please upload a valid front ${sel.label} image before submitting.`)
       return
     }
-    if (sel.sides === 2 && (!backFile || backFile.status !== 'done' || backError)) {
+    if (sel.sides === 2 && (!backFile || backError)) {
       setSubmitError(`Please upload a valid back ${sel.label} image before submitting.`)
       return
     }
     setLoading(true)
     try {
-      // First upload — sends DOB
-      await api.post('/auth/kyc/upload/', {
-        doc_type:      docType,
-        doc_url:       'https://placeholder-s3-url.com/' + frontFile.name,
-        side:          'front',
-        date_of_birth: dob,
-      })
-      // Back side if needed
+      await uploadSide(frontFile, 'front', true)
       if (sel.sides === 2 && backFile) {
-        await api.post('/auth/kyc/upload/', {
-          doc_type: docType,
-          doc_url:  'https://placeholder-s3-url.com/' + backFile.name,
-          side:     'back',
-        })
+        await uploadSide(backFile, 'back', false)
       }
       // Show in-page confirmation instead of navigating away —
       // the account is now pending subadmin review, not yet usable.
@@ -150,14 +159,19 @@ export default function KYCUploadPage() {
             <div style={{width:'40px',height:'40px',borderRadius:'10px',flexShrink:0,
               background: file.status==='done'?'rgba(93,107,82,0.1)':'rgba(198,161,91,0.1)',
               display:'flex',alignItems:'center',justifyContent:'center',fontSize:'20px'}}>
-              {file.status==='done'?'✅':'⏳'}
+              {file.status==='done'?'✅':file.status==='uploading'?'⏳':'📄'}
             </div>
             <div style={{flex:1,minWidth:0}}>
               <div style={{fontSize:'13px',fontWeight:500,color:'rgba(46,43,43,0.8)',
                 overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{file.name}</div>
               <div style={{fontSize:'11px',color:'rgba(198,161,91,0.4)',marginTop:'2px'}}>
-                {file.size} · {file.status==='done'?'Uploaded':'Uploading…'}
+                {file.size} · {file.status==='done'?'Uploaded':file.status==='uploading'?`Uploading… ${file.progress}%`:'Ready to submit'}
               </div>
+              {file.status==='uploading' && (
+                <div style={{height:'3px',borderRadius:'99px',background:'rgba(198,161,91,0.15)',marginTop:'6px',overflow:'hidden'}}>
+                  <div style={{height:'100%',width:`${file.progress}%`,background:'var(--gold)',transition:'width 0.2s'}}/>
+                </div>
+              )}
             </div>
           </div>
         ) : (
@@ -246,8 +260,8 @@ export default function KYCUploadPage() {
 
         <div className="anim-fade-up-3">
           <button type="button" className="btn-gold" style={{marginBottom:'10px'}}
-            onClick={() => router.push('/')}>
-            Return to Homepage →
+            onClick={() => router.push(next || '/')}>
+            {next ? 'Continue →' : 'Return to Homepage →'}
           </button>
           <p style={{textAlign:'center', fontSize:'11px', color:'rgba(198,161,91,0.3)'}}>
             Need help? Contact vowsvenueslaviola@gmail.com
@@ -342,8 +356,8 @@ export default function KYCUploadPage() {
             type="submit"
             disabled={
               loading || !dob || !!dobError ||
-              !frontFile || frontFile.status !== 'done' || !!frontError ||
-              (sel.sides === 2 && (!backFile || backFile.status !== 'done' || !!backError))
+              !frontFile || !!frontError ||
+              (sel.sides === 2 && (!backFile || !!backError))
             }
             className="btn-gold"
             style={{marginBottom:'10px'}}>
@@ -354,5 +368,17 @@ export default function KYCUploadPage() {
 
       </form>
     </AuthLayout>
+  )
+}
+
+export default function KYCUploadPage() {
+  return (
+    <Suspense fallback={
+      <div className="min-h-screen bg-[#FCFBF7] flex items-center justify-center text-[#C6A15B]">
+        Loading…
+      </div>
+    }>
+      <KYCUploadContent />
+    </Suspense>
   )
 }
