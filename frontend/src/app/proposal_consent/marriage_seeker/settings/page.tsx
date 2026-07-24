@@ -11,6 +11,7 @@ import {
   UserCog,
   Globe,
   LifeBuoy,
+  Star,
   ChevronRight,
 } from "lucide-react";
 
@@ -44,6 +45,7 @@ const groups: Group[] = [
       { icon: Eye, label: "Profile Visibility", desc: "Control who can see your profile.", href: "/proposal_consent/marriage_seeker/settings/visibility" },
       { icon: Globe, label: "App Preferences", desc: "Language and theme.", href: "/proposal_consent/marriage_seeker/settings/preferences" },
       { icon: LifeBuoy, label: "Help & Support", desc: "FAQs, contact us, and legal documents.", href: "/proposal_consent/marriage_seeker/settings/support" },
+      { icon: Star, label: "Share Your Story", desc: "Leave a review — approved ones appear on our homepage.", href: "/proposal_consent/marriage_seeker/settings/testimonial" },
     ],
   },
 ];

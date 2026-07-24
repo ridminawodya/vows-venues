@@ -308,3 +308,27 @@ export function suggestWeddingPackage(input: {
     highlights: ["Budget-friendly venues", "Essential catering", "Basic photography", "Simple decor setup"],
   };
 }
+
+/* ─────────────────────────── Testimonials ─────────────────────────── */
+
+export interface Testimonial {
+  id: number;
+  rating: number;
+  review_text: string;
+  status: "pending" | "approved" | "rejected";
+  couple_names: string | null;
+  created_at: string;
+}
+
+export async function listMyTestimonials(): Promise<Testimonial[]> {
+  const res = await apiInstance.get("/wedding-services/testimonials/");
+  return res.data?.results ?? res.data;
+}
+
+export async function submitTestimonial(rating: number, reviewText: string): Promise<Testimonial> {
+  const res = await apiInstance.post("/wedding-services/testimonials/", {
+    rating,
+    review_text: reviewText,
+  });
+  return res.data;
+}
