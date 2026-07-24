@@ -4,6 +4,7 @@ from django.utils.dateparse import parse_date
 from django.contrib.auth import get_user_model
 from rest_framework import viewsets, permissions, status
 from rest_framework.decorators import action
+from rest_framework.exceptions import ValidationError
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
@@ -17,6 +18,7 @@ from .models import (
     FamilyMember,
     AvailabilityDate,
     BlockedProfile,
+    Testimonial,
 )
 from .serializers import (
     ServiceCategorySerializer,
@@ -27,6 +29,8 @@ from .serializers import (
     FamilyMemberSerializer,
     AvailabilityDateSerializer,
     BlockedProfileSerializer,
+    TestimonialSerializer,
+    PublicTestimonialSerializer,
 )
 
 User = get_user_model()
@@ -373,3 +377,36 @@ class BlockedProfileViewSet(viewsets.ModelViewSet):
 
     def perform_create(self, serializer):
         serializer.save(owner=self.request.user)
+
+
+# ──────────────────────────────────────────────────────────────────────────
+# Testimonials — a confirmed couple can submit one success-story review.
+# Subadmin moderation lives in accounts.views (mirrors the KYC/report
+# queues); the public homepage only ever sees approved ones.
+# ──────────────────────────────────────────────────────────────────────────
+class TestimonialViewSet(viewsets.ModelViewSet):
+    """/api/wedding-services/testimonials/ — list (mine) + submit."""
+    serializer_class = TestimonialSerializer
+    permission_classes = [permissions.IsAuthenticated]
+    http_method_names = ["get", "post", "head"]
+
+    def get_queryset(self):
+        return Testimonial.objects.filter(submitted_by=self.request.user)
+
+    def perform_create(self, serializer):
+        couple = get_active_couple(self.request.user)
+        if not couple:
+            raise ValidationError("You need a confirmed partner before you can share a review.")
+        serializer.save(couple=couple, submitted_by=self.request.user)
+
+
+class PublicTestimonialListView(APIView):
+    """GET /api/wedding-services/testimonials/public/ — approved reviews
+    for the homepage. Anonymous, read-only, no auth required."""
+    permission_classes = [permissions.AllowAny]
+
+    def get(self, request):
+        testimonials = Testimonial.objects.filter(status="approved").select_related(
+            "couple__couple_profile"
+        )[:9]
+        return Response(PublicTestimonialSerializer(testimonials, many=True).data)
