@@ -1,22 +1,39 @@
 'use client'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import AuthLayout from '@/components/layout/AuthLayout'
 import api from '@/lib/api'
 
-const CATEGORIES = [
+const FALLBACK_CATEGORIES = [
   'Photography', 'Catering', 'Decoration', 'Music', 'Makeup',
   'Venue', 'Transport', 'Cake', 'Dress', 'Jewellery', 'Planning',
 ]
 
 export default function VendorRegisterPage() {
   const router = useRouter()
+  const [categories, setCategories] = useState<string[]>(FALLBACK_CATEGORIES)
   const [form, setForm] = useState({
     firstName: '', lastName: '', email: '', phone: '', password: '', confirm: '',
-    businessName: '', category: CATEGORIES[0], description: '',
+    businessName: '', category: FALLBACK_CATEGORIES[0], description: '',
   })
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
+
+  useEffect(() => {
+    api.get('/vendors/categories/').then((res) => {
+      const active = Array.isArray(res.data)
+        ? res.data
+            .filter((c: { is_active?: boolean }) => c.is_active)
+            .map((c: { name: string }) => c.name)
+        : []
+      if (active.length > 0) {
+        setCategories(active)
+        setForm((f) => ({ ...f, category: active[0] }))
+      }
+    }).catch(() => {
+      // Keep the static fallback list if the API call fails.
+    })
+  }, [])
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -103,7 +120,7 @@ export default function VendorRegisterPage() {
           <label className="field-label">Category</label>
           <select className="vv-input" value={form.category}
             onChange={e => setForm({ ...form, category: e.target.value })} required>
-            {CATEGORIES.map(c => <option key={c} value={c}>{c}</option>)}
+            {categories.map(c => <option key={c} value={c}>{c}</option>)}
           </select>
         </div>
 

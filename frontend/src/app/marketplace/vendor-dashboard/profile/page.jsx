@@ -7,7 +7,7 @@ import { useMyVendor } from "../../useMyVendor";
 export default function VendorProfile() {
   const { vendor: myVendor, loading: loadingVendor } = useMyVendor();
 
-  const allCategories = [
+  const FALLBACK_CATEGORIES = [
     "Photography",
     "Catering",
     "Decoration",
@@ -20,6 +20,22 @@ export default function VendorProfile() {
     "Jewellery",
     "Planning",
   ];
+
+  const [allCategories, setAllCategories] = useState(FALLBACK_CATEGORIES);
+
+  useEffect(() => {
+    apiInstance
+      .get("/vendors/categories/")
+      .then((res) => {
+        const active = Array.isArray(res.data)
+          ? res.data.filter((c) => c.is_active).map((c) => c.name)
+          : [];
+        if (active.length > 0) setAllCategories(active);
+      })
+      .catch(() => {
+        // Keep the static fallback list if the API call fails.
+      });
+  }, []);
 
   // Highlighted (clicked) item in each list
   const [highlightAvailable, setHighlightAvailable] = useState(null);

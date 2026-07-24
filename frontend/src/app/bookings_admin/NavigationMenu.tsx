@@ -7,7 +7,9 @@ export type ViewType =
   | 'booking'
   | 'payment'
   | 'reports'
-  | 'wedding-form';
+  | 'wedding-form'
+  | 'categories'
+  | 'vendor-portal';
 
 
 interface NavigationMenuProps {
@@ -21,6 +23,8 @@ const navItems: { label: string; view: ViewType }[] = [
   { label: 'Booking', view: 'booking' },
   { label: 'Reports', view: 'reports' },
   { label: 'Wedding Request Form', view: 'wedding-form' },
+  { label: 'Categories', view: 'categories' },
+  { label: 'Vendor Portal', view: 'vendor-portal' },
 ];
 
 
