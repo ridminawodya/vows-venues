@@ -4,7 +4,42 @@ import { useEffect, useState } from "react";
 import VendorSidebar from "../../VendorSidebar";
 import apiInstance from "@/lib/api";
 import { useMyVendor } from "../../useMyVendor";
-import { fieldsForCategory } from "@/lib/servicePreferenceFields";
+
+const normalize = (s) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
+
+// Vendor package categories (VendorCategory, admin-managed) and
+// wedding-services categories (ServiceCategory, also admin-managed) are two
+// separate taxonomies whose labels don't always match word-for-word (e.g.
+// vendor "Decoration" vs wedding-services "Decorations"). This bridges the
+// two so a package's preference questions stay in sync with whatever an
+// admin has configured on the wedding-services side.
+const VENDOR_TO_SERVICE_KEY = {
+  photography: "photography",
+  catering: "catering",
+  transport: "transport",
+  cake: "cake",
+  jewellery: "jewellery",
+  decoration: "decoration",
+  music: "music",
+  dress: "dress",
+  venue: "venue",
+  planning: "planner",
+};
+
+// No wedding-services category exists for these vendor categories, so
+// there's nothing in the backend to auto-update from — kept as a fixed
+// local fallback instead of the generic default.
+const LOCAL_FALLBACK_FIELDS = {
+  makeup: [
+    { key: "style", label: "Style", options: ["Bridal", "Party", "Editorial"] },
+    { key: "trial", label: "Trial session", options: ["Included", "Not included"] },
+  ],
+};
+
+const DEFAULT_FIELDS = [
+  { key: "budget", label: "Budget range", options: ["Low", "Medium", "High"] },
+  { key: "priority", label: "Priority", options: ["Nice to have", "Important", "Must have"] },
+];
 
 export default function PackagesPage() {
 
@@ -12,6 +47,26 @@ export default function PackagesPage() {
   const vendorId = myVendor?.id ?? null;
 
   const [vendorCategories, setVendorCategories] = useState([]);
+  const [serviceCategories, setServiceCategories] = useState([]);
+
+  // Admin-managed preference fields, fetched once — same endpoint/data the
+  // booking-admin "Wedding Preferences" panel edits, so changes there show
+  // up here automatically without a deploy.
+  useEffect(() => {
+    apiInstance
+      .get("/wedding-services/categories/")
+      .then((res) => setServiceCategories(res.data.results ?? res.data))
+      .catch((error) => console.error("Failed to load preference fields", error));
+  }, []);
+
+  const fieldsForCategory = (vendorCategoryLabel) => {
+    if (!vendorCategoryLabel) return [];
+    const key = normalize(vendorCategoryLabel);
+    const serviceKey = VENDOR_TO_SERVICE_KEY[key];
+    const match = serviceKey && serviceCategories.find((c) => c.key === serviceKey);
+    if (match && match.preference_fields.length > 0) return match.preference_fields;
+    return LOCAL_FALLBACK_FIELDS[key] || DEFAULT_FIELDS;
+  };
 
   const [packages, setPackages] = useState([]);
 

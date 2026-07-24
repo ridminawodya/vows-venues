@@ -8,8 +8,11 @@ from rest_framework.exceptions import ValidationError
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from rest_framework import generics
+
 from .models import (
     ServiceCategory,
+    CategoryPreferenceField,
     Couple,
     WeddingServiceRequest,
     ServiceUnlock,
@@ -22,6 +25,8 @@ from .models import (
 )
 from .serializers import (
     ServiceCategorySerializer,
+    ServiceCategoryAdminSerializer,
+    CategoryPreferenceFieldAdminSerializer,
     CoupleSerializer,
     WeddingServiceRequestSerializer,
     ServiceUnlockSerializer,
@@ -51,6 +56,77 @@ class ServiceCategoryViewSet(viewsets.ReadOnlyModelViewSet):
     queryset = ServiceCategory.objects.filter(is_active=True)
     serializer_class = ServiceCategorySerializer
     permission_classes = [permissions.IsAuthenticated]
+    # Small, bounded, admin-managed catalog — never paginate it. With the
+    # default PAGE_SIZE=10, the 11th+ category (by `order`) was silently
+    # missing from every consumer of this endpoint (confirmed: "Wedding
+    # Planner", "Reception Hall", "Poruwa" were cut off page 1).
+    pagination_class = None
+
+
+class IsStaffOrReadOnly(permissions.BasePermission):
+    """Anyone authenticated can read; only subadmin/admin can write.
+    Mirrors the identical permission class in vendors/views.py."""
+
+    def has_permission(self, request, view):
+        if request.method in permissions.SAFE_METHODS:
+            return bool(request.user and request.user.is_authenticated)
+        return bool(
+            request.user
+            and request.user.is_authenticated
+            and request.user.role in ("subadmin", "admin")
+        )
+
+    def has_object_permission(self, request, view, obj):
+        return self.has_permission(request, view)
+
+
+# ──────────────────────────────────────────────────────────────────────────
+# Admin CRUD for the category cards themselves (add/edit/delete a whole
+# Wedding Services card, not just its preference fields) — separate from
+# the public, read-only ServiceCategoryViewSet above so that endpoint's
+# behavior for existing consumers never changes.
+# GET/POST /api/wedding-services/categories-admin/
+# GET/PUT/PATCH/DELETE /api/wedding-services/categories-admin/<pk>/
+# ──────────────────────────────────────────────────────────────────────────
+class ServiceCategoryAdminListCreateView(generics.ListCreateAPIView):
+    # Includes inactive categories too — unlike the public viewset, admin
+    # needs to see (and reactivate) hidden ones.
+    queryset = ServiceCategory.objects.all()
+    serializer_class = ServiceCategoryAdminSerializer
+    permission_classes = [IsStaffOrReadOnly]
+    pagination_class = None
+
+
+class ServiceCategoryAdminDetailView(generics.RetrieveUpdateDestroyAPIView):
+    queryset = ServiceCategory.objects.all()
+    serializer_class = ServiceCategoryAdminSerializer
+    permission_classes = [IsStaffOrReadOnly]
+
+
+# ──────────────────────────────────────────────────────────────────────────
+# Admin-managed preference field/option definitions per category.
+# GET /api/wedding-services/preference-fields/?category=<id>
+# POST/PUT/PATCH/DELETE — subadmin/admin only.
+# ──────────────────────────────────────────────────────────────────────────
+class CategoryPreferenceFieldListCreateView(generics.ListCreateAPIView):
+    serializer_class = CategoryPreferenceFieldAdminSerializer
+    permission_classes = [IsStaffOrReadOnly]
+    # Same reasoning as ServiceCategoryViewSet — a small, bounded,
+    # admin-managed list; never paginate it.
+    pagination_class = None
+
+    def get_queryset(self):
+        qs = CategoryPreferenceField.objects.all()
+        category_id = self.request.query_params.get("category")
+        if category_id:
+            qs = qs.filter(category_id=category_id)
+        return qs
+
+
+class CategoryPreferenceFieldDetailView(generics.RetrieveUpdateDestroyAPIView):
+    queryset = CategoryPreferenceField.objects.all()
+    serializer_class = CategoryPreferenceFieldAdminSerializer
+    permission_classes = [IsStaffOrReadOnly]
 
 
 # ──────────────────────────────────────────────────────────────────────────

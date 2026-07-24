@@ -2,6 +2,7 @@ from django.contrib import admin
 
 from .models import (
     ServiceCategory,
+    CategoryPreferenceField,
     Couple,
     WeddingServiceRequest,
     ServiceUnlock,
@@ -18,6 +19,13 @@ class ServiceCategoryAdmin(admin.ModelAdmin):
     list_display = ("label", "key", "icon", "order", "is_active")
     list_editable = ("order", "is_active")
     ordering = ("order",)
+
+
+@admin.register(CategoryPreferenceField)
+class CategoryPreferenceFieldAdmin(admin.ModelAdmin):
+    list_display = ("category", "key", "label", "order")
+    list_filter = ("category",)
+    ordering = ("category", "order")
 
 
 @admin.register(Couple)
