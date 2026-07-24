@@ -1,10 +1,10 @@
 from django.db import migrations
 
-# Snapshot of the values previously hardcoded in
-# frontend/src/lib/servicePreferenceFields.ts, mapped onto the real
+# Snapshot of the values previously hardcoded on the frontend (shared
+# frontend/src/lib/servicePreferenceFields.ts), mapped onto the real
 # ServiceCategory.key values seeded by 0002_seed_categories.py. "planner",
 # "hall", and "poruwa" had no dedicated entry there (they silently fell back
-# to DEFAULT_PREFERENCE_FIELDS) — seeded here with that same default pair so
+# to a generic default pair) — seeded here with that same default pair so
 # behavior is unchanged until an admin customizes them.
 FIELDS_BY_CATEGORY_KEY = {
     "dowry": [
