@@ -1,11 +1,31 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import Navbar from "./Navbar2";
 import Hero from "./Hero2";
-import { categories } from "./categories";
+import api from "@/lib/api";
+import { categories as fallbackCategories } from "./categories";
 
 export default function Home() {
+  const [categories, setCategories] = useState(fallbackCategories);
+
+  useEffect(() => {
+    api
+      .get("/vendors/categories/")
+      .then((res) => {
+        const active = Array.isArray(res.data)
+          ? res.data.filter((c: { is_active?: boolean }) => c.is_active)
+          : [];
+        if (active.length > 0) {
+          setCategories(active);
+        }
+      })
+      .catch(() => {
+        // Keep the static fallback list if the API call fails.
+      });
+  }, []);
+
   return (
     <div className="vv-page">
       <Navbar />

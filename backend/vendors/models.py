@@ -3,6 +3,33 @@ from django.db import models
 
 
 # ----------------------------
+# Vendor Category
+# ----------------------------
+# Admin-managed replacement for the old hardcoded ServiceAgent.CATEGORY_CHOICES
+# list below. ServiceAgent.category / ServicePackage.category stay as free-text
+# CharFields (no FK) so existing vendor/package rows are never touched — this
+# table is only the source of truth for what's offered as a choice going forward.
+
+class VendorCategory(models.Model):
+
+    name = models.CharField(max_length=100, unique=True)
+
+    slug = models.SlugField(max_length=100, unique=True)
+
+    icon = models.CharField(max_length=10, blank=True, default="")
+
+    is_active = models.BooleanField(default=True)
+
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["name"]
+
+    def __str__(self):
+        return self.name
+
+
+# ----------------------------
 # Service Agent
 # ----------------------------
 
