@@ -1,7 +1,8 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState, useCallback } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { Lock, CheckCircle2, Clock, Sparkles, ArrowRight, AlertTriangle, Heart } from "lucide-react";
 
 import { useAppState } from "../../AppStateContext";
@@ -9,7 +10,6 @@ import {
   getServiceCategories,
   getUnlockStatus,
   giveServiceConsent,
-  suggestWeddingPackage,
   getServicePreferences,
   setServicePreference,
   listAllVendorPackages,
@@ -25,29 +25,13 @@ import { WEDDING_ONLY_REQUEST_KEY } from "./WeddingServicesForm";
 import PartnerCard from "./PartnerCard";
 import { fieldsForCategory, norm, PreferenceField } from "@/lib/servicePreferenceFields";
 
-/* ------------------------------------------------------------------ */
-/*  Per-card preference matching                                       */
-/*  Both partners pick preferences inside a card's form.               */
-/*    different choices -> conflict (locked, red flag)                 */
-/*    same choices      -> matched (unlocked -> search vendors)        */
-/*                                                                      */
-/*  Field definitions live in @/lib/servicePreferenceFields.ts so the  */
-/*  vendor package form (marketplace/vendor-dashboard/packages) offers */
-/*  the exact same per-category fields and stays in sync.              */
-/* ------------------------------------------------------------------ */
-
 type Field = PreferenceField;
 type Pref = ServicePreferenceEntry;
 type PrefMap = ServicePreferenceMap;
-type CardStatus = "locked" | "conflict" | "matched";
+type CardStatus = "locked" | "conflict" | "soft_conflict" | "matched";
 
 const fieldsFor = fieldsForCategory;
 
-/* Maps a wedding-services category label to the vendor-marketplace
-   `category` taxonomy (vendors.ServiceAgent.CATEGORY_CHOICES) — these are
-   two separate models/taxonomies, so categories with no sane equivalent
-   (Dowry Planning, Invitations, Poruwa...) are simply left unmapped and
-   fall back to showing everything. */
 const VENDOR_CATEGORY_MAP: Record<string, string> = {
   hotelbooking: "Venue",
   receptionhall: "Venue",
@@ -62,23 +46,34 @@ const VENDOR_CATEGORY_MAP: Record<string, string> = {
   weddingplanner: "Planning",
 };
 
-/* Best-effort match: with no structured per-package attributes (district,
-   star rating, etc.) on the vendor side, score each candidate package by
-   how many of the couple's accepted values (the field they agreed on,
-   plus BOTH sides of any field still in conflict) show up in its free-text
-   name/description/inclusions — then sort best-first instead of pretending
-   to filter exactly. */
+/* ------------------------------------------------------------------ */
+/* Priority-Weighted Matching Engine                                  */
+/* ------------------------------------------------------------------ */
 function rankPackagesForConflict(packages: VendorPackage[], fields: Field[], you: Choices, partner: Choices): VendorPackage[] {
-  const acceptedValues = new Set<string>();
-  fields.forEach((f) => {
-    if (you[f.key]) acceptedValues.add(you[f.key].toLowerCase());
-    if (partner[f.key]) acceptedValues.add(partner[f.key].toLowerCase());
-  });
-
   const scored = packages.map((pkg) => {
-    const haystack = `${pkg.name} ${pkg.category_details} ${pkg.description} ${pkg.inclusions}`.toLowerCase();
+    const haystack = `${pkg.name || ""} ${pkg.category_details || ""} ${pkg.description || ""} ${pkg.inclusions || ""}`.toLowerCase();
+    
     let score = 0;
-    acceptedValues.forEach((v) => { if (v && haystack.includes(v)) score += 1; });
+
+    fields.forEach((f) => {
+      const youVal = you[f.key]?.toLowerCase();
+      const partnerVal = partner[f.key]?.toLowerCase();
+      
+      const youPriority = you[`${f.key}_priority`] === "hard" ? "hard" : "soft";
+      const partnerPriority = partner[`${f.key}_priority`] === "hard" ? "hard" : "soft";
+
+      const hardPoints = 10;
+      const softPoints = 2;
+
+      if (youVal && haystack.includes(youVal)) {
+        score += youPriority === "hard" ? hardPoints : softPoints;
+      }
+      
+      if (partnerVal && haystack.includes(partnerVal)) {
+        score += partnerPriority === "hard" ? hardPoints : softPoints;
+      }
+    });
+
     return { pkg, score };
   });
 
@@ -90,9 +85,30 @@ function getCardStatus(label: string, pref?: Pref): CardStatus {
   const fields = fieldsFor(label);
   const you = pref?.you || {};
   const partner = pref?.partner || {};
+  
   const bothDone = fields.every((f) => you[f.key] && partner[f.key]);
   if (!bothDone) return "locked";
-  return fields.every((f) => you[f.key] === partner[f.key]) ? "matched" : "conflict";
+
+  let hasHardConflict = false;
+  let hasSoftConflict = false;
+
+  for (const f of fields) {
+    if (you[f.key] !== partner[f.key]) {
+      const pA = you[`${f.key}_priority`] === "hard" ? "hard" : "soft";
+      const pB = partner[`${f.key}_priority`] === "hard" ? "hard" : "soft";
+
+      if (pA === "hard" && pB === "hard") {
+        hasHardConflict = true; 
+      } else if (pA === "soft" && pB === "soft") {
+        hasSoftConflict = true; 
+      }
+      // If one is hard and one is soft, they auto-resolve and neither conflict flag is set
+    }
+  }
+
+  if (hasHardConflict) return "conflict";
+  if (hasSoftConflict) return "soft_conflict";
+  return "matched";
 }
 
 function CardBadge({ status }: { status: CardStatus }) {
@@ -110,6 +126,13 @@ function CardBadge({ status }: { status: CardStatus }) {
         <AlertTriangle className="w-3 h-3" /> Conflict
       </span>
     );
+  if (status === "soft_conflict")
+    return (
+      <span className="absolute top-3 right-3 flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold"
+            style={{ background: "rgba(198,161,91,0.15)", color: "var(--gold)" }}>
+        <Sparkles className="w-3 h-3" /> Needs System
+      </span>
+    );
   return (
     <span className="absolute top-3 right-3">
       <Lock className="w-3.5 h-3.5" style={{ color: "var(--text-faint)" }} />
@@ -117,9 +140,6 @@ function CardBadge({ status }: { status: CardStatus }) {
   );
 }
 
-/* The pop-up form for one service, styled with your theme variables.
-   Only "You" is editable — "Your partner" reflects what the real partner
-   account saved on the backend, so it's read-only here. */
 function PreferenceModal({ category, pref, onSave, onClose, error }: {
   category: ServiceCategory;
   pref?: Pref;
@@ -136,9 +156,6 @@ function PreferenceModal({ category, pref, onSave, onClose, error }: {
     onSave(String(category.id), { ...you, [key]: value });
   };
 
-  // Conflict-resolution: ask whether the couple wants to sort it out
-  // themselves, or have the system suggest vendor packages that work
-  // around the mismatch instead of blocking on it.
   const [conflictChoice, setConflictChoice] = useState<"ask" | "self" | "system">("ask");
   const [packages, setPackages] = useState<VendorPackage[] | null>(null);
   const [loadingPackages, setLoadingPackages] = useState(false);
@@ -183,12 +200,13 @@ function PreferenceModal({ category, pref, onSave, onClose, error }: {
         )}
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          {/* You Column */}
           <div className="p-4 border rounded-2xl" style={{ borderColor: "rgba(255,255,255,0.08)" }}>
             <h3 className="mb-3 text-xs font-bold tracking-wide uppercase" style={{ color: "var(--gold)" }}>
               You
             </h3>
             {fields.map((f) => (
-              <label key={f.key} className="block mb-3">
+              <div key={f.key} className="block mb-5">
                 <span className="block mb-1 text-xs font-medium" style={{ color: "var(--text-muted)" }}>{f.label}</span>
                 <select
                   value={you[f.key] || ""}
@@ -199,16 +217,45 @@ function PreferenceModal({ category, pref, onSave, onClose, error }: {
                   <option value="">Select…</option>
                   {f.options.map((o) => <option key={o} value={o}>{o}</option>)}
                 </select>
-              </label>
+                
+                {/* PRIORITY TOGGLE FOR THIS FIELD */}
+                {you[f.key] && (
+                  <div className="flex gap-2 mt-2">
+                    <button
+                      onClick={() => setYou(`${f.key}_priority`, "soft")}
+                      className="flex-1 py-1.5 text-[10px] font-bold rounded-lg border transition-colors"
+                      style={{
+                        background: you[`${f.key}_priority`] !== "hard" ? "rgba(255,255,255,0.1)" : "transparent",
+                        borderColor: you[`${f.key}_priority`] !== "hard" ? "rgba(255,255,255,0.2)" : "rgba(255,255,255,0.05)",
+                        color: you[`${f.key}_priority`] !== "hard" ? "var(--text-primary)" : "var(--text-faint)"
+                      }}
+                    >
+                      Can be change
+                    </button>
+                    <button
+                      onClick={() => setYou(`${f.key}_priority`, "hard")}
+                      className="flex-1 py-1.5 text-[10px] font-bold rounded-lg border transition-colors"
+                      style={{
+                        background: you[`${f.key}_priority`] === "hard" ? "rgba(255,255,255,0.1)" : "transparent",
+                        borderColor: you[`${f.key}_priority`] === "hard" ? "rgba(255,255,255,0.2)" : "rgba(255,255,255,0.05)",
+                        color: you[`${f.key}_priority`] === "hard" ? "var(--text-primary)" : "var(--text-faint)"
+                      }}
+                    >
+                      Definitely
+                    </button>
+                  </div>
+                )}
+              </div>
             ))}
           </div>
 
+          {/* Partner Column */}
           <div className="p-4 border rounded-2xl" style={{ borderColor: "rgba(255,255,255,0.08)" }}>
             <h3 className="mb-3 text-xs font-bold tracking-wide uppercase" style={{ color: "var(--gold)" }}>
               Your partner
             </h3>
             {fields.map((f) => (
-              <div key={f.key} className="block mb-3">
+              <div key={f.key} className="block mb-5">
                 <span className="block mb-1 text-xs font-medium" style={{ color: "var(--text-muted)" }}>{f.label}</span>
                 <div
                   className="w-full px-3 py-2 text-sm border rounded-lg"
@@ -220,6 +267,15 @@ function PreferenceModal({ category, pref, onSave, onClose, error }: {
                 >
                   {partner[f.key] || "Not chosen yet"}
                 </div>
+                
+                {/* SHOW PARTNER PRIORITY */}
+                {partner[f.key] && (
+                  <div className="mt-1.5 text-[10px] font-bold tracking-wide uppercase" style={{ color: "var(--text-muted)" }}>
+                    Priority: <span style={{ color: partner[`${f.key}_priority`] === "hard" ? "var(--gold)" : "var(--text-faint)" }}>
+                      {partner[`${f.key}_priority`] === "hard" ? "Definitely" : "Can be change"}
+                    </span>
+                  </div>
+                )}
               </div>
             ))}
           </div>
@@ -230,12 +286,36 @@ function PreferenceModal({ category, pref, onSave, onClose, error }: {
           {fields.map((f) => {
             const a = you[f.key]; const b = partner[f.key];
             if (!a || !b) return null;
+            
             const same = a === b;
+            const pA = you[`${f.key}_priority`] === "hard" ? "hard" : "soft";
+            const pB = partner[`${f.key}_priority`] === "hard" ? "hard" : "soft";
+
+            let bgColor = "rgba(34,197,94,0.1)"; 
+            let textColor = "#4ade80"; 
+            let text = "✓ Agree";
+
+            if (!same) {
+              if (pA === "hard" && pB === "soft") {
+                text = `✓ Auto-Resolved (Using your choice: ${a})`;
+              } else if (pA === "soft" && pB === "hard") {
+                text = `✓ Auto-Resolved (Using partner's choice: ${b})`;
+              } else if (pA === "hard" && pB === "hard") {
+                bgColor = "rgba(239,68,68,0.1)"; 
+                textColor = "#f87171";
+                text = `✗ Hard Conflict: ${a} vs ${b}`;
+              } else {
+                bgColor = "rgba(198,161,91,0.1)"; 
+                textColor = "var(--gold)";
+                text = `✦ Flexible on: ${a} & ${b}`;
+              }
+            }
+
             return (
               <div key={f.key} className="flex items-center justify-between px-3 py-1.5 rounded-lg text-xs font-semibold"
-                   style={{ background: same ? "rgba(34,197,94,0.1)" : "rgba(239,68,68,0.1)", color: same ? "#4ade80" : "#f87171" }}>
+                   style={{ background: bgColor, color: textColor }}>
                 <span>{f.label}</span>
-                <span>{same ? "✓ Agree" : `✗ ${a} vs ${b}`}</span>
+                <span>{text}</span>
               </div>
             );
           })}
@@ -246,31 +326,44 @@ function PreferenceModal({ category, pref, onSave, onClose, error }: {
             <p className="text-sm" style={{ color: "var(--text-muted)" }}>
               Both partners must choose every option to unlock this service.
             </p>
-          ) : status === "conflict" ? (
+          ) : (status === "conflict" || status === "soft_conflict") ? (
             <div className="space-y-3">
-              <p className="flex items-center gap-2 text-sm font-semibold" style={{ color: "#f87171" }}>
-                <AlertTriangle className="w-4 h-4" /> Your choices don&apos;t match yet.
-              </p>
+              {status === "conflict" ? (
+                <p className="flex items-center gap-2 text-sm font-semibold" style={{ color: "#f87171" }}>
+                  <AlertTriangle className="w-4 h-4" /> You both selected "Definitely" for different options. Please resolve this.
+                </p>
+              ) : (
+                <p className="flex items-center gap-2 text-sm font-semibold" style={{ color: "var(--gold)" }}>
+                  <Sparkles className="w-4 h-4" /> You're both flexible! Let the system suggest vendors that blend both ideas.
+                </p>
+              )}
 
               {conflictChoice === "ask" && (
-                <div className="p-5 border rounded-2xl" style={{ background: "linear-gradient(135deg, rgba(239,68,68,0.08), rgba(239,68,68,0.03))", borderColor: "rgba(239,68,68,0.25)" }}>
+                <div className="p-5 border rounded-2xl" style={{ 
+                  background: status === "conflict" ? "linear-gradient(135deg, rgba(239,68,68,0.08), rgba(239,68,68,0.03))" : "linear-gradient(135deg, rgba(198,161,91,0.08), rgba(198,161,91,0.03))", 
+                  borderColor: status === "conflict" ? "rgba(239,68,68,0.25)" : "rgba(198,161,91,0.25)" 
+                }}>
                   <p className="mb-4 text-sm font-medium leading-relaxed" style={{ color: "var(--text-primary)" }}>
-                    Would you like to sort this out between yourselves, or should we suggest vendor packages that work for both of you?
+                    {status === "conflict" 
+                      ? "Would you like to sort this out between yourselves, or should we suggest vendor packages that might work?"
+                      : "Click below to instantly see vendor packages that cater to both of your selections."}
                   </p>
                   <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                    <button
-                      onClick={() => setConflictChoice("self")}
-                      className="px-4 py-3 text-sm font-bold transition-all border rounded-xl hover:bg-white/5"
-                      style={{ color: "var(--text-primary)", borderColor: "rgba(255,255,255,0.15)" }}
-                    >
-                      We&apos;ll Resolve It Ourselves
-                    </button>
+                    {status === "conflict" && (
+                      <button
+                        onClick={() => setConflictChoice("self")}
+                        className="px-4 py-3 text-sm font-bold transition-all border rounded-xl hover:bg-white/5"
+                        style={{ color: "var(--text-primary)", borderColor: "rgba(255,255,255,0.15)" }}
+                      >
+                        We'll Resolve It Ourselves
+                      </button>
+                    )}
                     <button
                       onClick={findMatchingPackages}
-                      className="flex items-center justify-center gap-2 px-4 py-3 text-sm font-bold text-white transition-all rounded-xl hover:brightness-110"
+                      className={`flex items-center justify-center gap-2 px-4 py-3 text-sm font-bold text-white transition-all rounded-xl hover:brightness-110 ${status === "soft_conflict" ? "col-span-1 sm:col-span-2" : ""}`}
                       style={{ background: "linear-gradient(135deg, var(--purple), var(--gold))" }}
                     >
-                      <Sparkles className="w-4 h-4" /> Let the System Help
+                      <Sparkles className="w-4 h-4" /> View Suggested Packages
                     </button>
                   </div>
                 </div>
@@ -278,7 +371,7 @@ function PreferenceModal({ category, pref, onSave, onClose, error }: {
 
               {conflictChoice === "self" && (
                 <p className="text-sm" style={{ color: "var(--text-muted)" }}>
-                  No rush — adjust the red options above whenever you&apos;ve agreed.{" "}
+                  No rush — adjust the red options above whenever you've agreed.{" "}
                   <button onClick={findMatchingPackages} className="font-bold underline" style={{ color: "var(--gold)" }}>
                     Actually, let the system help →
                   </button>
@@ -296,7 +389,7 @@ function PreferenceModal({ category, pref, onSave, onClose, error }: {
                   ) : packages && packages.length > 0 ? (
                     <>
                       <p className="flex items-center gap-1.5 text-xs font-bold tracking-wide uppercase" style={{ color: "var(--gold)" }}>
-                        <Sparkles className="w-3.5 h-3.5" /> Best-matching {category.label} packages for both of you
+                        <Sparkles className="w-3.5 h-3.5" /> Best-matching {category.label} packages
                       </p>
                       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                         {packages.slice(0, 4).map((pkg, i) => (
@@ -322,7 +415,7 @@ function PreferenceModal({ category, pref, onSave, onClose, error }: {
                         ))}
                       </div>
                       <p className="text-xs" style={{ color: "var(--text-muted)" }}>
-                        Use these as inspiration, then update your own choice above so it matches your partner&apos;s.
+                        Use these as inspiration, then update your own choice above so it matches your partner's.
                       </p>
                     </>
                   ) : (
@@ -337,8 +430,14 @@ function PreferenceModal({ category, pref, onSave, onClose, error }: {
                 <div className="fixed inset-0 z-[60] flex items-center justify-center p-4" style={{ background: "rgba(0,0,0,0.7)" }} onClick={() => setSelectedPackage(null)}>
                   <div className="w-full max-w-lg overflow-y-auto border max-h-[85vh] rounded-3xl" style={{ background: "var(--bg-card)", borderColor: "rgba(255,255,255,0.12)" }} onClick={(e) => e.stopPropagation()}>
                     {selectedPackage.image && (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img src={selectedPackage.image} alt={selectedPackage.name} className="object-cover w-full h-40" />
+                      <Image 
+                        src={selectedPackage.image} 
+                        alt={selectedPackage.name} 
+                        width={500}
+                        height={160}
+                        unoptimized
+                        className="object-cover w-full h-40" 
+                      />
                     )}
                     <div className="p-6">
                       <div className="flex items-start justify-between gap-3 mb-1">
@@ -424,12 +523,11 @@ export default function WeddingServicesPage() {
   const [consenting, setConsenting] = useState(false);
   const [soloRequest, setSoloRequest] = useState<SoloRequestRecord | null>(null);
 
-  // NEW: per-card preferences + which card's form is open
   const [prefs, setPrefs] = useState<PrefMap>({});
   const [openId, setOpenId] = useState<string | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
 
-  const loadData = async () => {
+  const loadData = useCallback(async () => {
     setLoading(true);
     try {
       const [cats, unlock] = await Promise.all([getServiceCategories(), getUnlockStatus()]);
@@ -454,34 +552,31 @@ export default function WeddingServicesPage() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [isWeddingOnly]);
 
   useEffect(() => {
     loadData();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isWeddingOnly]);
+  }, [loadData]);
 
   const handleSavePreference = async (categoryId: string, choices: Choices) => {
-    // Preference matching needs a confirmed couple on the backend — fail fast
-    // with a clear message instead of letting the request 400.
     if (!status?.has_couple) {
       setSaveError("You need a matched, confirmed partner before you can set preferences here.");
       return;
     }
-    // Optimistic update so the "You" select doesn't lag while the request is in flight.
+    
+    const previousChoices = prefs[categoryId]?.you || {};
+
     setPrefs((p) => ({ ...p, [categoryId]: { ...p[categoryId], you: choices } }));
     setSaveError(null);
     try {
       const res = await setServicePreference(categoryId, choices);
-      // Only take "partner" from the response — if two fields are changed in
-      // quick succession, an older request's response could otherwise arrive
-      // after a newer one and wipe out the field that was just picked.
       setPrefs((p) => ({
         ...p,
         [categoryId]: { ...p[categoryId], partner: res.partner ?? undefined },
       }));
     } catch (err: any) {
       console.error("Failed to save service preference", err);
+      setPrefs((p) => ({ ...p, [categoryId]: { ...p[categoryId], you: previousChoices } }));
       setSaveError(err?.response?.data?.detail || "Could not save your choice. Please try again.");
     }
   };
@@ -500,7 +595,6 @@ export default function WeddingServicesPage() {
 
   const isUnlocked = status?.has_couple ? !!status?.is_unlocked : !!soloRequest;
 
-  // NEW: status per card + counters
   const cardStatuses = useMemo(() => {
     const map: Record<string, CardStatus> = {};
     categories.forEach((c) => { map[String(c.id)] = getCardStatus(c.label, prefs[String(c.id)]); });
@@ -508,7 +602,9 @@ export default function WeddingServicesPage() {
   }, [categories, prefs]);
 
   const matchedCount = Object.values(cardStatuses).filter((s) => s === "matched").length;
-  const conflictCount = Object.values(cardStatuses).filter((s) => s === "conflict").length;
+  const hardConflictCount = Object.values(cardStatuses).filter((s) => s === "conflict").length;
+  const softConflictCount = Object.values(cardStatuses).filter((s) => s === "soft_conflict").length;
+  const conflictCount = hardConflictCount + softConflictCount;
 
   const openCategory = categories.find((c) => String(c.id) === openId) || null;
 
@@ -530,7 +626,6 @@ export default function WeddingServicesPage() {
         <PartnerCard />
       </div>
 
-      {/* Progress bar (NEW) */}
       {!loading && categories.length > 0 && (
         <div className="p-4 border rounded-2xl border-white/10" style={{ background: "var(--bg-card)" }}>
           <div className="flex items-center justify-between mb-2 text-sm font-semibold">
@@ -558,9 +653,6 @@ export default function WeddingServicesPage() {
         <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4">
           {isWeddingOnly && (
             status?.has_couple ? (
-              // Already coupled — nothing left to find, so this tile is
-              // locked rather than pointing anywhere (matches the same
-              // locked treatment used on category cards below).
               <div
                 className="relative flex flex-col items-center justify-center gap-2 p-5 text-center border rounded-2xl opacity-60"
                 style={{ background: "var(--bg-card)", borderColor: "rgba(255,255,255,0.08)" }}
@@ -572,9 +664,6 @@ export default function WeddingServicesPage() {
                 <span className="text-xs font-bold" style={{ color: "var(--text-muted)" }}>Partner Added</span>
               </div>
             ) : (
-              // Wedding-only accounts skip matchmaking entirely, so this
-              // links to the direct email-invite flow (PartnerCard, further
-              // down this page) rather than the anonymous matchmaking trial.
               <a
                 href="#my-partner"
                 className="relative flex flex-col items-center justify-center gap-2 p-5 text-center transition-all border rounded-2xl hover:-translate-y-0.5 focus:outline-none"
@@ -590,6 +679,7 @@ export default function WeddingServicesPage() {
             const ring =
               cardStatus === "matched" ? "rgba(34,197,94,0.5)"
               : cardStatus === "conflict" ? "rgba(239,68,68,0.5)"
+              : cardStatus === "soft_conflict" ? "rgba(198,161,91,0.5)"
               : "rgba(255,255,255,0.08)";
             return (
               <button
@@ -607,7 +697,6 @@ export default function WeddingServicesPage() {
         </div>
       )}
 
-      {/* Search vendors CTA (NEW) — enabled once at least one service is unlocked */}
       {!loading && categories.length > 0 && (
         <div className="flex flex-col items-center justify-between gap-4 p-5 border rounded-2xl sm:flex-row"
              style={{ background: "var(--gold-soft)", borderColor: "var(--gold-soft)" }}>
@@ -624,7 +713,6 @@ export default function WeddingServicesPage() {
         </div>
       )}
 
-      {/* ---- Your original consent / request flow, kept as-is (all links preserved) ---- */}
       {!isUnlocked && (
         <div
           className="flex flex-col items-center justify-between gap-4 p-5 border rounded-2xl sm:flex-row"
@@ -633,7 +721,7 @@ export default function WeddingServicesPage() {
           {isWeddingOnly ? (
             <>
               <p className="text-sm font-semibold" style={{ color: "var(--text-primary)" }}>
-                Submit your wedding requirements and we&apos;ll instantly suggest the best package for you.
+                Submit your wedding requirements and we'll instantly suggest the best package for you.
               </p>
               <Link
                 href="/proposal_consent/marriage_seeker/wedding-services/request"
@@ -695,7 +783,7 @@ export default function WeddingServicesPage() {
           <div className="flex items-center gap-2">
             <CheckCircle2 className="w-5 h-5" style={{ color: "var(--gold)" }} />
             <p className="text-sm font-bold" style={{ color: "var(--text-primary)" }}>
-              Unlocked — here&apos;s the package we recommend for you
+              Unlocked — here's the package we recommend for you
             </p>
           </div>
           <div>
@@ -734,7 +822,6 @@ export default function WeddingServicesPage() {
         </div>
       )}
 
-      {/* The per-card preference form */}
       {openCategory && (
         <PreferenceModal
           key={openId}
