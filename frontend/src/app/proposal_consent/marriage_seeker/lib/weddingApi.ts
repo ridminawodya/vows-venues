@@ -130,6 +130,13 @@ export async function giveServiceConsent(): Promise<UnlockStatus> {
 
 /* ─────────────────────────── Per-service preference matching ─────────────────────────── */
 
+/**
+ * Represents the user's selected preferences.
+ * Because this is a Record<string, string>, it automatically accepts our dynamically
+ * generated priority keys without needing strict schema updates.
+ * Example payload:
+ * { "district": "Kandy", "district_priority": "hard", "star_rating": "3 Star" }
+ */
 export type Choices = Record<string, string>;
 
 export interface ServicePreferenceEntry {
