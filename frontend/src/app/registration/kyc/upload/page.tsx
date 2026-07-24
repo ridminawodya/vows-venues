@@ -14,18 +14,22 @@ function KYCUploadContent() {
   const router = useRouter()
   const params = useSearchParams()
   const next = params.get('next')
+  const isVendor = params.get('role') === 'vendor'
   const [docType, setDocType]     = useState('nic')
   const [frontFile, setFrontFile] = useState<DocFile|null>(null)
   const [backFile,  setBackFile]  = useState<DocFile|null>(null)
   const [frontError, setFrontError] = useState('')
   const [backError,  setBackError]  = useState('')
+  const [licenseFile, setLicenseFile]   = useState<DocFile|null>(null)
+  const [licenseError, setLicenseError] = useState('')
   const [dob, setDob]             = useState('')
   const [dobError, setDobError]   = useState('')
   const [loading, setLoading]     = useState(false)
   const [submitError, setSubmitError] = useState('')
   const [submitted, setSubmitted] = useState(false)
-  const frontRef = useRef<HTMLInputElement>(null)
-  const backRef  = useRef<HTMLInputElement>(null)
+  const frontRef   = useRef<HTMLInputElement>(null)
+  const backRef    = useRef<HTMLInputElement>(null)
+  const licenseRef = useRef<HTMLInputElement>(null)
 
   const fmtSize = (b:number) => b < 1048576 ? (b/1024).toFixed(0)+' KB' : (b/1048576).toFixed(1)+' MB'
 
@@ -39,21 +43,26 @@ function KYCUploadContent() {
     return ''
   }
 
-  const handleFile = (file:File, side:'front'|'back') => {
+  const handleFile = (file:File, side:'front'|'back'|'license') => {
     const err = validateFile(file)
     if (err) {
       if (side === 'front') { setFrontError(err); setFrontFile(null) }
-      else { setBackError(err); setBackFile(null) }
+      else if (side === 'back') { setBackError(err); setBackFile(null) }
+      else { setLicenseError(err); setLicenseFile(null) }
       // reset the input so re-selecting the same bad file re-triggers onChange
-      if (side === 'front' && frontRef.current) frontRef.current.value = ''
-      if (side === 'back'  && backRef.current)  backRef.current.value  = ''
+      if (side === 'front'   && frontRef.current)   frontRef.current.value   = ''
+      if (side === 'back'    && backRef.current)    backRef.current.value    = ''
+      if (side === 'license' && licenseRef.current) licenseRef.current.value = ''
       return
     }
     if (side === 'front') setFrontError('')
-    else setBackError('')
+    else if (side === 'back') setBackError('')
+    else setLicenseError('')
 
     const info:DocFile = { file, name:file.name, size:fmtSize(file.size), status:'ready', progress:0 }
-    side === 'front' ? setFrontFile(info) : setBackFile(info)
+    if (side === 'front') setFrontFile(info)
+    else if (side === 'back') setBackFile(info)
+    else setLicenseFile(info)
   }
 
   const docTypes = [
@@ -95,13 +104,13 @@ function KYCUploadContent() {
     return true
   }
 
-  const uploadSide = async (docFile: DocFile, side: 'front'|'back', includeDob: boolean) => {
-    const setter = side === 'front' ? setFrontFile : setBackFile
+  const uploadSide = async (docFile: DocFile, side: 'front'|'back'|'license', includeDob: boolean) => {
+    const setter = side === 'front' ? setFrontFile : side === 'back' ? setBackFile : setLicenseFile
     setter(f => f ? { ...f, status: 'uploading', progress: 0 } : null)
 
     const form = new FormData()
-    form.append('doc_type', docType)
-    form.append('side', side)
+    form.append('doc_type', side === 'license' ? 'business_license' : docType)
+    form.append('side', side === 'license' ? 'front' : side)
     form.append('document', docFile.file)
     if (includeDob) form.append('date_of_birth', dob)
 
@@ -130,11 +139,18 @@ function KYCUploadContent() {
       setSubmitError(`Please upload a valid back ${sel.label} image before submitting.`)
       return
     }
+    if (isVendor && (!licenseFile || licenseError)) {
+      setSubmitError('Please upload your Business License before submitting.')
+      return
+    }
     setLoading(true)
     try {
       await uploadSide(frontFile, 'front', true)
       if (sel.sides === 2 && backFile) {
         await uploadSide(backFile, 'back', false)
+      }
+      if (isVendor && licenseFile) {
+        await uploadSide(licenseFile, 'license', false)
       }
       // Show in-page confirmation instead of navigating away —
       // the account is now pending subadmin review, not yet usable.
@@ -146,13 +162,15 @@ function KYCUploadContent() {
     }
   }
 
-  const UploadZone = ({ side, file, error }: { side:'front'|'back', file:DocFile|null, error:string }) => (
+  const UploadZone = ({ side, file, error, label }: { side:'front'|'back'|'license', file:DocFile|null, error:string, label?:string }) => {
+    const ref = side === 'front' ? frontRef : side === 'back' ? backRef : licenseRef
+    return (
     <div>
       <div className="upload-zone"
-        onClick={() => (side==='front'?frontRef:backRef).current?.click()}
+        onClick={() => ref.current?.click()}
         onDrop={e => { e.preventDefault(); const f = e.dataTransfer.files[0]; if(f) handleFile(f,side) }}
         onDragOver={e => e.preventDefault()}>
-        <input ref={side==='front'?frontRef:backRef} type="file" accept="image/jpeg,image/png,application/pdf" className="hidden"
+        <input ref={ref} type="file" accept="image/jpeg,image/png,application/pdf" className="hidden"
           onChange={e => { if(e.target.files?.[0]) handleFile(e.target.files[0],side) }}/>
         {file ? (
           <div style={{display:'flex',alignItems:'center',gap:'12px',textAlign:'left'}}>
@@ -178,7 +196,7 @@ function KYCUploadContent() {
           <>
             <div style={{fontSize:'32px',marginBottom:'8px'}}>☁️</div>
             <div style={{fontSize:'13px',fontWeight:500,color:'rgba(198,161,91,0.7)',marginBottom:'4px'}}>
-              Upload {side} of {sel.label}
+              {label || `Upload ${side} of ${sel.label}`}
             </div>
             <div style={{fontSize:'11px',color:'rgba(198,161,91,0.35)'}}>Drag & drop or click · JPG PNG PDF · max 5MB</div>
           </>
@@ -190,7 +208,8 @@ function KYCUploadContent() {
         </div>
       )}
     </div>
-  )
+    )
+  }
 
   // ── SUBMITTED / PENDING REVIEW STATE ──
   if (submitted) {
@@ -343,6 +362,19 @@ function KYCUploadContent() {
           {sel.sides === 2 && <UploadZone side="back" file={backFile} error={backError}/>}
         </div>
 
+        {/* ── BUSINESS LICENSE (vendors only, compulsory) ── */}
+        {isVendor && (
+          <div className="anim-fade-up-3" style={{marginBottom:'20px'}}>
+            <label className="field-label">
+              Business license <span style={{color:'rgba(220,38,38,0.7)'}}>*</span>
+            </label>
+            <p style={{fontSize:'11px',color:'rgba(198,161,91,0.4)',marginBottom:'8px'}}>
+              Required to verify your business is legally registered
+            </p>
+            <UploadZone side="license" file={licenseFile} error={licenseError} label="Upload your Business License"/>
+          </div>
+        )}
+
         {submitError && (
           <div className="anim-fade-up-3" style={{marginBottom:'16px',padding:'12px 14px',borderRadius:'10px',fontSize:'12px',color:'#fca5a5',
             background:'rgba(220,38,38,0.08)',border:'1px solid rgba(220,38,38,0.2)'}}>
@@ -357,7 +389,8 @@ function KYCUploadContent() {
             disabled={
               loading || !dob || !!dobError ||
               !frontFile || !!frontError ||
-              (sel.sides === 2 && (!backFile || !!backError))
+              (sel.sides === 2 && (!backFile || !!backError)) ||
+              (isVendor && (!licenseFile || !!licenseError))
             }
             className="btn-gold"
             style={{marginBottom:'10px'}}>
