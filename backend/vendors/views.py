@@ -19,7 +19,8 @@ from .models import (
     Availability,
     PortfolioImage,
     Review,
-    Notification
+    Notification,
+    VendorCategory
 )
 
 from .serializers import (
@@ -28,7 +29,8 @@ from .serializers import (
     AvailabilitySerializer,
     PortfolioImageSerializer,
     ReviewSerializer,
-    NotificationSerializer
+    NotificationSerializer,
+    VendorCategorySerializer
 )
 
 
@@ -61,6 +63,24 @@ class IsAgentOwnerOrReadOnly(BasePermission):
         return bool(agent) and agent.user_id == request.user.id
 
 
+class IsStaffOrReadOnly(BasePermission):
+    """Anyone can read; only subadmin/admin can create/edit/delete.
+    Used for platform-level settings (e.g. vendor categories) that have
+    no single "owner" to fall back on."""
+
+    def has_permission(self, request, view):
+        if request.method in SAFE_METHODS:
+            return True
+        return bool(
+            request.user
+            and request.user.is_authenticated
+            and request.user.role in ("subadmin", "admin")
+        )
+
+    def has_object_permission(self, request, view, obj):
+        return self.has_permission(request, view)
+
+
 class IsAgentOwner(BasePermission):
     """Owner-only, no public read — for private vendor data (notifications)."""
 
@@ -79,6 +99,29 @@ def _require_my_agent(request):
     if not agent:
         raise PermissionDenied("You need a vendor profile linked to this account first.")
     return agent
+
+
+# =========================
+# Vendor Category APIs
+# =========================
+# Admin-managed category taxonomy. Read is public (marketplace/registration
+# dropdowns), write is subadmin/admin only.
+
+class VendorCategoryListCreateView(ListCreateAPIView):
+    queryset = VendorCategory.objects.all()
+    serializer_class = VendorCategorySerializer
+    permission_classes = [IsStaffOrReadOnly]
+    # This is a small, bounded, admin-managed list (not user-generated
+    # content) — always return it in full rather than paginating, so
+    # marketplace/registration dropdowns never silently lose categories
+    # past the default PAGE_SIZE.
+    pagination_class = None
+
+
+class VendorCategoryDetailView(RetrieveUpdateDestroyAPIView):
+    queryset = VendorCategory.objects.all()
+    serializer_class = VendorCategorySerializer
+    permission_classes = [IsStaffOrReadOnly]
 
 
 # =========================
@@ -110,7 +153,7 @@ class VendorRegisterView(APIView):
             errors['contact'] = ['This field is required.']
         if not description:
             errors['description'] = ['This field is required.']
-        if category and category not in dict(ServiceAgent.CATEGORY_CHOICES):
+        if category and not VendorCategory.objects.filter(name=category, is_active=True).exists():
             errors['category'] = ['Not a recognised service category.']
         if errors:
             return Response(errors, status=status.HTTP_400_BAD_REQUEST)
