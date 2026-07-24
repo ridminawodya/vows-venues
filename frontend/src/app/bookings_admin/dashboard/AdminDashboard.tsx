@@ -259,6 +259,12 @@ export default function AdminDashboard({
             Open Vendor Portal
           </button>
           <button
+            onClick={() => onNavigate("preferences")}
+            className="border border-[#651D32]/30 text-[#651D32] px-6 py-3 rounded-2xl font-semibold hover:bg-white/60 transition-all"
+          >
+            Manage Wedding Preferences
+          </button>
+          <button
             onClick={() => onNavigate("reports")}
             className="bg-gradient-to-r from-[#651D32] to-[#C6A15B] text-[#3A0E24] px-8 py-3 rounded-2xl font-semibold hover:brightness-110 transition-all"
           >
