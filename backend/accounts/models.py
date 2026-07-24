@@ -92,9 +92,10 @@ class KYCDocument(models.Model):
         ('rejected', 'Rejected'),
     ]
     DOC_TYPES = [
-        ('nic',            'National Identity Card'),
-        ('passport',       'Passport'),
-        ('driver_license', 'Driver License'),
+        ('nic',               'National Identity Card'),
+        ('passport',          'Passport'),
+        ('driver_license',    'Driver License'),
+        ('business_license',  'Business License'),
     ]
 
     user         = models.ForeignKey(User, on_delete=models.CASCADE, related_name='kyc_documents')
