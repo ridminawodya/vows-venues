@@ -27,6 +27,27 @@ class ServiceCategory(models.Model):
 
 
 # ──────────────────────────────────────────────────────────────────────────
+# Per-category preference field definitions — admin-editable replacement for
+# the form fields/options that used to be hardcoded on the frontend (see
+# ServicePreference below). Seeded from that old hardcoded data by
+# 0014_seed_category_preference_fields.py.
+# ──────────────────────────────────────────────────────────────────────────
+class CategoryPreferenceField(models.Model):
+    category = models.ForeignKey(ServiceCategory, related_name="preference_fields", on_delete=models.CASCADE)
+    key = models.SlugField(max_length=40)          # e.g. "budget"
+    label = models.CharField(max_length=80)         # e.g. "Budget range"
+    options = models.JSONField(default=list)        # e.g. ["Under 500k", "500k–1M", ...]
+    order = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        unique_together = ("category", "key")
+        ordering = ["order", "id"]
+
+    def __str__(self):
+        return f"{self.category.label} — {self.label}"
+
+
+# ──────────────────────────────────────────────────────────────────────────
 # Couple — local mirror created once a wedding.CoupleProfile is confirmed
 # (see wedding/views.py's ConfirmCoupleView). couple_profile links back to
 # that real record so wedding-date/budget/district etc. are reachable from
@@ -136,9 +157,11 @@ class ServiceUnlock(models.Model):
 # ──────────────────────────────────────────────────────────────────────────
 # Per-service preference matching — each partner picks their own choices
 # (budget, style, district, ...) for a category; the frontend compares the
-# two sides to decide locked/matched/conflict. Field definitions themselves
-# live on the frontend (SERVICE_FIELDS), so `choices` is left as a free-form
-# key/value dict rather than duplicating that schema here.
+# two sides to decide locked/matched/conflict. Field/option definitions live
+# in CategoryPreferenceField above; `choices` here stays a free-form
+# key/value dict (keyed by CategoryPreferenceField.key) rather than a rigid
+# schema, since a couple's saved values shouldn't break if an admin edits
+# the field definitions later.
 # ──────────────────────────────────────────────────────────────────────────
 class ServicePreference(models.Model):
     couple = models.ForeignKey(Couple, related_name="service_preferences", on_delete=models.CASCADE)
