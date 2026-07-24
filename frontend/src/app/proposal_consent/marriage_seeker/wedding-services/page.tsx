@@ -14,6 +14,7 @@ import {
   setServicePreference,
   listAllVendorPackages,
   ServiceCategory,
+  CategoryPreferenceField,
   SuggestedPackage,
   UnlockStatus,
   Choices,
@@ -23,7 +24,7 @@ import {
 } from "../lib/weddingApi";
 import { WEDDING_ONLY_REQUEST_KEY } from "./WeddingServicesForm";
 import PartnerCard from "./PartnerCard";
-import { fieldsForCategory, norm, PreferenceField } from "@/lib/servicePreferenceFields";
+import { norm } from "@/lib/servicePreferenceFields";
 
 /* ------------------------------------------------------------------ */
 /*  Per-card preference matching                                       */
@@ -31,17 +32,26 @@ import { fieldsForCategory, norm, PreferenceField } from "@/lib/servicePreferenc
 /*    different choices -> conflict (locked, red flag)                 */
 /*    same choices      -> matched (unlocked -> search vendors)        */
 /*                                                                      */
-/*  Field definitions live in @/lib/servicePreferenceFields.ts so the  */
-/*  vendor package form (marketplace/vendor-dashboard/packages) offers */
-/*  the exact same per-category fields and stays in sync.              */
+/*  Field definitions are admin-managed (CategoryPreferenceField, served   */
+/*  nested on each ServiceCategory) rather than hardcoded here — see      */
+/*  bookings_admin/preferences for the admin CRUD panel.                  */
 /* ------------------------------------------------------------------ */
 
-type Field = PreferenceField;
+type Field = CategoryPreferenceField;
 type Pref = ServicePreferenceEntry;
 type PrefMap = ServicePreferenceMap;
 type CardStatus = "locked" | "conflict" | "matched";
 
-const fieldsFor = fieldsForCategory;
+// Same fallback used server-side for categories an admin hasn't defined
+// fields for yet, so a category with an empty preference_fields list still
+// behaves like "needs input" instead of instantly showing as matched.
+const DEFAULT_PREFERENCE_FIELDS: Field[] = [
+  { id: -1, key: "budget", label: "Budget range", options: ["Low", "Medium", "High"], order: 0 },
+  { id: -2, key: "priority", label: "Priority", options: ["Nice to have", "Important", "Must have"], order: 1 },
+];
+
+const fieldsFor = (category: ServiceCategory): Field[] =>
+  category.preference_fields.length > 0 ? category.preference_fields : DEFAULT_PREFERENCE_FIELDS;
 
 /* Maps a wedding-services category label to the vendor-marketplace
    `category` taxonomy (vendors.ServiceAgent.CATEGORY_CHOICES) — these are
@@ -86,8 +96,8 @@ function rankPackagesForConflict(packages: VendorPackage[], fields: Field[], you
   return scored.map((s) => s.pkg);
 }
 
-function getCardStatus(label: string, pref?: Pref): CardStatus {
-  const fields = fieldsFor(label);
+function getCardStatus(category: ServiceCategory, pref?: Pref): CardStatus {
+  const fields = fieldsFor(category);
   const you = pref?.you || {};
   const partner = pref?.partner || {};
   const bothDone = fields.every((f) => you[f.key] && partner[f.key]);
@@ -127,10 +137,10 @@ function PreferenceModal({ category, pref, onSave, onClose, error }: {
   onClose: () => void;
   error?: string | null;
 }) {
-  const fields = fieldsFor(category.label);
+  const fields = fieldsFor(category);
   const you = pref?.you || {};
   const partner = pref?.partner || {};
-  const status = getCardStatus(category.label, pref);
+  const status = getCardStatus(category, pref);
 
   const setYou = (key: string, value: string) => {
     onSave(String(category.id), { ...you, [key]: value });
@@ -503,7 +513,7 @@ export default function WeddingServicesPage() {
   // NEW: status per card + counters
   const cardStatuses = useMemo(() => {
     const map: Record<string, CardStatus> = {};
-    categories.forEach((c) => { map[String(c.id)] = getCardStatus(c.label, prefs[String(c.id)]); });
+    categories.forEach((c) => { map[String(c.id)] = getCardStatus(c, prefs[String(c.id)]); });
     return map;
   }, [categories, prefs]);
 

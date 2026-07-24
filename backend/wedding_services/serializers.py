@@ -3,6 +3,7 @@ from rest_framework import serializers
 
 from .models import (
     ServiceCategory,
+    CategoryPreferenceField,
     Couple,
     WeddingServiceRequest,
     ServiceUnlock,
@@ -17,10 +18,36 @@ from .models import (
 User = get_user_model()
 
 
+class CategoryPreferenceFieldSerializer(serializers.ModelSerializer):
+    """Nested, read-only shape embedded in ServiceCategorySerializer."""
+    class Meta:
+        model = CategoryPreferenceField
+        fields = ["id", "key", "label", "options", "order"]
+
+
+class CategoryPreferenceFieldAdminSerializer(serializers.ModelSerializer):
+    """Standalone CRUD shape for the booking-admin preference-field panel."""
+    class Meta:
+        model = CategoryPreferenceField
+        fields = ["id", "category", "key", "label", "options", "order"]
+
+
 class ServiceCategorySerializer(serializers.ModelSerializer):
+    # Named after the model's related_name, not "fields" — that name is
+    # reserved by DRF's Serializer.fields property and would break here.
+    preference_fields = CategoryPreferenceFieldSerializer(many=True, read_only=True)
+
     class Meta:
         model = ServiceCategory
-        fields = ["id", "key", "label", "icon", "description", "order"]
+        fields = ["id", "key", "label", "icon", "description", "order", "preference_fields"]
+
+
+class ServiceCategoryAdminSerializer(serializers.ModelSerializer):
+    """Standalone CRUD shape for the booking-admin categories panel — lets
+    admin add/edit/delete a whole card, not just its preference fields."""
+    class Meta:
+        model = ServiceCategory
+        fields = ["id", "key", "label", "icon", "description", "order", "is_active"]
 
 
 class WeddingServiceRequestSerializer(serializers.ModelSerializer):

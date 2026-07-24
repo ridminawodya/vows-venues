@@ -12,6 +12,14 @@
 
 import apiInstance from "@/lib/api";
 
+export interface CategoryPreferenceField {
+  id: number;
+  key: string;
+  label: string;
+  options: string[];
+  order: number;
+}
+
 export interface ServiceCategory {
   id: number;
   key: string;
@@ -19,6 +27,7 @@ export interface ServiceCategory {
   icon: string;
   description: string;
   order: number;
+  preference_fields: CategoryPreferenceField[];
 }
 
 export interface WeddingServiceRequestPayload {
