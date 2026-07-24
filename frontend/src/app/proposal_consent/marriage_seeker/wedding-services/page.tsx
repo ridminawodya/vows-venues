@@ -26,25 +26,17 @@ import { WEDDING_ONLY_REQUEST_KEY } from "./WeddingServicesForm";
 import PartnerCard from "./PartnerCard";
 import { norm } from "@/lib/servicePreferenceFields";
 
-/* ------------------------------------------------------------------ */
-/*  Per-card preference matching                                       */
-/*  Both partners pick preferences inside a card's form.               */
-/*    different choices -> conflict (locked, red flag)                 */
-/*    same choices      -> matched (unlocked -> search vendors)        */
-/*                                                                      */
-/*  Field definitions are admin-managed (CategoryPreferenceField, served   */
-/*  nested on each ServiceCategory) rather than hardcoded here — see      */
-/*  bookings_admin/preferences for the admin CRUD panel.                  */
-/* ------------------------------------------------------------------ */
-
 type Field = CategoryPreferenceField;
 type Pref = ServicePreferenceEntry;
 type PrefMap = ServicePreferenceMap;
 type CardStatus = "locked" | "conflict" | "soft_conflict" | "matched";
 
-// Same fallback used server-side for categories an admin hasn't defined
-// fields for yet, so a category with an empty preference_fields list still
-// behaves like "needs input" instead of instantly showing as matched.
+// Field/option definitions are admin-managed (CategoryPreferenceField,
+// served nested on each ServiceCategory) rather than hardcoded — see
+// bookings_admin/preferences for the admin CRUD panel. Same fallback used
+// server-side for categories an admin hasn't defined fields for yet, so an
+// empty preference_fields list still behaves like "needs input" instead of
+// instantly showing as matched.
 const DEFAULT_PREFERENCE_FIELDS: Field[] = [
   { id: -1, key: "budget", label: "Budget range", options: ["Low", "Medium", "High"], order: 0 },
   { id: -2, key: "priority", label: "Priority", options: ["Nice to have", "Important", "Must have"], order: 1 },
