@@ -1,7 +1,14 @@
+from django.urls import path
 from rest_framework.routers import DefaultRouter
-from .views import PaymentViewSet
- 
+from .views import PaymentViewSet, PayoutListView, PayoutReleaseView
+
 router = DefaultRouter()
 router.register(r'', PaymentViewSet, basename='payment')
- 
-urlpatterns = router.urls
+
+# Must come before router.urls — the router's detail route
+# (^(?P<pk>[^/.]+)/$) would otherwise swallow the literal "payouts/" path
+# as if pk="payouts".
+urlpatterns = [
+    path('payouts/', PayoutListView.as_view()),
+    path('payouts/<int:pk>/release/', PayoutReleaseView.as_view()),
+] + router.urls

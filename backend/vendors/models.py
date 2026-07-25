@@ -271,6 +271,32 @@ class Review(models.Model):
         related_name="reviews"
     )
 
+    # Ties a review to the real completed booking it came from, instead of
+    # trusting the free-text customer_name below.
+    engagement = models.OneToOneField(
+        "engagements.Engagement",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="review",
+    )
+
+    reviewer = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="reviews_written",
+    )
+
+    package = models.ForeignKey(
+        "ServicePackage",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="reviews",
+    )
+
     customer_name = models.CharField(
         max_length=100
     )
