@@ -11,8 +11,8 @@
  * Keyed by normalized category label (see `norm`). Vendor registration
  * category names (Decoration, Music, Dress, Venue, ...) don't match the
  * wedding-services category labels (Decorations, Music & DJ, Wedding
- * Dress, Hotel Booking, ...) word-for-word, so both spellings point at
- * the same field array below.
+ * Dress, ...) word-for-word, so both spellings point at the same field
+ * array below.
  */
 
 export type PreferenceField = { key: string; label: string; options: string[] };
@@ -24,7 +24,7 @@ const dowryPlanning: PreferenceField[] = [
   { key: "type", label: "Type", options: ["Cash", "Property", "Mixed"] },
 ];
 
-const hotelBooking: PreferenceField[] = [
+const venue: PreferenceField[] = [
   { key: "district", label: "District", options: ["Colombo", "Kandy", "Galle", "Negombo"] },
   { key: "rating", label: "Star rating", options: ["3 Star", "4 Star", "5 Star"] },
 ];
@@ -87,7 +87,6 @@ const planning: PreferenceField[] = [
 export const SERVICE_PREFERENCE_FIELDS: Record<string, PreferenceField[]> = {
   // Wedding-services (marriage seeker) category labels
   dowryplanning: dowryPlanning,
-  hotelbooking: hotelBooking,
   photography,
   catering,
   transport,
@@ -104,7 +103,7 @@ export const SERVICE_PREFERENCE_FIELDS: Record<string, PreferenceField[]> = {
   decoration: decorations,
   music: musicDj,
   dress: weddingDress,
-  venue: hotelBooking,
+  venue,
   makeup,
   planning,
 };

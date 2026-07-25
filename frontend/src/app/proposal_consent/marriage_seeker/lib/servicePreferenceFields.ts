@@ -8,7 +8,7 @@ export interface PreferenceField {
 /**
  * Normalizes the category label to match our VENDOR_CATEGORY_MAP keys.
  * Removes spaces, special characters, and converts to lowercase.
- * Example: "Hotel Booking" -> "hotelbooking"
+ * Example: "Venue" -> "venue"
  */
 export function norm(label: string): string {
   return label.toLowerCase().replace(/[^a-z0-9]/g, "");

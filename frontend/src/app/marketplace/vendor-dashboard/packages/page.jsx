@@ -17,12 +17,11 @@ const singularize = (s) => (s.endsWith("s") ? s.slice(0, -1) : s);
 // vendor category and "Dancings" as a wedding-services category has no
 // database link between the two. This table is only needed as an override
 // for the handful of cases where the labels genuinely differ (e.g. vendor
-// "Venue" vs wedding-services "Hotel Booking"/"Reception Hall"); for every
-// other category — including any an admin adds later — fieldsForCategory
-// below matches directly on label text so new categories stay in sync
-// without a code change here.
+// "Venue" vs wedding-services "Reception Hall"); for every other category —
+// including any an admin adds later — fieldsForCategory below matches
+// directly on label text so new categories stay in sync without a code
+// change here.
 const VENDOR_TO_SERVICE_KEY = {
-  venue: "venue",           // wedding-services label is "Hotel Booking"
   planning: "planner",      // wedding-services label is "Wedding Planner"
   music: "music",           // wedding-services label is "Music & DJ"
   dress: "dress",           // wedding-services label is "Wedding Dress"
@@ -66,8 +65,8 @@ export default function PackagesPage() {
     const key = normalize(vendorCategoryLabel);
 
     // 1) Explicit alias for the handful of categories whose vendor-facing
-    //    and wedding-services labels genuinely differ (e.g. "Venue" vs
-    //    "Hotel Booking").
+    //    and wedding-services labels genuinely differ (e.g. "Planning" vs
+    //    "Wedding Planner").
     const aliasedKey = VENDOR_TO_SERVICE_KEY[key];
     let match = aliasedKey && serviceCategories.find((c) => c.key === aliasedKey);
 

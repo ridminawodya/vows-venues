@@ -49,7 +49,7 @@ const fieldsFor = (category: ServiceCategory): Field[] =>
   category.preference_fields.length > 0 ? category.preference_fields : DEFAULT_PREFERENCE_FIELDS;
 
 const VENDOR_CATEGORY_MAP: Record<string, string> = {
-  hotelbooking: "Venue",
+  venue: "Venue",
   receptionhall: "Venue",
   photography: "Photography",
   catering: "Catering",
@@ -97,7 +97,45 @@ function rankPackagesForConflict(packages: VendorPackage[], fields: Field[], you
   return scored.map((s) => s.pkg);
 }
 
+// For an already-unlocked ("matched") category, every field has a single
+// settled value: equal on both sides, or the "hard" side's choice when one
+// partner was flexible. Only packages mentioning every settled value should
+// be offered — this is what actually gates the post-unlock package list.
+function resolveEffectiveValue(f: Field, you: Choices, partner: Choices): string | undefined {
+  const a = you[f.key];
+  const b = partner[f.key];
+  if (!a || !b) return a || b;
+  if (a === b) return a;
+  const pA = you[`${f.key}_priority`] === "hard" ? "hard" : "soft";
+  return pA === "hard" ? a : b;
+}
+
+function filterPackagesByPreferences(packages: VendorPackage[], fields: Field[], you: Choices, partner: Choices): VendorPackage[] {
+  const effectiveValues = fields
+    .map((f) => resolveEffectiveValue(f, you, partner))
+    .filter((v): v is string => !!v)
+    .map((v) => v.toLowerCase());
+
+  if (effectiveValues.length === 0) return packages;
+
+  return packages.filter((pkg) => {
+    const haystack = `${pkg.name || ""} ${pkg.category_details || ""} ${pkg.description || ""} ${pkg.inclusions || ""}`.toLowerCase();
+    return effectiveValues.every((v) => haystack.includes(v));
+  });
+}
+
 const isDowryCategory = (category: ServiceCategory) => category.key === "dowry";
+
+// A package's `category` is vendor free text and can be a joined list like
+// "Venue, Catering" when one package spans multiple category rows in the
+// vendor dashboard — so this must be a membership check, not an exact match.
+function packageInVendorCategory(pkg: VendorPackage, vendorCategory: string): boolean {
+  const target = vendorCategory.toLowerCase();
+  return (pkg.category || "")
+    .split(",")
+    .map((c) => c.trim().toLowerCase())
+    .includes(target);
+}
 
 function getCardStatus(category: ServiceCategory, pref?: Pref): CardStatus {
   if (isDowryCategory(category)) {
@@ -387,6 +425,7 @@ function PreferenceModal({ category, pref, onSave, onClose, error }: {
   const [requestNotes, setRequestNotes] = useState("");
   const [submittingRequest, setSubmittingRequest] = useState(false);
   const [requestError, setRequestError] = useState<string | null>(null);
+  const [hadUnfilteredMatches, setHadUnfilteredMatches] = useState(false);
 
   const browseMatchedPackages = async () => {
     setBrowsingMatched(true);
@@ -398,9 +437,11 @@ function PreferenceModal({ category, pref, onSave, onClose, error }: {
       ]);
       const vendorCategory = VENDOR_CATEGORY_MAP[norm(category.label)];
       const inCategory = vendorCategory
-        ? all.filter((p) => p.category?.toLowerCase() === vendorCategory.toLowerCase())
+        ? all.filter((p) => packageInVendorCategory(p, vendorCategory))
         : all;
-      setMatchedPackages(inCategory);
+      const matchingPreferences = filterPackagesByPreferences(inCategory, fields, you, partner);
+      setHadUnfilteredMatches(inCategory.length > 0 && matchingPreferences.length === 0);
+      setMatchedPackages(matchingPreferences);
       setHeldPackageIds(heldIds);
     } catch (err) {
       console.error("Failed to load vendor packages", err);
@@ -430,7 +471,7 @@ function PreferenceModal({ category, pref, onSave, onClose, error }: {
       const all = await listAllVendorPackages();
       const vendorCategory = VENDOR_CATEGORY_MAP[norm(category.label)];
       const inCategory = vendorCategory
-        ? all.filter((p) => p.category?.toLowerCase() === vendorCategory.toLowerCase())
+        ? all.filter((p) => packageInVendorCategory(p, vendorCategory))
         : all;
       setPackages(rankPackagesForConflict(inCategory, fields, you, partner));
     } catch (err) {
@@ -799,7 +840,9 @@ function PreferenceModal({ category, pref, onSave, onClose, error }: {
                 </>
               ) : (
                 <p className="text-sm" style={{ color: "var(--text-muted)" }}>
-                  No {category.label.toLowerCase()} vendor packages are listed yet — check back soon.
+                  {hadUnfilteredMatches
+                    ? `No ${category.label.toLowerCase()} packages match what you and your partner agreed on yet — check back soon.`
+                    : `No ${category.label.toLowerCase()} vendor packages are listed yet — check back soon.`}
                 </p>
               )}
 
