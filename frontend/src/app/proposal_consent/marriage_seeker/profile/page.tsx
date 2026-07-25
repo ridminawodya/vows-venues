@@ -3,7 +3,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Camera, Save, User as UserIcon, Loader2 } from "lucide-react";
 
-import DashboardShell from "../../DashboardShell";
 import apiInstance from "@/lib/api";
 
 interface ProfileForm {
@@ -130,17 +129,14 @@ export default function ProfilePage() {
 
   if (loading) {
     return (
-      <DashboardShell>
-        <div className="flex items-center justify-center h-64" style={{ color: "var(--text-muted)" }}>
-          <Loader2 className="w-6 h-6 animate-spin mr-2" /> Loading your profile...
-        </div>
-      </DashboardShell>
+      <div className="flex items-center justify-center h-64" style={{ color: "var(--text-muted)" }}>
+        <Loader2 className="w-6 h-6 animate-spin mr-2" /> Loading your profile...
+      </div>
     );
   }
 
   return (
-    <DashboardShell>
-      <div className="rounded-3xl p-6 border border-white/10 max-w-4xl mx-auto w-full" style={{ background: "var(--bg-card)" }}>
+    <div className="rounded-3xl p-6 border border-white/10 max-w-4xl mx-auto w-full" style={{ background: "var(--bg-card)" }}>
         <div className="flex items-center gap-3 mb-6">
           <div className="w-10 h-10 rounded-xl flex items-center justify-center" style={{ background: "var(--gold-soft)" }}>
             <UserIcon className="w-5 h-5" style={{ color: "var(--gold)" }} />
@@ -211,7 +207,6 @@ export default function ProfilePage() {
           {saving ? "Saving..." : "Save Changes"}
         </button>
       </div>
-    </DashboardShell>
   );
 }
 

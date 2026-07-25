@@ -1,45 +1,39 @@
 "use client";
 
-import React from "react";
-import { Bell, Heart, CheckCircle, AlertTriangle, X } from "lucide-react";
+import { useEffect, type RefObject } from "react";
+import {
+  Bell,
+  Heart,
+  MessageCircle,
+  Sparkles,
+  CheckCircle2,
+  AlertTriangle,
+  Loader2,
+} from "lucide-react";
 
-export interface NotificationItem {
-  id: string;
-  type: "proposal" | "consent" | "alert";
-  title: string;
-  message: string;
-  timestamp: string;
-  read: boolean;
-}
+import type { NotificationItem, NotificationKind } from "./AppStateContext";
 
 interface NotificationDropdownProps {
   notifications: NotificationItem[];
   isOpen: boolean;
   setIsOpen: (isOpen: boolean) => void;
   markAllAsRead: () => void;
+  markNotificationRead: (id: string) => void;
+  refreshNotifications: () => void;
+  notificationsLoading: boolean;
   unreadCount: number;
-  dropdownRef: React.RefObject<HTMLDivElement | null>;
+  dropdownRef: RefObject<HTMLDivElement | null>;
 }
 
-const typeConfig = {
-  proposal: {
-    icon: Heart,
-    bg: "bg-rose-50",
-    iconColor: "text-[#a93c49]",
-    fill: true,
-  },
-  consent: {
-    icon: CheckCircle,
-    bg: "bg-emerald-50",
-    iconColor: "text-emerald-600",
-    fill: false,
-  },
-  alert: {
-    icon: AlertTriangle,
-    bg: "bg-amber-50",
-    iconColor: "text-amber-500",
-    fill: false,
-  },
+const typeConfig: Record<NotificationKind, { icon: typeof Bell; fill?: boolean }> = {
+  proposal: { icon: Heart, fill: true },
+  match: { icon: Heart, fill: true },
+  like: { icon: Heart, fill: false },
+  consent: { icon: CheckCircle2 },
+  approval: { icon: CheckCircle2 },
+  message: { icon: MessageCircle },
+  system: { icon: Sparkles },
+  alert: { icon: AlertTriangle },
 };
 
 export default function NotificationBell({
@@ -47,31 +41,52 @@ export default function NotificationBell({
   isOpen,
   setIsOpen,
   markAllAsRead,
+  markNotificationRead,
+  refreshNotifications,
+  notificationsLoading,
   unreadCount,
   dropdownRef,
 }: NotificationDropdownProps) {
+  // Every open — including the very first click — pulls fresh data from the
+  // real backend, so the bell never shows stale state.
+  useEffect(() => {
+    if (isOpen) refreshNotifications();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOpen]);
+
   return (
     <div className="relative" ref={dropdownRef}>
-      {/* Bell button */}
+      {/* Bell button — always a bold gradient so it never washes out
+          against a light header, with a soft pulsing ring while there's
+          something unread. */}
       <button
         onClick={() => setIsOpen(!isOpen)}
-        className={`group relative w-10 h-10 flex items-center justify-center rounded-xl border cursor-pointer transition-all duration-200 ${
-          isOpen
-            ? "bg-white text-[#a93c49] border-[#eaa488] shadow-md scale-95"
-            : "bg-white/10 border-white/10 text-white/80 hover:bg-white/20 hover:scale-105"
+        className={`group relative w-11 h-11 flex items-center justify-center rounded-2xl cursor-pointer transition-all duration-200 ${
+          isOpen ? "scale-95" : "hover:scale-110 hover:-translate-y-0.5"
         }`}
+        style={{
+          background: isOpen
+            ? "var(--bg-card)"
+            : "linear-gradient(135deg, var(--gold) 0%, var(--purple) 100%)",
+          boxShadow: isOpen
+            ? "0 0 0 2px var(--gold) inset"
+            : "0 4px 14px rgba(230, 63, 136, 0.45)",
+          animation: unreadCount > 0 && !isOpen ? "bell-pulse-ring 2.2s ease-out infinite" : undefined,
+        }}
         aria-label="Notifications"
       >
         <Bell
-          className={`w-4 h-4 transition-transform ${
-            unreadCount > 0 && !isOpen ? "animate-[swing_1s_ease-in-out_infinite]" : ""
+          className={`w-[18px] h-[18px] transition-transform ${
+            unreadCount > 0 && !isOpen ? "animate-[swing_2s_ease-in-out_infinite]" : ""
           }`}
-          style={unreadCount > 0 && !isOpen ? {
-            animation: "swing 2s ease-in-out infinite",
-          } : undefined}
+          style={{ color: isOpen ? "var(--gold)" : "white" }}
+          strokeWidth={2.4}
         />
         {unreadCount > 0 && (
-          <span className="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] bg-[#eaa488] text-[#a93c49] rounded-full flex items-center justify-center text-[9px] font-black shadow-md border-2 border-[#a93c49] px-0.5">
+          <span
+            className="absolute -top-1.5 -right-1.5 min-w-[19px] h-[19px] rounded-full flex items-center justify-center text-[10px] font-black shadow-md border-2 px-0.5"
+            style={{ background: "white", color: "var(--purple)", borderColor: "var(--gold)" }}
+          >
             {unreadCount > 9 ? "9+" : unreadCount}
           </span>
         )}
@@ -79,84 +94,91 @@ export default function NotificationBell({
 
       {/* Dropdown */}
       {isOpen && (
-        <div className="absolute right-0 top-full mt-3 w-[340px] bg-white border border-zinc-200/80 rounded-2xl shadow-2xl z-50 overflow-hidden origin-top-right animate-in fade-in slide-in-from-top-2 duration-150">
+        <div
+          className="absolute right-0 top-full mt-3 w-[360px] border rounded-2xl shadow-2xl z-50 overflow-hidden origin-top-right animate-in fade-in slide-in-from-top-2 duration-150"
+          style={{ background: "var(--bg-card)", borderColor: "rgba(255,255,255,0.1)" }}
+        >
           {/* Header */}
-          <div className="px-4 py-3.5 border-b border-zinc-100 bg-gradient-to-r from-[#a93c49] to-[#3b1012] flex items-center justify-between">
+          <div
+            className="px-4 py-3.5 flex items-center justify-between"
+            style={{ background: "linear-gradient(135deg, var(--purple) 0%, var(--gold) 100%)" }}
+          >
             <div className="flex items-center gap-2.5">
-              <Bell className="w-4 h-4 text-[#eaa488]" />
+              <Bell className="w-4 h-4 text-white" />
               <span className="text-xs font-black uppercase tracking-wider text-white">
                 Notifications
               </span>
               {unreadCount > 0 && (
-                <span className="px-2 py-0.5 bg-[#eaa488] text-[#a93c49] rounded-full text-[10px] font-black">
+                <span className="px-2 py-0.5 bg-white/25 text-white rounded-full text-[10px] font-black">
                   {unreadCount} new
                 </span>
               )}
             </div>
-            <div className="flex items-center gap-2">
-              {unreadCount > 0 && (
-                <button
-                  onClick={markAllAsRead}
-                  className="text-[11px] text-white/60 hover:text-white font-bold transition-colors"
-                >
-                  Mark all read
-                </button>
-              )}
+            {unreadCount > 0 && (
               <button
-                onClick={() => setIsOpen(false)}
-                className="w-6 h-6 rounded-lg bg-white/10 hover:bg-white/20 flex items-center justify-center transition-colors"
+                onClick={markAllAsRead}
+                className="text-[11px] text-white/75 hover:text-white font-bold transition-colors"
               >
-                <X className="w-3 h-3 text-white/70" />
+                Mark all read
               </button>
-            </div>
+            )}
           </div>
 
           {/* List */}
-          <div className="max-h-[320px] overflow-y-auto divide-y divide-zinc-50">
-            {notifications.length === 0 ? (
+          <div className="max-h-[360px] overflow-y-auto divide-y" style={{ borderColor: "rgba(255,255,255,0.06)" }}>
+            {notificationsLoading && notifications.length === 0 ? (
+              <div className="py-12 flex items-center justify-center">
+                <Loader2 className="w-5 h-5 animate-spin" style={{ color: "var(--gold)" }} />
+              </div>
+            ) : notifications.length === 0 ? (
               <div className="py-12 text-center flex flex-col items-center gap-3">
-                <div className="w-12 h-12 rounded-2xl bg-zinc-100 flex items-center justify-center">
-                  <Bell className="w-6 h-6 text-zinc-300" />
+                <div className="w-12 h-12 rounded-2xl flex items-center justify-center" style={{ background: "var(--bg-input)" }}>
+                  <Bell className="w-6 h-6" style={{ color: "var(--text-faint)" }} />
                 </div>
-                <p className="text-xs text-zinc-400 font-medium">All caught up! No notifications.</p>
+                <p className="text-xs font-medium" style={{ color: "var(--text-faint)" }}>All caught up! No notifications.</p>
               </div>
             ) : (
               notifications.map((notif) => {
-                const cfg = typeConfig[notif.type];
+                const cfg = typeConfig[notif.type] ?? typeConfig.system;
                 const Icon = cfg.icon;
                 return (
-                  <div
+                  <button
                     key={notif.id}
-                    className={`px-4 py-3.5 flex gap-3 hover:bg-zinc-50/80 transition-colors cursor-default ${
-                      !notif.read ? "bg-amber-50/40" : ""
-                    }`}
+                    onClick={() => markNotificationRead(notif.id)}
+                    className="w-full text-left px-4 py-3.5 flex gap-3 transition-colors cursor-default hover:bg-white/5"
+                    style={!notif.read ? { background: "var(--gold-soft)" } : undefined}
                   >
                     {/* Unread dot */}
-                    {!notif.read && (
-                      <div className="w-1.5 h-1.5 rounded-full bg-[#eaa488] flex-shrink-0 mt-1.5" />
+                    {!notif.read ? (
+                      <div className="w-1.5 h-1.5 rounded-full flex-shrink-0 mt-1.5" style={{ background: "var(--gold)" }} />
+                    ) : (
+                      <div className="w-1.5 flex-shrink-0" />
                     )}
-                    {notif.read && <div className="w-1.5 flex-shrink-0" />}
 
                     {/* Icon */}
-                    <div className={`w-8 h-8 rounded-xl ${cfg.bg} flex items-center justify-center flex-shrink-0`}>
-                      <Icon
-                        className={`w-4 h-4 ${cfg.iconColor} ${cfg.fill ? "fill-current" : ""}`}
-                      />
+                    <div
+                      className="w-8 h-8 rounded-xl flex items-center justify-center flex-shrink-0"
+                      style={{ background: "var(--gold-soft)" }}
+                    >
+                      <Icon className="w-4 h-4" style={{ color: "var(--gold)" }} fill={cfg.fill ? "var(--gold)" : "none"} />
                     </div>
 
                     {/* Content */}
                     <div className="flex-1 min-w-0">
-                      <p className={`text-xs font-bold text-zinc-900 leading-tight ${!notif.read ? "text-zinc-900" : "text-zinc-600"}`}>
+                      <p
+                        className="text-xs font-bold leading-tight"
+                        style={{ color: "var(--text-primary)" }}
+                      >
                         {notif.title}
                       </p>
-                      <p className="text-[11px] text-zinc-500 leading-relaxed mt-0.5 line-clamp-2">
+                      <p className="text-[11px] leading-relaxed mt-0.5 line-clamp-2" style={{ color: "var(--text-muted)" }}>
                         {notif.message}
                       </p>
-                      <span className="text-[10px] text-zinc-400 font-medium block mt-1">
+                      <span className="text-[10px] font-medium block mt-1" style={{ color: "var(--text-faint)" }}>
                         {notif.timestamp}
                       </span>
                     </div>
-                  </div>
+                  </button>
                 );
               })
             )}
@@ -164,24 +186,14 @@ export default function NotificationBell({
 
           {/* Footer */}
           {notifications.length > 0 && (
-            <div className="px-4 py-3 border-t border-zinc-100 bg-zinc-50/50">
-              <p className="text-center text-[11px] text-zinc-400 font-medium">
+            <div className="px-4 py-3 border-t" style={{ borderColor: "rgba(255,255,255,0.06)", background: "var(--bg-input)" }}>
+              <p className="text-center text-[11px] font-medium" style={{ color: "var(--text-faint)" }}>
                 Showing {notifications.length} notification{notifications.length !== 1 ? "s" : ""}
               </p>
             </div>
           )}
         </div>
       )}
-
-      <style jsx>{`
-        @keyframes swing {
-          0%, 100% { transform: rotate(0deg); }
-          20% { transform: rotate(15deg); }
-          40% { transform: rotate(-12deg); }
-          60% { transform: rotate(8deg); }
-          80% { transform: rotate(-6deg); }
-        }
-      `}</style>
     </div>
   );
 }

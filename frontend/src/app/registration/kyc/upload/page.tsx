@@ -1,29 +1,35 @@
 'use client'
-import { useState, useRef } from 'react'
-import { useRouter } from 'next/navigation'
+import { useState, useRef, Suspense } from 'react'
+import { useRouter, useSearchParams } from 'next/navigation'
 import AuthLayout from '@/components/layout/AuthLayout'
-import api from '@/lib/api'
+import apiInstance from '@/lib/api'
 
-interface DocFile { name:string; size:string; status:'uploading'|'done' }
+interface DocFile { file: File; name:string; size:string; status:'ready'|'uploading'|'done'; progress:number }
 
 const MAX_FILE_SIZE = 5 * 1024 * 1024 // 5MB
 const ALLOWED_TYPES = ['image/jpeg', 'image/jpg', 'image/png', 'application/pdf']
 const ALLOWED_EXT   = ['.jpg', '.jpeg', '.png', '.pdf']
 
-export default function KYCUploadPage() {
+function KYCUploadContent() {
   const router = useRouter()
+  const params = useSearchParams()
+  const next = params.get('next')
+  const isVendor = params.get('role') === 'vendor'
   const [docType, setDocType]     = useState('nic')
   const [frontFile, setFrontFile] = useState<DocFile|null>(null)
   const [backFile,  setBackFile]  = useState<DocFile|null>(null)
   const [frontError, setFrontError] = useState('')
   const [backError,  setBackError]  = useState('')
+  const [licenseFile, setLicenseFile]   = useState<DocFile|null>(null)
+  const [licenseError, setLicenseError] = useState('')
   const [dob, setDob]             = useState('')
   const [dobError, setDobError]   = useState('')
   const [loading, setLoading]     = useState(false)
   const [submitError, setSubmitError] = useState('')
   const [submitted, setSubmitted] = useState(false)
-  const frontRef = useRef<HTMLInputElement>(null)
-  const backRef  = useRef<HTMLInputElement>(null)
+  const frontRef   = useRef<HTMLInputElement>(null)
+  const backRef    = useRef<HTMLInputElement>(null)
+  const licenseRef = useRef<HTMLInputElement>(null)
 
   const fmtSize = (b:number) => b < 1048576 ? (b/1024).toFixed(0)+' KB' : (b/1048576).toFixed(1)+' MB'
 
@@ -37,32 +43,32 @@ export default function KYCUploadPage() {
     return ''
   }
 
-  const handleFile = (file:File, side:'front'|'back') => {
+  const handleFile = (file:File, side:'front'|'back'|'license') => {
     const err = validateFile(file)
     if (err) {
       if (side === 'front') { setFrontError(err); setFrontFile(null) }
-      else { setBackError(err); setBackFile(null) }
+      else if (side === 'back') { setBackError(err); setBackFile(null) }
+      else { setLicenseError(err); setLicenseFile(null) }
       // reset the input so re-selecting the same bad file re-triggers onChange
-      if (side === 'front' && frontRef.current) frontRef.current.value = ''
-      if (side === 'back'  && backRef.current)  backRef.current.value  = ''
+      if (side === 'front'   && frontRef.current)   frontRef.current.value   = ''
+      if (side === 'back'    && backRef.current)    backRef.current.value    = ''
+      if (side === 'license' && licenseRef.current) licenseRef.current.value = ''
       return
     }
     if (side === 'front') setFrontError('')
-    else setBackError('')
+    else if (side === 'back') setBackError('')
+    else setLicenseError('')
 
-    const info:DocFile = { name:file.name, size:fmtSize(file.size), status:'uploading' }
-    side === 'front' ? setFrontFile(info) : setBackFile(info)
-    setTimeout(() => {
-      side === 'front'
-        ? setFrontFile(f => f ? {...f, status:'done'} : null)
-        : setBackFile(f  => f ? {...f, status:'done'} : null)
-    }, 1200)
+    const info:DocFile = { file, name:file.name, size:fmtSize(file.size), status:'ready', progress:0 }
+    if (side === 'front') setFrontFile(info)
+    else if (side === 'back') setBackFile(info)
+    else setLicenseFile(info)
   }
 
   const docTypes = [
-    { value:'nic',      icon:'🪪', label:'NIC',      sides:2 },
-    { value:'passport', icon:'📕', label:'Passport', sides:1 },
-    { value:'licence',  icon:'🚗', label:'Licence',  sides:2 },
+    { value:'nic',            icon:'🪪', label:'NIC',            sides:2 },
+    { value:'passport',       icon:'📕', label:'Passport',       sides:1 },
+    { value:'driver_license', icon:'🚗', label:'Driver License', sides:2 },
   ]
   const sel = docTypes.find(d => d.value === docType)!
 
@@ -98,34 +104,53 @@ export default function KYCUploadPage() {
     return true
   }
 
+  const uploadSide = async (docFile: DocFile, side: 'front'|'back'|'license', includeDob: boolean) => {
+    const setter = side === 'front' ? setFrontFile : side === 'back' ? setBackFile : setLicenseFile
+    setter(f => f ? { ...f, status: 'uploading', progress: 0 } : null)
+
+    const form = new FormData()
+    form.append('doc_type', side === 'license' ? 'business_license' : docType)
+    form.append('side', side === 'license' ? 'front' : side)
+    form.append('document', docFile.file)
+    if (includeDob) form.append('date_of_birth', dob)
+
+    await apiInstance.post('/auth/kyc/upload/', form, {
+      // The axios instance sets a default JSON Content-Type header — clear
+      // it per-request so axios/the browser can set the real
+      // multipart/form-data boundary for this FormData body instead.
+      headers: { 'Content-Type': undefined },
+      onUploadProgress: (evt) => {
+        const pct = evt.total ? Math.round((evt.loaded / evt.total) * 100) : 0
+        setter(f => f ? { ...f, progress: pct } : null)
+      },
+    })
+    setter(f => f ? { ...f, status: 'done', progress: 100 } : null)
+  }
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setSubmitError('')
     if (!validateAge(dob)) return
-    if (!frontFile || frontFile.status !== 'done' || frontError) {
+    if (!frontFile || frontError) {
       setSubmitError(`Please upload a valid front ${sel.label} image before submitting.`)
       return
     }
-    if (sel.sides === 2 && (!backFile || backFile.status !== 'done' || backError)) {
+    if (sel.sides === 2 && (!backFile || backError)) {
       setSubmitError(`Please upload a valid back ${sel.label} image before submitting.`)
+      return
+    }
+    if (isVendor && (!licenseFile || licenseError)) {
+      setSubmitError('Please upload your Business License before submitting.')
       return
     }
     setLoading(true)
     try {
-      // First upload — sends DOB
-      await api.post('/auth/kyc/upload/', {
-        doc_type:      docType,
-        doc_url:       'https://placeholder-s3-url.com/' + frontFile.name,
-        side:          'front',
-        date_of_birth: dob,
-      })
-      // Back side if needed
+      await uploadSide(frontFile, 'front', true)
       if (sel.sides === 2 && backFile) {
-        await api.post('/auth/kyc/upload/', {
-          doc_type: docType,
-          doc_url:  'https://placeholder-s3-url.com/' + backFile.name,
-          side:     'back',
-        })
+        await uploadSide(backFile, 'back', false)
+      }
+      if (isVendor && licenseFile) {
+        await uploadSide(licenseFile, 'license', false)
       }
       // Show in-page confirmation instead of navigating away —
       // the account is now pending subadmin review, not yet usable.
@@ -137,36 +162,43 @@ export default function KYCUploadPage() {
     }
   }
 
-  const UploadZone = ({ side, file, error }: { side:'front'|'back', file:DocFile|null, error:string }) => (
+  const UploadZone = ({ side, file, error, label }: { side:'front'|'back'|'license', file:DocFile|null, error:string, label?:string }) => {
+    const ref = side === 'front' ? frontRef : side === 'back' ? backRef : licenseRef
+    return (
     <div>
       <div className="upload-zone"
-        onClick={() => (side==='front'?frontRef:backRef).current?.click()}
+        onClick={() => ref.current?.click()}
         onDrop={e => { e.preventDefault(); const f = e.dataTransfer.files[0]; if(f) handleFile(f,side) }}
         onDragOver={e => e.preventDefault()}>
-        <input ref={side==='front'?frontRef:backRef} type="file" accept="image/jpeg,image/png,application/pdf" className="hidden"
+        <input ref={ref} type="file" accept="image/jpeg,image/png,application/pdf" className="hidden"
           onChange={e => { if(e.target.files?.[0]) handleFile(e.target.files[0],side) }}/>
         {file ? (
           <div style={{display:'flex',alignItems:'center',gap:'12px',textAlign:'left'}}>
             <div style={{width:'40px',height:'40px',borderRadius:'10px',flexShrink:0,
-              background: file.status==='done'?'rgba(34,197,94,0.1)':'rgba(212,175,55,0.1)',
+              background: file.status==='done'?'rgba(93,107,82,0.1)':'rgba(198,161,91,0.1)',
               display:'flex',alignItems:'center',justifyContent:'center',fontSize:'20px'}}>
-              {file.status==='done'?'✅':'⏳'}
+              {file.status==='done'?'✅':file.status==='uploading'?'⏳':'📄'}
             </div>
             <div style={{flex:1,minWidth:0}}>
-              <div style={{fontSize:'13px',fontWeight:500,color:'rgba(253,248,240,0.8)',
+              <div style={{fontSize:'13px',fontWeight:500,color:'rgba(46,43,43,0.8)',
                 overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{file.name}</div>
-              <div style={{fontSize:'11px',color:'rgba(212,175,55,0.4)',marginTop:'2px'}}>
-                {file.size} · {file.status==='done'?'Uploaded':'Uploading…'}
+              <div style={{fontSize:'11px',color:'rgba(198,161,91,0.4)',marginTop:'2px'}}>
+                {file.size} · {file.status==='done'?'Uploaded':file.status==='uploading'?`Uploading… ${file.progress}%`:'Ready to submit'}
               </div>
+              {file.status==='uploading' && (
+                <div style={{height:'3px',borderRadius:'99px',background:'rgba(198,161,91,0.15)',marginTop:'6px',overflow:'hidden'}}>
+                  <div style={{height:'100%',width:`${file.progress}%`,background:'var(--gold)',transition:'width 0.2s'}}/>
+                </div>
+              )}
             </div>
           </div>
         ) : (
           <>
             <div style={{fontSize:'32px',marginBottom:'8px'}}>☁️</div>
-            <div style={{fontSize:'13px',fontWeight:500,color:'rgba(212,175,55,0.7)',marginBottom:'4px'}}>
-              Upload {side} of {sel.label}
+            <div style={{fontSize:'13px',fontWeight:500,color:'rgba(198,161,91,0.7)',marginBottom:'4px'}}>
+              {label || `Upload ${side} of ${sel.label}`}
             </div>
-            <div style={{fontSize:'11px',color:'rgba(212,175,55,0.35)'}}>Drag & drop or click · JPG PNG PDF · max 5MB</div>
+            <div style={{fontSize:'11px',color:'rgba(198,161,91,0.35)'}}>Drag & drop or click · JPG PNG PDF · max 5MB</div>
           </>
         )}
       </div>
@@ -176,7 +208,8 @@ export default function KYCUploadPage() {
         </div>
       )}
     </div>
-  )
+    )
+  }
 
   // ── SUBMITTED / PENDING REVIEW STATE ──
   if (submitted) {
@@ -192,7 +225,7 @@ export default function KYCUploadPage() {
         <div className="anim-fade-up" style={{textAlign:'center', padding:'8px 0 4px'}}>
           <div style={{
             width:'64px', height:'64px', borderRadius:'50%', margin:'0 auto 20px',
-            background:'rgba(34,197,94,0.12)', border:'1px solid rgba(34,197,94,0.35)',
+            background:'rgba(93,107,82,0.12)', border:'1px solid rgba(93,107,82,0.35)',
             display:'flex', alignItems:'center', justifyContent:'center', fontSize:'30px'
           }}>
             ✅
@@ -200,7 +233,7 @@ export default function KYCUploadPage() {
           <h1 className="display-title cream-text" style={{fontSize:'32px', marginBottom:'8px'}}>
             Submitted for <span className="gold-text italic">review</span>
           </h1>
-          <p style={{fontSize:'13px', color:'rgba(253,248,240,0.5)', fontWeight:300, lineHeight:1.7, maxWidth:'420px', margin:'0 auto'}}>
+          <p style={{fontSize:'13px', color:'rgba(46,43,43,0.5)', fontWeight:300, lineHeight:1.7, maxWidth:'420px', margin:'0 auto'}}>
             Thanks — your profile and identity documents have been received.
             Our verification team reviews new accounts within <strong style={{color:'rgba(217,188,133,0.9)', fontWeight:500}}>24 hours</strong>.
           </p>
@@ -209,7 +242,7 @@ export default function KYCUploadPage() {
         {/* Status stepper */}
         <div className="anim-fade-up-1" style={{
           margin:'26px 0', padding:'18px 16px', borderRadius:'12px',
-          background:'rgba(212,175,55,0.05)', border:'1px solid rgba(212,175,55,0.15)'
+          background:'rgba(198,161,91,0.05)', border:'1px solid rgba(198,161,91,0.15)'
         }}>
           {steps.map((s, i) => (
             <div key={s.label} style={{display:'flex', alignItems:'flex-start', gap:'12px', position:'relative'}}>
@@ -217,25 +250,25 @@ export default function KYCUploadPage() {
                 <div style={{
                   width:'22px', height:'22px', borderRadius:'50%', flexShrink:0,
                   display:'flex', alignItems:'center', justifyContent:'center', fontSize:'11px', fontWeight:600,
-                  background: s.done ? 'rgba(34,197,94,0.2)' : s.active ? 'rgba(212,175,55,0.2)' : 'rgba(253,248,240,0.06)',
-                  border: s.done ? '1px solid rgba(34,197,94,0.5)' : s.active ? '1px solid rgba(212,175,55,0.6)' : '1px solid rgba(253,248,240,0.15)',
-                  color: s.done ? '#4ade80' : s.active ? '#D9BC85' : 'rgba(253,248,240,0.3)',
+                  background: s.done ? 'rgba(93,107,82,0.2)' : s.active ? 'rgba(198,161,91,0.2)' : 'rgba(46,43,43,0.06)',
+                  border: s.done ? '1px solid rgba(93,107,82,0.5)' : s.active ? '1px solid rgba(198,161,91,0.6)' : '1px solid rgba(46,43,43,0.15)',
+                  color: s.done ? '#5D6B52' : s.active ? '#D8BE84' : 'rgba(46,43,43,0.3)',
                 }}>
                   {s.done ? '✓' : i + 1}
                 </div>
                 {i < steps.length - 1 && (
-                  <div style={{width:'1px', height:'28px', background: s.done ? 'rgba(34,197,94,0.35)' : 'rgba(253,248,240,0.12)'}} />
+                  <div style={{width:'1px', height:'28px', background: s.done ? 'rgba(93,107,82,0.35)' : 'rgba(46,43,43,0.12)'}} />
                 )}
               </div>
               <div style={{paddingBottom:'22px'}}>
                 <div style={{
                   fontSize:'13px', fontWeight: s.active ? 600 : 500,
-                  color: s.done ? 'rgba(253,248,240,0.75)' : s.active ? '#D9BC85' : 'rgba(253,248,240,0.35)',
+                  color: s.done ? 'rgba(46,43,43,0.75)' : s.active ? '#D8BE84' : 'rgba(46,43,43,0.35)',
                 }}>
                   {s.label}
                 </div>
                 {s.active && (
-                  <div style={{fontSize:'11px', color:'rgba(212,175,55,0.45)', marginTop:'3px'}}>
+                  <div style={{fontSize:'11px', color:'rgba(198,161,91,0.45)', marginTop:'3px'}}>
                     A verification specialist is checking your details now
                   </div>
                 )}
@@ -246,10 +279,10 @@ export default function KYCUploadPage() {
 
         <div className="anim-fade-up-3">
           <button type="button" className="btn-gold" style={{marginBottom:'10px'}}
-            onClick={() => router.push('/')}>
-            Return to Homepage →
+            onClick={() => router.push(next || '/')}>
+            {next ? 'Continue →' : 'Return to Homepage →'}
           </button>
-          <p style={{textAlign:'center', fontSize:'11px', color:'rgba(212,175,55,0.3)'}}>
+          <p style={{textAlign:'center', fontSize:'11px', color:'rgba(198,161,91,0.3)'}}>
             Need help? Contact vowsvenueslaviola@gmail.com
           </p>
         </div>
@@ -260,18 +293,18 @@ export default function KYCUploadPage() {
   return (
     <AuthLayout step={2} quote="Your privacy is sacred — documents stay between you and our team.">
       <div className="anim-fade-up" style={{marginBottom:'20px'}}>
-        <div style={{fontSize:'10px',letterSpacing:'0.2em',textTransform:'uppercase',color:'rgba(212,175,55,0.5)',marginBottom:'8px'}}>Step 3 of 3</div>
+        <div style={{fontSize:'10px',letterSpacing:'0.2em',textTransform:'uppercase',color:'rgba(198,161,91,0.5)',marginBottom:'8px'}}>Step 3 of 3</div>
         <h1 className="display-title cream-text" style={{fontSize:'38px',marginBottom:'6px'}}>
           Verify your <span className="gold-text italic">identity</span>
         </h1>
-        <p style={{fontSize:'13px',color:'rgba(253,248,240,0.35)',fontWeight:300}}>Required for matchmaking. Reviewed by our team only.</p>
+        <p style={{fontSize:'13px',color:'rgba(46,43,43,0.35)',fontWeight:300}}>Required for matchmaking. Reviewed by our team only.</p>
       </div>
 
       {/* Security note */}
       <div className="anim-fade-up-1" style={{display:'flex',gap:'10px',padding:'12px 14px',borderRadius:'10px',marginBottom:'20px',
-        background:'rgba(212,175,55,0.05)',border:'1px solid rgba(212,175,55,0.15)'}}>
+        background:'rgba(198,161,91,0.05)',border:'1px solid rgba(198,161,91,0.15)'}}>
         <span style={{fontSize:'16px',flexShrink:0,marginTop:'1px'}}>🔒</span>
-        <p style={{fontSize:'12px',color:'rgba(212,175,55,0.5)',lineHeight:1.6,fontWeight:300}}>
+        <p style={{fontSize:'12px',color:'rgba(198,161,91,0.5)',lineHeight:1.6,fontWeight:300}}>
           Documents are encrypted and stored securely. Never shared without your explicit consent.
         </p>
       </div>
@@ -290,7 +323,7 @@ export default function KYCUploadPage() {
             max={maxDob}
             min={minDob}
             required
-            style={{colorScheme:'dark'}}
+            style={{colorScheme:'light'}}
             onChange={e => {
               setDob(e.target.value)
               if (dobError) validateAge(e.target.value)
@@ -302,7 +335,7 @@ export default function KYCUploadPage() {
               ⚠️ {dobError}
             </div>
           )}
-          <p style={{fontSize:'11px',color:'rgba(212,175,55,0.3)',marginTop:'4px'}}>
+          <p style={{fontSize:'11px',color:'rgba(198,161,91,0.3)',marginTop:'4px'}}>
             Must match your identity document · You must be 18 or older
           </p>
         </div>
@@ -315,9 +348,9 @@ export default function KYCUploadPage() {
               <div key={d.value}
                 onClick={() => { setDocType(d.value); setFrontFile(null); setBackFile(null); setFrontError(''); setBackError('') }}
                 className="role-card"
-                style={docType===d.value ? {borderColor:'var(--gold)',background:'rgba(212,175,55,0.08)'} : {}}>
+                style={docType===d.value ? {borderColor:'var(--gold)',background:'rgba(198,161,91,0.08)'} : {}}>
                 <div style={{fontSize:'22px',marginBottom:'4px'}}>{d.icon}</div>
-                <div style={{fontSize:'12px',color:docType===d.value?'#D9BC85':'rgba(212,175,55,0.45)'}}>{d.label}</div>
+                <div style={{fontSize:'12px',color:docType===d.value?'#D8BE84':'rgba(198,161,91,0.45)'}}>{d.label}</div>
               </div>
             ))}
           </div>
@@ -328,6 +361,19 @@ export default function KYCUploadPage() {
           <UploadZone side="front" file={frontFile} error={frontError}/>
           {sel.sides === 2 && <UploadZone side="back" file={backFile} error={backError}/>}
         </div>
+
+        {/* ── BUSINESS LICENSE (vendors only, compulsory) ── */}
+        {isVendor && (
+          <div className="anim-fade-up-3" style={{marginBottom:'20px'}}>
+            <label className="field-label">
+              Business license <span style={{color:'rgba(220,38,38,0.7)'}}>*</span>
+            </label>
+            <p style={{fontSize:'11px',color:'rgba(198,161,91,0.4)',marginBottom:'8px'}}>
+              Required to verify your business is legally registered
+            </p>
+            <UploadZone side="license" file={licenseFile} error={licenseError} label="Upload your Business License"/>
+          </div>
+        )}
 
         {submitError && (
           <div className="anim-fade-up-3" style={{marginBottom:'16px',padding:'12px 14px',borderRadius:'10px',fontSize:'12px',color:'#fca5a5',
@@ -342,17 +388,30 @@ export default function KYCUploadPage() {
             type="submit"
             disabled={
               loading || !dob || !!dobError ||
-              !frontFile || frontFile.status !== 'done' || !!frontError ||
-              (sel.sides === 2 && (!backFile || backFile.status !== 'done' || !!backError))
+              !frontFile || !!frontError ||
+              (sel.sides === 2 && (!backFile || !!backError)) ||
+              (isVendor && (!licenseFile || !!licenseError))
             }
             className="btn-gold"
             style={{marginBottom:'10px'}}>
             {loading ? 'Submitting…' : 'Submit for Review →'}
           </button>
-          <p style={{textAlign:'center',fontSize:'11px',color:'rgba(212,175,55,0.3)'}}>Our team reviews within 24 hours</p>
+          <p style={{textAlign:'center',fontSize:'11px',color:'rgba(198,161,91,0.3)'}}>Our team reviews within 24 hours</p>
         </div>
 
       </form>
     </AuthLayout>
+  )
+}
+
+export default function KYCUploadPage() {
+  return (
+    <Suspense fallback={
+      <div className="min-h-screen bg-[#FCFBF7] flex items-center justify-center text-[#C6A15B]">
+        Loading…
+      </div>
+    }>
+      <KYCUploadContent />
+    </Suspense>
   )
 }

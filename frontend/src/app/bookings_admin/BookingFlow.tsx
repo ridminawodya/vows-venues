@@ -401,7 +401,7 @@ Booking Successful
 
 onClick={onComplete}
 
-className="mt-6 bg-rose-900 text-white px-8 py-3 rounded-xl"
+className="mt-6 bg-[#651D32] text-white px-8 py-3 rounded-xl"
 
 >
 
@@ -472,7 +472,7 @@ formData.selection===venue.id
 
 ?
 
-"border-rose-900 ring-2"
+"border-[#651D32] ring-2"
 
 :
 
@@ -615,7 +615,7 @@ step===3 &&
 
 onClick={confirmBooking}
 
-className="mt-6 w-full bg-rose-900 text-white py-4 rounded-xl"
+className="mt-6 w-full bg-[#651D32] text-white py-4 rounded-xl"
 
 >
 
@@ -662,7 +662,7 @@ step<3 &&
 
 onClick={nextStep}
 
-className="bg-rose-900 text-white px-6 py-3 rounded-xl"
+className="bg-[#651D32] text-white px-6 py-3 rounded-xl"
 
 >
 

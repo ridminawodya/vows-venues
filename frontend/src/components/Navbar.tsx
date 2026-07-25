@@ -25,8 +25,8 @@ export default function Navbar() {
     <nav
       className={`fixed top-0 left-0 right-0 z-50 flex items-center justify-between px-8 md:px-16 py-5 transition-all duration-300 ${
         scrolled 
-          ? "bg-[#FFF8F5]/95 backdrop-blur-md border-b border-[#F4A7A3]/30 shadow-md"
-          : "bg-gradient-to-b from-[#FFF8F5]/95 to-[#FFF8F5]/40"
+          ? "bg-[#FCFBF7]/95 backdrop-blur-md border-b border-[#C6A15B]/30 shadow-md"
+          : "bg-gradient-to-b from-[#FCFBF7]/95 to-[#FCFBF7]/40"
       }`}
     >
       {/* Dynamic App Logo wrapper */}
@@ -40,10 +40,10 @@ export default function Navbar() {
           <a
             key={id}
             href={`/#${id}`}
-            className="relative group text-[0.68rem] tracking-[0.2em] uppercase transition-colors duration-200 text-[#2E2E2E]/70 hover:text-[#E67E7A]"
+            className="relative group text-[0.68rem] tracking-[0.2em] uppercase transition-colors duration-200 text-[#2E2B2B]/70 hover:text-[#651D32]"
           >
             {label}
-            <span className="absolute -bottom-1 left-0 h-px w-0 bg-[#E67E7A] transition-all duration-300 group-hover:w-full" />
+            <span className="absolute -bottom-1 left-0 h-px w-0 bg-[#651D32] transition-all duration-300 group-hover:w-full" />
           </a>
         ))}
         <Link
@@ -61,20 +61,20 @@ export default function Navbar() {
         onClick={() => setMenuOpen((o) => !o)}
         aria-label="Toggle menu"
       >
-        <span className={`block w-6 h-px bg-[#D96C6C] transition-transform duration-300 ${menuOpen ? "rotate-45 translate-y-2" : ""}`} />
-        <span className={`block w-6 h-px bg-[#D96C6C] transition-opacity duration-300 ${menuOpen ? "opacity-0" : ""}`} />
-        <span className={`block w-6 h-px bg-[#D96C6C] transition-transform duration-300 ${menuOpen ? "-rotate-45 -translate-y-2" : ""}`} />
+        <span className={`block w-6 h-px bg-[#651D32] transition-transform duration-300 ${menuOpen ? "rotate-45 translate-y-2" : ""}`} />
+        <span className={`block w-6 h-px bg-[#651D32] transition-opacity duration-300 ${menuOpen ? "opacity-0" : ""}`} />
+        <span className={`block w-6 h-px bg-[#651D32] transition-transform duration-300 ${menuOpen ? "-rotate-45 -translate-y-2" : ""}`} />
       </button>
 
       {/* Mobile menu overlay */}
       {menuOpen && (
-        <div className="absolute top-full left-0 right-0 bg-[#FFF8F5]/98 border-t border-[#F4A7A3]/40 flex flex-col items-center gap-6 py-8 shadow-2xl animate-fade-in-down backdrop-blur-lg">
+        <div className="absolute top-full left-0 right-0 bg-[#FCFBF7]/98 border-t border-[#C6A15B]/40 flex flex-col items-center gap-6 py-8 shadow-2xl animate-fade-in-down backdrop-blur-lg">
           {NAV_LINKS.map(({ label, id }) => (
             <a
               key={id}
               href={`/#${id}`}
               onClick={() => setMenuOpen(false)}
-              className="text-xs tracking-[0.2em] uppercase text-[#D96C6C] hover:text-[#E67E7A] transition-colors duration-200"
+              className="text-xs tracking-[0.2em] uppercase text-[#651D32] hover:text-[#651D32] transition-colors duration-200"
             >
               {label}
             </a>

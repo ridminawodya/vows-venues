@@ -5,11 +5,41 @@ import VendorSidebar from "../../VendorSidebar";
 import apiInstance from "@/lib/api";
 import { useMyVendor } from "../../useMyVendor";
 
-const STATUS_BADGE = {
-  pending: { label: "Pending Approval", className: "vv-badge-pending" },
-  approved: { label: "Approved", className: "vv-badge-approved" },
-  rejected: { label: "Rejected", className: "vv-badge-rejected" },
+const normalize = (s) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
+
+// Vendor package categories (VendorCategory, admin-managed) and
+// wedding-services categories (ServiceCategory, also admin-managed) are two
+// separate taxonomies whose labels don't always match word-for-word (e.g.
+// vendor "Decoration" vs wedding-services "Decorations"). This bridges the
+// two so a package's preference questions stay in sync with whatever an
+// admin has configured on the wedding-services side.
+const VENDOR_TO_SERVICE_KEY = {
+  photography: "photography",
+  catering: "catering",
+  transport: "transport",
+  cake: "cake",
+  jewellery: "jewellery",
+  decoration: "decoration",
+  music: "music",
+  dress: "dress",
+  venue: "venue",
+  planning: "planner",
 };
+
+// No wedding-services category exists for these vendor categories, so
+// there's nothing in the backend to auto-update from — kept as a fixed
+// local fallback instead of the generic default.
+const LOCAL_FALLBACK_FIELDS = {
+  makeup: [
+    { key: "style", label: "Style", options: ["Bridal", "Party", "Editorial"] },
+    { key: "trial", label: "Trial session", options: ["Included", "Not included"] },
+  ],
+};
+
+const DEFAULT_FIELDS = [
+  { key: "budget", label: "Budget range", options: ["Low", "Medium", "High"] },
+  { key: "priority", label: "Priority", options: ["Nice to have", "Important", "Must have"] },
+];
 
 export default function PackagesPage() {
 
@@ -17,6 +47,26 @@ export default function PackagesPage() {
   const vendorId = myVendor?.id ?? null;
 
   const [vendorCategories, setVendorCategories] = useState([]);
+  const [serviceCategories, setServiceCategories] = useState([]);
+
+  // Admin-managed preference fields, fetched once — same endpoint/data the
+  // booking-admin "Wedding Preferences" panel edits, so changes there show
+  // up here automatically without a deploy.
+  useEffect(() => {
+    apiInstance
+      .get("/wedding-services/categories/")
+      .then((res) => setServiceCategories(res.data.results ?? res.data))
+      .catch((error) => console.error("Failed to load preference fields", error));
+  }, []);
+
+  const fieldsForCategory = (vendorCategoryLabel) => {
+    if (!vendorCategoryLabel) return [];
+    const key = normalize(vendorCategoryLabel);
+    const serviceKey = VENDOR_TO_SERVICE_KEY[key];
+    const match = serviceKey && serviceCategories.find((c) => c.key === serviceKey);
+    if (match && match.preference_fields.length > 0) return match.preference_fields;
+    return LOCAL_FALLBACK_FIELDS[key] || DEFAULT_FIELDS;
+  };
 
   const [packages, setPackages] = useState([]);
 
@@ -39,6 +89,30 @@ export default function PackagesPage() {
   const [tempCategory, setTempCategory] = useState("");
   const [tempDescription, setTempDescription] = useState("");
   const [categoryEntries, setCategoryEntries] = useState([]);
+
+  // Preference answers for the category currently being added — the
+  // question set changes per category (see @/lib/servicePreferenceFields)
+  // so these reset whenever tempCategory changes.
+  const [tempPreferences, setTempPreferences] = useState({});
+
+  const activeFields = tempCategory ? fieldsForCategory(tempCategory) : [];
+
+  const handleCategorySelect = (value) => {
+    setTempCategory(value);
+    setTempPreferences({});
+  };
+
+  const handlePreferenceChange = (key, value) => {
+    setTempPreferences((prev) => ({ ...prev, [key]: value }));
+  };
+
+  const formatPreferences = (category, preferences) => {
+    if (!preferences) return "";
+    return fieldsForCategory(category)
+      .map((f) => (preferences[f.key] ? `${f.label}: ${preferences[f.key]}` : null))
+      .filter(Boolean)
+      .join(", ");
+  };
 
   // Load packages — scoped to this vendor's own packages only
   const fetchPackages = async () => {
@@ -112,16 +186,24 @@ export default function PackagesPage() {
       return;
     }
 
+    const missingField = activeFields.find((f) => !tempPreferences[f.key]);
+    if (missingField) {
+      alert(`Please fill in "${missingField.label}" for this category`);
+      return;
+    }
+
     const entry = {
       id: Date.now(),
       category: tempCategory,
       description: tempDescription,
+      preferences: tempPreferences,
     };
 
     setCategoryEntries([...categoryEntries, entry]);
 
     setTempCategory("");
     setTempDescription("");
+    setTempPreferences({});
   };
 
   const removeCategoryEntry = (id) => {
@@ -162,24 +244,6 @@ export default function PackagesPage() {
     });
   };
 
-  // Notify admin whenever a vendor submits/updates a package for approval.
-  // NOTE: there's currently no real admin-facing notification inbox —
-  // Notification.vendor always points back at a ServiceAgent, so this
-  // just records the event on the vendor's own account. Left in place
-  // (now at least authenticated) but flagging this as a known gap.
-  const notifyAdmin = async (packageName, isEdit) => {
-    try {
-      await apiInstance.post("/notifications/", {
-        title: isEdit ? "Package Updated — Approval Needed" : "New Package Submitted",
-        message: `"${packageName}" was ${isEdit ? "updated" : "submitted"} and is awaiting admin review.`,
-        is_read: false,
-      });
-    } catch (error) {
-      // Non-blocking: package save should still succeed even if this fails.
-      console.error("Failed to notify admin:", error);
-    }
-  };
-
   // Add or Update Package
   const savePackage = async () => {
 
@@ -203,7 +267,10 @@ export default function PackagesPage() {
         .join(", ");
 
       const combinedDescription = categoryEntries
-        .map((entry) => `${entry.category}: ${entry.description}`)
+        .map((entry) => {
+          const prefText = formatPreferences(entry.category, entry.preferences);
+          return `${entry.category}: ${entry.description}${prefText ? ` (${prefText})` : ""}`;
+        })
         .join("\n");
 
       const payload = {
@@ -215,9 +282,6 @@ export default function PackagesPage() {
         description: combinedDescription,
         inclusions: combinedDescription,
         delivery_time: newPackage.deliveryTime,
-        // Every new/edited package goes back to "pending" and must be
-        // reviewed by an admin before it appears on the public site.
-        status: "pending",
       };
 
       const isEdit = Boolean(editingId);
@@ -228,14 +292,7 @@ export default function PackagesPage() {
         await apiInstance.post("/packages/", payload);
       }
 
-      alert(
-        isEdit
-          ? "Package updated and sent for admin re-approval."
-          : "Package submitted! It will go live once an admin approves it."
-      );
-
-      // Let the admin know a package is waiting for review
-      notifyAdmin(newPackage.name, isEdit);
+      alert(isEdit ? "Package updated." : "Package added and is now live.");
 
       setEditingId(null);
 
@@ -252,6 +309,7 @@ export default function PackagesPage() {
       setCategoryEntries([]);
       setTempCategory("");
       setTempDescription("");
+      setTempPreferences({});
 
       fetchPackages();
 
@@ -289,16 +347,6 @@ export default function PackagesPage() {
           Manage Packages
         </h1>
 
-        {/* Approval workflow notice */}
-        <div
-          className="p-4 mt-4 text-sm rounded-2xl"
-          style={{ background: "var(--gold-soft)", border: "1px solid var(--border-gold)", color: "var(--gold-light)" }}
-        >
-          ℹ️ Every new or edited package is sent to the admin team for
-          review. It will only appear to customers on the public site
-          once it has been <strong>approved</strong>.
-        </div>
-
         {/* Form */}
 
         <div className="p-8 mt-8 vv-card">
@@ -332,7 +380,7 @@ export default function PackagesPage() {
                 <select
                   name="tempCategory"
                   value={tempCategory}
-                  onChange={(e) => setTempCategory(e.target.value)}
+                  onChange={(e) => handleCategorySelect(e.target.value)}
                   className="vv-input"
                 >
                   <option value="">Select Category</option>
@@ -363,6 +411,34 @@ export default function PackagesPage() {
 
               </div>
 
+              {/* Preference questions for the selected category — the
+                  question set changes per category (see
+                  @/lib/servicePreferenceFields) so seekers on the
+                  Wedding Services page can match against these choices. */}
+              {tempCategory && (
+                <div className="grid gap-4 mt-4 sm:grid-cols-2">
+                  {activeFields.map((f) => (
+                    <div key={f.key}>
+                      <label className="block mb-1 text-xs font-semibold vv-text-muted">
+                        {f.label}
+                      </label>
+                      <select
+                        value={tempPreferences[f.key] || ""}
+                        onChange={(e) => handlePreferenceChange(f.key, e.target.value)}
+                        className="vv-input"
+                      >
+                        <option value="">Select…</option>
+                        {f.options.map((o) => (
+                          <option key={o} value={o}>
+                            {o}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  ))}
+                </div>
+              )}
+
               {/* Inner table listing added category/description rows */}
               <table className="w-full mt-5 border border-collapse" style={{ borderColor: "var(--border-gold)" }}>
                 <thead>
@@ -374,6 +450,9 @@ export default function PackagesPage() {
                       Description
                     </th>
                     <th className="p-2 text-left border" style={{ borderColor: "var(--border-gold)" }}>
+                      Preferences
+                    </th>
+                    <th className="p-2 text-left border" style={{ borderColor: "var(--border-gold)" }}>
                       Action
                     </th>
                   </tr>
@@ -382,7 +461,7 @@ export default function PackagesPage() {
                   {categoryEntries.length === 0 ? (
                     <tr>
                       <td
-                        colSpan={3}
+                        colSpan={4}
                         className="p-3 text-center border vv-text-muted"
                         style={{ borderColor: "var(--border-gold)" }}
                       >
@@ -397,6 +476,9 @@ export default function PackagesPage() {
                         </td>
                         <td className="p-2 align-top border" style={{ borderColor: "var(--border-gold)" }}>
                           {entry.description}
+                        </td>
+                        <td className="p-2 text-xs align-top border vv-text-muted" style={{ borderColor: "var(--border-gold)" }}>
+                          {formatPreferences(entry.category, entry.preferences) || "—"}
                         </td>
                         <td className="p-2 align-top border" style={{ borderColor: "var(--border-gold)" }}>
                           <button
@@ -456,7 +538,7 @@ export default function PackagesPage() {
           <button onClick={savePackage} className="mt-6 vv-btn-gold">
             {editingId
               ? "Update Package"
-              : "Submit for Approval"}
+              : "Add Package"}
           </button>
 
         </div>
@@ -466,9 +548,6 @@ export default function PackagesPage() {
         <div className="grid gap-8 mt-10 md:grid-cols-2 xl:grid-cols-3">
 
           {packages.map((pkg) => {
-            const status = pkg.status || "pending";
-            const badge = STATUS_BADGE[status] || STATUS_BADGE.pending;
-
             return (
               <div key={pkg.id} className="overflow-hidden vv-card">
 
@@ -482,15 +561,9 @@ export default function PackagesPage() {
 
                 <div className="p-6">
 
-                  <div className="flex flex-wrap items-center justify-between gap-3">
-                    <h2 className="text-2xl font-bold text-white">
-                      {pkg.name}
-                    </h2>
-
-                    <span className={`vv-badge ${badge.className}`}>
-                      {badge.label}
-                    </span>
-                  </div>
+                  <h2 className="text-2xl font-bold text-white">
+                    {pkg.name}
+                  </h2>
 
                   <p className="mt-2 text-xl font-bold" style={{ color: "var(--gold)" }}>
                     LKR {pkg.price}
@@ -508,15 +581,6 @@ export default function PackagesPage() {
                   <div className="mt-3 text-sm font-semibold" style={{ color: "var(--gold-light)" }}>
                     Delivery: {pkg.delivery_time}
                   </div>
-
-                  {status === "rejected" && pkg.rejection_reason && (
-                    <div
-                      className="p-3 mt-4 text-sm rounded-xl"
-                      style={{ background: "rgba(239,68,68,0.1)", border: "1px solid rgba(239,68,68,0.3)", color: "#F87171" }}
-                    >
-                      Admin feedback: {pkg.rejection_reason}
-                    </div>
-                  )}
 
                   <div className="flex gap-3 mt-6">
 

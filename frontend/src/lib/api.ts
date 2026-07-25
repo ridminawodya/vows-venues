@@ -36,7 +36,51 @@ const PUBLIC_ENDPOINTS = [
   '/login/',
   '/forgot-password/',
   '/reset-password/',
+  '/token/refresh/',
 ]
+
+// Access tokens are short-lived (60 min) — this silently exchanges the
+// stored refresh_token for a new access token so a long-idle tab doesn't
+// just die with 401s. Shared across concurrent 401s via `inflight` so a
+// burst of requests failing at once triggers exactly one refresh call
+// instead of one per request.
+let inflightRefresh: Promise<string | null> | null = null
+
+async function refreshAccessToken(): Promise<string | null> {
+  if (typeof window === 'undefined') return null
+  const refreshToken = localStorage.getItem('refresh_token')
+  if (!refreshToken) return null
+
+  if (!inflightRefresh) {
+    inflightRefresh = fetch(`${BASE}/auth/token/refresh/`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ refresh: refreshToken }),
+    })
+      .then(async res => {
+        if (!res.ok) return null
+        const data = await res.json()
+        if (data.access) localStorage.setItem('access_token', data.access)
+        if (data.refresh) localStorage.setItem('refresh_token', data.refresh)
+        return data.access ?? null
+      })
+      .catch(() => null)
+      .finally(() => {
+        inflightRefresh = null
+      })
+  }
+  return inflightRefresh
+}
+
+function clearSessionAndRedirect() {
+  if (typeof window === 'undefined') return
+  const hadToken = !!localStorage.getItem('access_token')
+  localStorage.removeItem('access_token')
+  localStorage.removeItem('refresh_token')
+  if (hadToken && !window.location.pathname.startsWith('/registration/login')) {
+    window.location.href = '/registration/login'
+  }
+}
 
 // Attach token for protected routes
 axiosClient.interceptors.request.use(config => {
@@ -50,10 +94,30 @@ axiosClient.interceptors.request.use(config => {
   return config
 })
 
-// Handle 401 unauthorized globally
+// Handle 401 unauthorized globally — try one silent refresh-and-retry
+// before treating it as "your session expired".
 axiosClient.interceptors.response.use(
   res => res,
-  err => {
+  async err => {
+    const original = err.config as (typeof err.config & { _retried?: boolean }) | undefined
+    const isPublic = PUBLIC_ENDPOINTS.some(ep => original?.url?.includes(ep))
+
+    if (
+      err.response?.status === 401 &&
+      typeof window !== 'undefined' &&
+      original &&
+      !original._retried &&
+      !isPublic &&
+      localStorage.getItem('refresh_token')
+    ) {
+      original._retried = true
+      const newAccess = await refreshAccessToken()
+      if (newAccess) {
+        original.headers = { ...original.headers, Authorization: `Bearer ${newAccess}` }
+        return axiosClient(original)
+      }
+    }
+
     if (err.response?.status === 401 && typeof window !== 'undefined') {
       // Only treat this as "your session expired" if we actually thought
       // we were logged in. A 401 with no token attached just means an
@@ -62,12 +126,7 @@ axiosClient.interceptors.response.use(
       // from a public page (nothing was logged in yet) would bounce to
       // /registration/login via a hard reload, which remounts the whole
       // app and re-fires the same call — an infinite redirect loop.
-      const hadToken = !!localStorage.getItem('access_token')
-      localStorage.removeItem('access_token')
-      localStorage.removeItem('refresh_token')
-      if (hadToken && !window.location.pathname.startsWith('/registration/login')) {
-        window.location.href = '/registration/login'
-      }
+      clearSessionAndRedirect()
     }
     return Promise.reject(err)
   }
@@ -273,7 +332,7 @@ export function formatDate(dateStr: string | null, opts?: Intl.DateTimeFormatOpt
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000/api";
 
-async function requestFetch(path: string, options: RequestInit = {}) {
+async function requestFetch(path: string, options: RequestInit = {}, isRetry = false): Promise<any> {
   const token = typeof window !== "undefined" ? localStorage.getItem("access_token") : null;
   const res = await fetch(`${API_BASE}${path}`, {
     ...options,
@@ -283,6 +342,13 @@ async function requestFetch(path: string, options: RequestInit = {}) {
       ...options.headers,
     },
   });
+
+  if (res.status === 401 && !isRetry && typeof window !== "undefined" && localStorage.getItem("refresh_token")) {
+    const newAccess = await refreshAccessToken();
+    if (newAccess) return requestFetch(path, options, true);
+    clearSessionAndRedirect();
+  }
+
   if (!res.ok) throw new Error(`API error ${res.status}: ${await res.text()}`);
   if (res.status === 204) return null;
   return res.json();
@@ -430,9 +496,11 @@ export const msgApi = {
 // ─── NOTIFICATIONS ────────────────────────────────────────────────────────────
 export interface AppNotification {
   id: string;
+  notification_type: "like" | "message" | "match" | "system" | "approval";
   title: string;
   body: string;
   is_read: boolean;
+  related_user_data?: { id: number; first_name: string; last_name: string; email: string } | null;
   created_at: string;
 }
 

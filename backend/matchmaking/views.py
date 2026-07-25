@@ -191,7 +191,11 @@ class PersonalInfoCardSerializer(serializers.ModelSerializer):
     class Meta:
         model = PersonalInfo
         fields = [
-            'id', 'age_range', 'height_range', 'gender', 'province', 'district',
+            # TEMP-DEV-NAME-REVEAL: 'preferred_name' added below for local
+            # testing only — remove this field to restore full anonymity
+            # (this endpoint is AllowAny / public). Do not push/merge with
+            # this line present.
+            'id', 'preferred_name', 'age_range', 'height_range', 'gender', 'province', 'district',
             'occupation', 'religion', 'caste', 'horoscope_available',
             'family_background', 'compatibility',
         ]
@@ -242,6 +246,7 @@ class SaveProfileAndPreferencesView(APIView):
             target_occupations_array = request.POST.getlist('pref_occupations[]')
             smoking_acceptable_array = request.POST.getlist('pref_smoking[]')
             drinking_acceptable_array = request.POST.getlist('pref_drinking[]')
+            hobbies_array = request.POST.getlist('hobbies[]')
 
             # Determine whether horoscope metrics are provided
             has_horoscope = 'horoscope_image' in request.FILES or bool(data.get('nakatha'))
@@ -287,6 +292,7 @@ class SaveProfileAndPreferencesView(APIView):
                     
                     # Core multi-select fields
                     'highest_qualifications': qualifications_array,
+                    'hobbies': hobbies_array,
                     
                     # Religious & Astrology parameters
                     'religion': data.get('religion', 'Buddhist'),
@@ -389,6 +395,19 @@ class MatchFeedAndAdvancedFilterView(generics.ListAPIView):
             )
             qs = qs.exclude(pk__in=seen_ids)
 
+            # Steer future candidates away from attribute values the viewer
+            # has already said "not interested" over (e.g. skipped someone
+            # for their religion -> don't keep surfacing that religion).
+            disliked = (
+                TrialSkip.objects.filter(viewer=viewer)
+                .exclude(reason='')
+                .values_list('reason', 'reason_value')
+            )
+            for reason, value in disliked:
+                field = SKIP_REASON_FIELD.get(reason)
+                if field and value:
+                    qs = qs.exclude(**{field: value})
+
         params = self.request.query_params
         if params.get('ageMin'):
             qs = qs.filter(age__gte=params['ageMin'])
@@ -460,22 +479,48 @@ class AcceptCandidateView(APIView):
         }, status=201)
 
 
+# Maps a skip reason category to the PersonalInfo field it should steer
+# future matches away from, and to the field actually holding that value on
+# the candidate who was skipped for that reason (see SkipCandidateView and
+# MatchFeedAndAdvancedFilterView.get_queryset).
+SKIP_REASON_FIELD = {
+    'religion': 'religion',
+    'caste': 'caste',
+    'location': 'district',
+    'family_background': 'family_background',
+    'occupation': 'occupation',
+}
+
+
 class SkipCandidateView(APIView):
     """
     POST /api/matchmaking/skip/
-    Body: { "viewer_email": "...", "candidate_id": <PersonalInfo id> }
+    Body: { "viewer_email": "...", "candidate_id": <PersonalInfo id>,
+            "reason": "religion"|"caste"|"location"|"age"|"height"|
+                      "family_background"|"occupation"|"other",
+            "reason_detail": "<free text, only used when reason='other'>" }
 
     Records a "Not Interested" so the feed never resurfaces this pairing —
     the next call to MatchFeedAndAdvancedFilterView naturally returns the
-    next most-compatible candidate instead.
+    next most-compatible candidate instead. When `reason` names a
+    categorical attribute (religion, caste, location, family background,
+    occupation), the candidate's own value for that attribute is captured
+    too, so the feed can also exclude future candidates sharing it. When
+    `reason` is 'other', there's no field to steer the feed by, so
+    `reason_detail` (free text from the user) is stored as-is instead —
+    it's for a human to read later, not for the query to filter on.
     """
     permission_classes = [AllowAny]
 
     def post(self, request):
         viewer_email = (request.data.get('viewer_email') or '').strip().lower()
         candidate_id = request.data.get('candidate_id')
+        reason = (request.data.get('reason') or '').strip()
+        reason_detail = (request.data.get('reason_detail') or '').strip()[:255]
         if not viewer_email or not candidate_id:
             return Response({'error': 'viewer_email and candidate_id are required'}, status=400)
+        if reason and reason not in dict(TrialSkip.REASON_CHOICES):
+            return Response({'error': 'Invalid reason'}, status=400)
 
         viewer = PersonalInfo.objects.filter(email__iexact=viewer_email).first()
         if not viewer:
@@ -485,7 +530,16 @@ class SkipCandidateView(APIView):
         if not candidate:
             return Response({'error': 'Candidate not found'}, status=404)
 
-        TrialSkip.objects.get_or_create(viewer=viewer, candidate=candidate)
+        if reason == 'other':
+            reason_value = reason_detail
+        else:
+            field = SKIP_REASON_FIELD.get(reason)
+            reason_value = getattr(candidate, field, '') if field else ''
+
+        TrialSkip.objects.update_or_create(
+            viewer=viewer, candidate=candidate,
+            defaults={'reason': reason, 'reason_value': reason_value},
+        )
         return Response({'message': 'Skipped.', 'viewer_id': viewer.id, 'candidate_id': candidate.id}, status=201)
 
 

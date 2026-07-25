@@ -59,15 +59,17 @@ interface MatchProfileCardProps {
   onViewDetails: () => void;
 }
 
-// ─── Jewel-toned attribute accents (one tone per field, brand-consistent) ────
+// ─── Burgundy/gold attribute accents — matches the theme used everywhere
+// else in proposal_consent (--purple / --gold-light etc.), one tone per
+// field for scanability without leaving the burgundy/gold family. ───
 
 const TONE = {
-  age: "#c97d5f",
-  province: "#c97d5f",
-  education: "#42588f",
-  religion: "#a93c49",
-  career: "#2f7d63",
-  height: "#7a2530",
+  age: "#8A4258",
+  province: "#651D32",
+  education: "#9B7D3F",
+  religion: "#7A2740",
+  career: "#C6A15B",
+  height: "#4E1626",
 } as const;
 
 // ─── Small building blocks ────────────────────────────────────────────────────
@@ -122,14 +124,14 @@ function UnlockStep({
       <div className="flex flex-col items-center">
         <div
           className={`w-6 h-6 rounded-full flex items-center justify-center flex-shrink-0 transition-colors ${
-            done ? "bg-[#eaa488] shadow-[0_0_0_3px_rgba(234,164,136,0.18)]" : "bg-white/10 border border-white/15"
+            done ? "bg-[#ffb3d1] shadow-[0_0_0_3px_rgba(255,179,209,0.28)]" : "bg-white/15 border border-white/25"
           }`}
         >
-          <Icon className={`w-3 h-3 ${done ? "text-[#3b1012]" : "text-white/40"}`} />
+          <Icon className={`w-3 h-3 ${done ? "text-[#4E1626]" : "text-white/50"}`} />
         </div>
-        {!isLast && <div className={`w-px h-3 ${done ? "bg-[#eaa488]/50" : "bg-white/10"}`} />}
+        {!isLast && <div className={`w-px h-3 ${done ? "bg-[#ffb3d1]/60" : "bg-white/20"}`} />}
       </div>
-      <span className={`text-xs font-bold ${done ? "text-[#eaa488]" : "text-white/35"}`}>{label}</span>
+      <span className={`text-xs font-bold ${done ? "text-[#ffe1ee]" : "text-white/45"}`}>{label}</span>
     </div>
   );
 }
@@ -147,9 +149,9 @@ function JourneyStepper({
             <div
               className={`w-7 h-7 rounded-full flex items-center justify-center text-[11px] font-black border-2 transition-all ${
                 s.done
-                  ? "bg-[#a93c49] border-[#a93c49] text-white"
+                  ? "bg-[#651D32] border-[#651D32] text-white"
                   : s.active
-                  ? "bg-white border-[#eaa488] text-[#a93c49]"
+                  ? "bg-white border-[#8A4258] text-[#651D32]"
                   : "bg-white border-zinc-200 text-zinc-300"
               }`}
             >
@@ -164,7 +166,7 @@ function JourneyStepper({
             </span>
           </div>
           {i < steps.length - 1 && (
-            <div className={`h-0.5 flex-1 mx-1 rounded-full ${steps[i + 1].done ? "bg-[#a93c49]" : "bg-zinc-100"}`} />
+            <div className={`h-0.5 flex-1 mx-1 rounded-full ${steps[i + 1].done ? "bg-[#651D32]" : "bg-zinc-100"}`} />
           )}
         </React.Fragment>
       ))}
@@ -188,7 +190,7 @@ export default function MatchProfileCard({
   onViewDetails,
 }: MatchProfileCardProps) {
   const compatibility = profile.compatibility || 0;
-  const compatColor = compatibility >= 70 ? "#3fae6a" : compatibility >= 40 ? "#eaa488" : "#c65a68";
+  const compatColor = compatibility >= 70 ? "#3fae6a" : compatibility >= 40 ? "#8A4258" : "#B3303F";
 
   const interestSent = proposalStatus !== "pending";
 
@@ -201,21 +203,21 @@ export default function MatchProfileCard({
   return (
     <div className="space-y-6 w-full animate-in fade-in duration-300">
       {/* ── Match Card ─────────────────────────────────────────────────────── */}
-      <div className="relative rounded-[28px] overflow-hidden shadow-lg border border-[#eaa488]/15">
+      <div className="relative rounded-[28px] overflow-hidden shadow-lg border border-[#651D32]/15">
         {/* Decorative top ribbon */}
-        <div className="h-2 w-full bg-gradient-to-r from-[#a93c49] via-[#eaa488] to-[#a93c49]" />
+        <div className="h-2 w-full bg-gradient-to-r from-[#651D32] via-[#8A4258] to-[#651D32]" />
 
         <div className="flex flex-col lg:flex-row items-stretch bg-white">
           {/* ── Left: medallion panel ────────────────────────────────────── */}
-          <div className="w-full lg:w-[300px] relative shrink-0 px-8 py-10 flex flex-col items-center gap-7 text-center overflow-hidden bg-gradient-to-br from-[#a93c49] via-[#4a1418] to-[#150506]">
+          <div className="w-full lg:w-[300px] relative shrink-0 px-8 py-10 flex flex-col items-center gap-7 text-center overflow-hidden bg-gradient-to-br from-[#8A4258] via-[#651D32] to-[#3A0E24]">
             {/* corner flourishes */}
-            <svg className="absolute top-4 left-4 w-8 h-8 text-[#eaa488]/25" viewBox="0 0 32 32" fill="none">
+            <svg className="absolute top-4 left-4 w-8 h-8 text-white/25" viewBox="0 0 32 32" fill="none">
               <path d="M2 2 Q2 16 16 16 M2 2 Q16 2 16 16" stroke="currentColor" strokeWidth="1.4" />
             </svg>
-            <svg className="absolute top-4 right-4 w-8 h-8 text-[#eaa488]/25 -scale-x-100" viewBox="0 0 32 32" fill="none">
+            <svg className="absolute top-4 right-4 w-8 h-8 text-white/25 -scale-x-100" viewBox="0 0 32 32" fill="none">
               <path d="M2 2 Q2 16 16 16 M2 2 Q16 2 16 16" stroke="currentColor" strokeWidth="1.4" />
             </svg>
-            <div className="absolute -bottom-10 -left-10 w-40 h-40 rounded-full bg-[#eaa488]/[0.06] blur-2xl pointer-events-none" />
+            <div className="absolute -bottom-10 -left-10 w-40 h-40 rounded-full bg-white/[0.08] blur-2xl pointer-events-none" />
 
             {/* Medallion — anonymous matchmaking: no real name or photo is
                 ever shown here, at any stage. This card only exists during
@@ -223,10 +225,10 @@ export default function MatchProfileCard({
                 exactly once, in Couple Room's confirmation screen, once
                 both sides have explicitly confirmed they're a couple. */}
             <div className="relative w-32 h-32 mt-2">
-              <div className="absolute inset-0 rounded-full border-2 border-dashed border-[#eaa488]/45 animate-[spin_14s_linear_infinite]" />
-              <div className="absolute inset-[7px] rounded-full p-[2px] bg-gradient-to-br from-[#eaa488] via-[#eaa488] to-[#eaa488]/40">
-                <div className="w-full h-full rounded-full overflow-hidden bg-[#3b1012] flex items-center justify-center">
-                  <span className="text-4xl font-black text-[#eaa488]">?</span>
+              <div className="absolute inset-0 rounded-full border-2 border-dashed border-white/45 animate-[spin_14s_linear_infinite]" />
+              <div className="absolute inset-[7px] rounded-full p-[2px] bg-gradient-to-br from-white/80 via-white/60 to-white/20">
+                <div className="w-full h-full rounded-full overflow-hidden bg-[#4E1626] flex items-center justify-center">
+                  <span className="text-4xl font-black text-[#ffd0e3]">?</span>
                 </div>
               </div>
               {/* Ribbon badge */}
@@ -249,7 +251,7 @@ export default function MatchProfileCard({
               <h3 className="text-xl font-black tracking-wide text-white font-serif">
                 Anonymous Match
               </h3>
-              <p className="text-xs text-white/45 mt-1.5 font-medium">
+              <p className="text-xs text-white/70 mt-1.5 font-medium">
                 {profile.professionCategory || "Profession not shared"}
               </p>
             </div>
@@ -258,8 +260,8 @@ export default function MatchProfileCard({
             <div
               className={`w-full py-2 px-4 rounded-xl text-[11px] font-bold uppercase tracking-wider flex items-center justify-center gap-2 border ${
                 profile.isKycVerified
-                  ? "bg-emerald-400/10 border-emerald-400/20 text-emerald-300"
-                  : "bg-white/6 border-white/10 text-[#eaa488]"
+                  ? "bg-emerald-400/15 border-emerald-300/30 text-emerald-50"
+                  : "bg-white/10 border-white/20 text-[#ffe1ee]"
               }`}
             >
               {profile.isKycVerified ? <ShieldCheck className="w-3.5 h-3.5" /> : <Clock className="w-3.5 h-3.5" />}
@@ -281,7 +283,7 @@ export default function MatchProfileCard({
           </div>
 
           {/* ── Right: details ──────────────────────────────────────────── */}
-          <div className="flex-1 p-8 flex flex-col justify-between gap-6 bg-gradient-to-b from-white to-[#feeec5]">
+          <div className="flex-1 p-8 flex flex-col justify-between gap-6 bg-gradient-to-b from-white to-[#fdeef5]">
             {/* Attributes */}
             <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">
               <AttrChip icon={Sparkles} label="Age Range" value={profile.ageRange} tone={TONE.age} />
@@ -300,7 +302,7 @@ export default function MatchProfileCard({
                   {profile.interests.map((interest, idx) => (
                     <span
                       key={idx}
-                      className="px-3 py-1 bg-gradient-to-r from-[#a93c49]/8 to-[#eaa488]/8 text-[#a93c49] text-xs font-bold rounded-full border border-[#a93c49]/10"
+                      className="px-3 py-1 bg-gradient-to-r from-[#651D32]/8 to-[#8A4258]/8 text-[#4E1626] text-xs font-bold rounded-full border border-[#651D32]/10"
                     >
                       {interest}
                     </span>
@@ -323,7 +325,7 @@ export default function MatchProfileCard({
                   </button>
                   <button
                     onClick={onInterested}
-                    className="px-6 py-2.5 bg-gradient-to-r from-[#a93c49] to-[#a93c49] text-white rounded-xl font-bold text-sm shadow-md hover:shadow-[#a93c49]/30 hover:shadow-lg transition-all flex items-center gap-2"
+                    className="px-6 py-2.5 bg-gradient-to-r from-[#8A4258] to-[#651D32] text-white rounded-xl font-bold text-sm shadow-md hover:shadow-[#651D32]/30 hover:shadow-lg transition-all flex items-center gap-2"
                   >
                     <Heart className="w-4 h-4 fill-current" /> I'm Interested
                   </button>
@@ -333,7 +335,7 @@ export default function MatchProfileCard({
                 <>
                   <button
                     onClick={onUnlockPhoto}
-                    className="px-5 py-2.5 bg-gradient-to-r from-amber-500 to-amber-600 text-white rounded-xl font-bold text-sm shadow-md animate-pulse transition-all flex items-center gap-2"
+                    className="px-5 py-2.5 bg-gradient-to-r from-[#8A4258] to-[#651D32] text-white rounded-xl font-bold text-sm shadow-md animate-pulse transition-all flex items-center gap-2"
                   >
                     <Camera className="w-4 h-4" /> Unlock Photo & Chat — Rs. 500
                   </button>
@@ -395,7 +397,7 @@ export default function MatchProfileCard({
       <div className="bg-white border border-zinc-200/80 rounded-3xl p-6 shadow-sm">
         <div className="flex items-center justify-between mb-5 flex-wrap gap-2">
           <h4 className="text-xs font-black text-zinc-800 uppercase tracking-wider flex items-center gap-2">
-            <Phone className="w-4 h-4 text-[#a93c49]" /> Direct Contact
+            <Phone className="w-4 h-4 text-[#651D32]" /> Direct Contact
           </h4>
           <span className="flex items-center gap-1.5 text-[11px] text-zinc-400 font-medium">
             <Lock className="w-3 h-3" /> Unlocks once you're a confirmed couple
@@ -429,7 +431,7 @@ export default function MatchProfileCard({
       <div className="bg-white border border-zinc-200/80 rounded-3xl p-6 shadow-sm">
         <div className="flex items-center justify-between mb-4 flex-wrap gap-2">
           <h4 className="text-xs font-black text-zinc-800 uppercase tracking-wider flex items-center gap-2">
-            <MessageCircle className="w-4 h-4 text-[#a93c49]" /> Chat
+            <MessageCircle className="w-4 h-4 text-[#651D32]" /> Chat
           </h4>
           {!chatUnlocked && (
             <span className="flex items-center gap-1.5 text-[11px] text-zinc-400 font-medium">

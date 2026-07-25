@@ -1,11 +1,31 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import Navbar from "./Navbar2";
 import Hero from "./Hero2";
-import { categories } from "./categories";
+import api from "@/lib/api";
+import { categories as fallbackCategories } from "./categories";
 
 export default function Home() {
+  const [categories, setCategories] = useState(fallbackCategories);
+
+  useEffect(() => {
+    api
+      .get("/vendors/categories/")
+      .then((res) => {
+        const active = Array.isArray(res.data)
+          ? res.data.filter((c: { is_active?: boolean }) => c.is_active)
+          : [];
+        if (active.length > 0) {
+          setCategories(active);
+        }
+      })
+      .catch(() => {
+        // Keep the static fallback list if the API call fails.
+      });
+  }, []);
+
   return (
     <div className="vv-page">
       <Navbar />
@@ -19,7 +39,7 @@ export default function Home() {
           <div className="text-center">
             <p className="vv-eyebrow">Our Services</p>
 
-            <h2 className="text-5xl font-bold text-white mt-3">
+            <h2 className="text-5xl font-bold mt-3" style={{ color: "var(--text-primary)" }}>
               Wedding Service Categories
             </h2>
 
@@ -37,16 +57,7 @@ export default function Home() {
 
               <div className="text-center">
                 <div
-                  className="
-                  w-24
-                  h-24
-                  mx-auto
-                  rounded-full
-                  flex
-                  items-center
-                  justify-center
-                  text-5xl
-                  "
+                  className="w-24 h-24 mx-auto rounded-full flex items-center justify-center text-5xl"
                   style={{
                     background:
                       "linear-gradient(135deg, var(--gold) 0%, var(--gold-light) 100%)",
@@ -55,7 +66,7 @@ export default function Home() {
                   💒
                 </div>
 
-                <h3 className="text-3xl font-bold text-white mt-6">
+                <h3 className="text-3xl font-bold mt-6" style={{ color: "var(--text-primary)" }}>
                   Wedding Service Categories
                 </h3>
 
@@ -81,7 +92,7 @@ export default function Home() {
                   >
                     <span className="text-3xl">{category.icon}</span>
 
-                    <span className="font-semibold text-white">
+                    <span className="font-semibold" style={{ color: "var(--text-primary)" }}>
                       {category.name}
                     </span>
                   </div>
@@ -106,13 +117,13 @@ export default function Home() {
         className="py-8 text-center border-t"
         style={{ background: "var(--bg-primary-2)", borderColor: "var(--border-gold)" }}
       >
-        <h3 className="text-2xl font-bold text-white">
+        <h3 className="text-2xl font-bold" style={{ color: "var(--text-primary)" }}>
           Vows<span style={{ color: "var(--gold)" }}>&amp;</span>Venues
         </h3>
 
         <p className="mt-2 vv-text-muted">Making Dream Weddings Come True ✨</p>
 
-        <p className="mt-4 text-sm text-white/50">
+        <p className="mt-4 text-sm" style={{ color: "var(--text-muted)" }}>
           © 2025 Vows&amp;Venues. All Rights Reserved
         </p>
       </footer>

@@ -16,7 +16,12 @@ class CoupleProfile(models.Model):
         null=True, blank=True,
          related_name="partner_couple_profile"
      )
-    
+    # Set when an invite targets an email with no account yet — partner_user
+    # stays null until someone registers with this exact email, at which
+    # point registration links them here automatically (see accounts.views
+    # register()/google_auth()) and this is cleared.
+    partner_email = models.EmailField(blank=True, default="")
+
     STATUS_CHOICES = [('pending', 'Pending'), ('confirmed', 'Confirmed')]
 
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='pending')

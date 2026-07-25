@@ -1,31 +1,20 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import apiInstance from "@/lib/api";
 
 export default function UserPackagesPage() {
 
   const [packages, setPackages] = useState([]);
   const [loading, setLoading] = useState(true);
 
-  // Load packages (only admin-approved packages are shown to the public)
+  // Vendor packages go live immediately (no admin approval gate), so this
+  // just lists everything the backend returns.
   const fetchPackages = async () => {
     try {
-      const response = await fetch(
-        "http://127.0.0.1:8000/api/packages/?status=approved"
-      );
-
-      const data = await response.json();
-
-      const list = data.results ?? data;
-
-      // Safety net: filter client-side too, in case the API
-      // doesn't support the ?status= query param yet.
-      const approvedOnly = list.filter(
-        (pkg) => !pkg.status || pkg.status === "approved"
-      );
-
-      setPackages(approvedOnly);
-
+      const res = await apiInstance.get("/packages/");
+      const list = res.data.results ?? res.data;
+      setPackages(list);
     } catch (error) {
       console.error(error);
     } finally {
@@ -40,7 +29,7 @@ export default function UserPackagesPage() {
   return (
     <div className="vv-page p-10">
 
-      <h1 className="text-4xl font-bold text-white text-center">
+      <h1 className="text-4xl font-bold text-center" style={{ color: "var(--text-primary)" }}>
         Our Packages
       </h1>
 
@@ -64,15 +53,7 @@ export default function UserPackagesPage() {
 
       {/* Package List */}
 
-      <div
-        className="
-        mt-10
-        grid
-        md:grid-cols-2
-        xl:grid-cols-3
-        gap-8
-      "
-      >
+      <div className="mt-10 grid md:grid-cols-2 xl:grid-cols-3 gap-8">
 
         {packages.map((pkg) => (
 
@@ -85,17 +66,13 @@ export default function UserPackagesPage() {
               <img
                 src={pkg.image}
                 alt={pkg.name}
-                className="
-                w-full
-                h-56
-                object-cover
-              "
+                className="w-full h-56 object-cover"
               />
             )}
 
             <div className="p-6">
 
-              <h2 className="text-2xl font-bold text-white">
+              <h2 className="text-2xl font-bold" style={{ color: "var(--text-primary)" }}>
                 {pkg.name}
               </h2>
 
@@ -111,7 +88,7 @@ export default function UserPackagesPage() {
               </p>
 
               <div className="mt-4">
-                <strong className="text-white">Includes:</strong>
+                <strong style={{ color: "var(--text-primary)" }}>Includes:</strong>
                 <p className="vv-text-muted">{pkg.inclusions}</p>
               </div>
 

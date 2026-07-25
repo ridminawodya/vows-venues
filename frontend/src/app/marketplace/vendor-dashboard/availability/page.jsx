@@ -166,44 +166,46 @@ export default function Availability() {
       // "Add to Cart" wasn't doing anything even though it saved fine.
       setCartRecord(savedRecord);
       setCartBookings(parseBookings(savedRecord));
-      setNewCartReason("");
       setEditingCartId(null);
       setEditingCartValue("");
 
       // Still refresh the full list, so the calendar highlighting and
       // the "Blocked Dates — Next 7 Days" section stay in sync.
       await fetchAvailability();
+      return true;
     } catch (error) {
       console.error("Save failed:", error);
       alert("Failed to save booking.");
+      return false;
     } finally {
       setSavingCart(false);
     }
   };
 
   // Add a new booking to the cart (date stays unblocked)
-  const addCartBooking = () => {
+  const addCartBooking = async () => {
     if (cartRecord?.is_blocked) {
       alert("This date is already fully blocked — no more bookings can be added.");
       return;
     }
 
-    if (newCartReason.trim() === "") {
+    const reason = newCartReason.trim();
+    if (reason === "") {
       alert("Please enter a booking reason.");
       return;
     }
 
-    const updated = [
-      ...cartBookings,
-      { id: Date.now(), reason: newCartReason.trim() },
-    ];
+    const updated = [...cartBookings, { id: Date.now(), reason }];
 
-    // Don't clear the input here — it only clears once the save
-    // actually succeeds (handled inside persistCart). Otherwise the box
-    // empties out immediately and, if anything goes wrong or the user
-    // clicks again quickly, they'd be told to "enter a reason" even
-    // though they already typed one.
-    persistCart(updated, false);
+    const ok = await persistCart(updated, false);
+
+    // Only clear the box once the save actually succeeded, and only if
+    // the vendor hasn't already started typing the *next* reason while
+    // this save was in flight (a plain unconditional clear here would
+    // wipe that out from under them).
+    if (ok) {
+      setNewCartReason((prev) => (prev === reason ? "" : prev));
+    }
   };
 
   const startEditCartBooking = (item) => {
@@ -244,7 +246,7 @@ export default function Availability() {
   // immediately. If a reason has been typed into the cart's input it
   // gets added as a booking first; otherwise it just blocks using
   // whatever bookings are already sitting in the cart.
-  const quickBlockDate = () => {
+  const quickBlockDate = async () => {
     const formattedDate = formatDate(date);
 
     if (blockedDates.includes(formattedDate)) {
@@ -263,9 +265,13 @@ export default function Availability() {
       ? [...cartBookings, { id: Date.now(), reason }]
       : cartBookings;
 
-    // Same as addCartBooking — don't clear the box until the save
-    // actually succeeds.
-    persistCart(updated, true);
+    const ok = await persistCart(updated, true);
+
+    // Same as addCartBooking — only clear once saved, and only if the
+    // vendor hasn't typed something new in the meantime.
+    if (ok && reason) {
+      setNewCartReason((prev) => (prev === reason ? "" : prev));
+    }
   };
 
   return (

@@ -87,18 +87,18 @@ function VerifyOTPContent() {
     <AuthLayout step={1} quote="A moment of trust opens a lifetime of happiness.">
       <div className="anim-fade-up mb-6 text-center">
         <div className="w-20 h-20 mx-auto mb-5 rounded-full flex items-center justify-center relative anim-float"
-          style={{background:'linear-gradient(135deg,rgba(197,160,89,0.15),rgba(197,160,89,0.05))',border:'1px solid rgba(197,160,89,0.3)',boxShadow:'0 0 40px rgba(197,160,89,0.15)'}}>
-          <svg className="w-9 h-9" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.2} style={{color:'rgba(197,160,89,0.8)'}}>
+          style={{background:'linear-gradient(135deg,rgba(198,161,91,0.15),rgba(198,161,91,0.05))',border:'1px solid rgba(198,161,91,0.3)',boxShadow:'0 0 40px rgba(198,161,91,0.15)'}}>
+          <svg className="w-9 h-9" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.2} style={{color:'rgba(198,161,91,0.8)'}}>
             <path strokeLinecap="round" strokeLinejoin="round" d="M21.75 6.75v10.5a2.25 2.25 0 01-2.25 2.25h-15a2.25 2.25 0 01-2.25-2.25V6.75m19.5 0A2.25 2.25 0 0019.5 4.5h-15a2.25 2.25 0 00-2.25 2.25m19.5 0v.243a2.25 2.25 0 01-1.07 1.916l-7.5 4.615a2.25 2.25 0 01-2.36 0L3.32 8.91a2.25 2.25 0 01-1.07-1.916V6.75" />
           </svg>
-          <div className="absolute inset-0 rounded-full" style={{border:'1px solid rgba(197,160,89,0.2)',animation:'pulse-gold 2s ease-out infinite'}} />
+          <div className="absolute inset-0 rounded-full" style={{border:'1px solid rgba(198,161,91,0.2)',animation:'pulse-gold 2s ease-out infinite'}} />
         </div>
 
-        <div className="text-xs tracking-[0.2em] uppercase mb-2" style={{color:'rgba(197,160,89,0.5)'}}>Step 2 of 3</div>
+        <div className="text-xs tracking-[0.2em] uppercase mb-2" style={{color:'rgba(198,161,91,0.5)'}}>Step 2 of 3</div>
         <h1 className="display-title text-4xl cream-text mb-3">Verify your <span className="gold-text italic">email</span></h1>
 
         <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full text-sm"
-          style={{background:'rgba(197,160,89,0.08)',border:'1px solid rgba(197,160,89,0.2)',color:'rgba(197,160,89,0.8)'}}>
+          style={{background:'rgba(198,161,91,0.08)',border:'1px solid rgba(198,161,91,0.2)',color:'rgba(198,161,91,0.8)'}}>
           <span>✉</span>
           <span style={{fontFamily:"'Jost',sans-serif",fontWeight:300}}>{emailIsValid ? email : 'your email'}</span>
         </div>
@@ -127,17 +127,17 @@ function VerifyOTPContent() {
         </div>
 
         <div className="mb-5 anim-fade-up-2">
-          <div className="h-1 rounded-full mb-2 overflow-hidden" style={{background:'rgba(197,160,89,0.1)'}}>
+          <div className="h-1 rounded-full mb-2 overflow-hidden" style={{background:'rgba(198,161,91,0.1)'}}>
             <div className="h-full rounded-full transition-all duration-1000"
               style={{
                 width:`${(seconds/300)*100}%`,
                 background: seconds>60
-                  ? 'linear-gradient(90deg,#800020,#C5A059)'
-                  : 'linear-gradient(90deg,#800020,#ef4444)'
+                  ? 'linear-gradient(90deg,#651D32,#C6A15B)'
+                  : 'linear-gradient(90deg,#651D32,#ef4444)'
               }} />
           </div>
-          <p className="text-center text-xs" style={{color:'rgba(197,160,89,0.4)'}}>
-            {seconds>0 ? <>Expires in <span style={{color:'#C5A059',fontWeight:500}}>{fmt(seconds)}</span></> : <span style={{color:'#ef4444'}}>Code expired</span>}
+          <p className="text-center text-xs" style={{color:'rgba(198,161,91,0.4)'}}>
+            {seconds>0 ? <>Expires in <span style={{color:'#C6A15B',fontWeight:500}}>{fmt(seconds)}</span></> : <span style={{color:'#ef4444'}}>Code expired</span>}
           </p>
         </div>
 
@@ -165,9 +165,9 @@ function VerifyOTPContent() {
           </button>
         </div>
 
-        <p className="text-center text-xs mt-4" style={{color:'rgba(197,160,89,0.3)'}}>
+        <p className="text-center text-xs mt-4" style={{color:'rgba(198,161,91,0.3)'}}>
           Wrong email?{' '}
-          <a href="/registration/register" className="hover:underline" style={{color:'rgba(197,160,89,0.6)'}}>Go back</a>
+          <a href="/registration/register" className="hover:underline" style={{color:'rgba(198,161,91,0.6)'}}>Go back</a>
         </p>
       </form>
     </AuthLayout>
@@ -178,7 +178,7 @@ function VerifyOTPContent() {
 export default function VerifyOTPPage() {
   return (
     <Suspense fallback={
-      <div className="min-h-screen bg-[#1a0008] flex items-center justify-center text-[#C5A059]">
+      <div className="min-h-screen bg-[#FCFBF7] flex items-center justify-center text-[#C6A15B]">
         Loading Verification Panel...
       </div>
     }>

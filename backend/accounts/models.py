@@ -92,14 +92,15 @@ class KYCDocument(models.Model):
         ('rejected', 'Rejected'),
     ]
     DOC_TYPES = [
-        ('nic',            'National Identity Card'),
-        ('passport',       'Passport'),
-        ('driver_license', 'Driver License'),
+        ('nic',               'National Identity Card'),
+        ('passport',          'Passport'),
+        ('driver_license',    'Driver License'),
+        ('business_license',  'Business License'),
     ]
 
     user         = models.ForeignKey(User, on_delete=models.CASCADE, related_name='kyc_documents')
     doc_type     = models.CharField(max_length=50)
-    doc_url      = models.URLField()
+    document     = models.FileField(upload_to='kyc/%Y/%m/', blank=True, default='')
     side         = models.CharField(max_length=10, default='front')
     status       = models.CharField(max_length=20, choices=STATUS_CHOICES, default='pending')
     reviewed_by  = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, related_name='reviewed_kyc_documents')

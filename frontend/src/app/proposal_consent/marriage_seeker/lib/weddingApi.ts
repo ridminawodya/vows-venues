@@ -12,6 +12,14 @@
 
 import apiInstance from "@/lib/api";
 
+export interface CategoryPreferenceField {
+  id: number;
+  key: string;
+  label: string;
+  options: string[];
+  order: number;
+}
+
 export interface ServiceCategory {
   id: number;
   key: string;
@@ -19,6 +27,7 @@ export interface ServiceCategory {
   icon: string;
   description: string;
   order: number;
+  preference_fields: CategoryPreferenceField[];
 }
 
 export interface WeddingServiceRequestPayload {
@@ -119,6 +128,37 @@ export async function giveServiceConsent(): Promise<UnlockStatus> {
   return res.data;
 }
 
+/* ─────────────────────────── Per-service preference matching ─────────────────────────── */
+
+/**
+ * Represents the user's selected preferences.
+ * Because this is a Record<string, string>, it automatically accepts our dynamically
+ * generated priority keys without needing strict schema updates.
+ * Example payload:
+ * { "district": "Kandy", "district_priority": "hard", "star_rating": "3 Star" }
+ */
+export type Choices = Record<string, string>;
+
+export interface ServicePreferenceEntry {
+  you?: Choices;
+  partner?: Choices;
+}
+
+export type ServicePreferenceMap = Record<string, ServicePreferenceEntry>;
+
+export async function getServicePreferences(): Promise<ServicePreferenceMap> {
+  const res = await apiInstance.get("/wedding-services/service-preferences/");
+  return res.data;
+}
+
+export async function setServicePreference(
+  categoryId: number | string,
+  choices: Choices
+): Promise<{ category_id: number; you: Choices; partner: Choices | null }> {
+  const res = await apiInstance.put(`/wedding-services/service-preferences/${categoryId}/`, { choices });
+  return res.data;
+}
+
 /* ─────────────────────────── Chat requests ─────────────────────────── */
 
 export async function listChatRequests(): Promise<ChatRequestItem[]> {
@@ -176,6 +216,53 @@ export async function blockProfile(blocked_user: number, reason = "") {
 
 export async function unblockProfile(id: number) {
   await apiInstance.delete(`/wedding-services/blocked-profiles/${id}/`);
+}
+
+/* ─────────────────────────── Availability dates ─────────────────────────── */
+
+export interface AvailabilityDateItem {
+  id: number;
+  date: string; // ISO "YYYY-MM-DD"
+  created_at: string;
+}
+
+export async function getAvailabilityDates(): Promise<AvailabilityDateItem[]> {
+  const res = await apiInstance.get("/wedding-services/availability-dates/");
+  return res.data?.results ?? res.data;
+}
+
+// Replaces the full set of availability dates with `dates` (ISO "YYYY-MM-DD" strings).
+export async function saveAvailabilityDates(dates: string[]): Promise<AvailabilityDateItem[]> {
+  const res = await apiInstance.put("/wedding-services/availability-dates/", { dates });
+  return res.data;
+}
+
+// Removes a single date immediately (ISO "YYYY-MM-DD").
+export async function deleteAvailabilityDate(date: string): Promise<void> {
+  await apiInstance.delete(`/wedding-services/availability-dates/${date}/`);
+}
+
+/* ─────────────────────────── Vendor packages (conflict-resolution search) ─────────────────────────── */
+
+export interface VendorPackage {
+  id: number;
+  agent: number;
+  name: string;
+  category: string;
+  category_details: string;
+  price: string;
+  image: string;
+  description: string;
+  inclusions: string;
+  delivery_time: string;
+  status: string;
+}
+
+// Shared with the marketplace vendor-browsing pages — same `/packages/`
+// endpoint, no category filter server-side, so callers filter client-side.
+export async function listAllVendorPackages(): Promise<VendorPackage[]> {
+  const res = await apiInstance.get("/packages/");
+  return res.data?.results ?? res.data;
 }
 
 /* ─────────────────────────── Package suggestion (wedding-only seekers) ─────────────────────────── */
@@ -236,4 +323,28 @@ export function suggestWeddingPackage(input: {
     priceRange: "Up to LKR 750,000",
     highlights: ["Budget-friendly venues", "Essential catering", "Basic photography", "Simple decor setup"],
   };
+}
+
+/* ─────────────────────────── Testimonials ─────────────────────────── */
+
+export interface Testimonial {
+  id: number;
+  rating: number;
+  review_text: string;
+  status: "pending" | "approved" | "rejected";
+  couple_names: string | null;
+  created_at: string;
+}
+
+export async function listMyTestimonials(): Promise<Testimonial[]> {
+  const res = await apiInstance.get("/wedding-services/testimonials/");
+  return res.data?.results ?? res.data;
+}
+
+export async function submitTestimonial(rating: number, reviewText: string): Promise<Testimonial> {
+  const res = await apiInstance.post("/wedding-services/testimonials/", {
+    rating,
+    review_text: reviewText,
+  });
+  return res.data;
 }

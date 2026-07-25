@@ -2,11 +2,14 @@ from django.contrib import admin
 
 from .models import (
     ServiceCategory,
+    CategoryPreferenceField,
     Couple,
     WeddingServiceRequest,
     ServiceUnlock,
+    ServicePreference,
     ChatRequest,
     FamilyMember,
+    AvailabilityDate,
     BlockedProfile,
 )
 
@@ -16,6 +19,13 @@ class ServiceCategoryAdmin(admin.ModelAdmin):
     list_display = ("label", "key", "icon", "order", "is_active")
     list_editable = ("order", "is_active")
     ordering = ("order",)
+
+
+@admin.register(CategoryPreferenceField)
+class CategoryPreferenceFieldAdmin(admin.ModelAdmin):
+    list_display = ("category", "key", "label", "order")
+    list_filter = ("category",)
+    ordering = ("category", "order")
 
 
 @admin.register(Couple)
@@ -37,6 +47,12 @@ class ServiceUnlockAdmin(admin.ModelAdmin):
     list_display = ("couple", "user_one_consent", "user_two_consent", "unlocked_at")
 
 
+@admin.register(ServicePreference)
+class ServicePreferenceAdmin(admin.ModelAdmin):
+    list_display = ("couple", "category", "user", "updated_at")
+    list_filter = ("category",)
+
+
 @admin.register(ChatRequest)
 class ChatRequestAdmin(admin.ModelAdmin):
     list_display = ("from_user", "to_user", "status", "created_at")
@@ -46,6 +62,12 @@ class ChatRequestAdmin(admin.ModelAdmin):
 @admin.register(FamilyMember)
 class FamilyMemberAdmin(admin.ModelAdmin):
     list_display = ("name", "owner", "relation", "created_at")
+
+
+@admin.register(AvailabilityDate)
+class AvailabilityDateAdmin(admin.ModelAdmin):
+    list_display = ("owner", "date", "created_at")
+    list_filter = ("date",)
 
 
 @admin.register(BlockedProfile)

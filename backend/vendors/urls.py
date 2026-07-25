@@ -11,7 +11,9 @@ from .views import (
     AvailabilityListCreateView,
     AvailabilityDetailView,
     PortfolioListCreateView,
-    PortfolioDetailView
+    PortfolioDetailView,
+    VendorCategoryListCreateView,
+    VendorCategoryDetailView
 )
 
 from .views import (
@@ -25,6 +27,17 @@ from .views import (
 )
 
 urlpatterns = [
+
+    # Vendor Categories
+    path(
+        "vendors/categories/",
+        VendorCategoryListCreateView.as_view()
+    ),
+
+    path(
+        "vendors/categories/<int:pk>/",
+        VendorCategoryDetailView.as_view()
+    ),
 
     # Vendors
     path(

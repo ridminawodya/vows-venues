@@ -7,7 +7,10 @@ export type ViewType =
   | 'booking'
   | 'payment'
   | 'reports'
-  | 'wedding-form';
+  | 'wedding-form'
+  | 'categories'
+  | 'vendor-portal'
+  | 'preferences';
 
 
 interface NavigationMenuProps {
@@ -21,6 +24,9 @@ const navItems: { label: string; view: ViewType }[] = [
   { label: 'Booking', view: 'booking' },
   { label: 'Reports', view: 'reports' },
   { label: 'Wedding Request Form', view: 'wedding-form' },
+  { label: 'Categories', view: 'categories' },
+  { label: 'Vendor Portal', view: 'vendor-portal' },
+  { label: 'Wedding Preferences', view: 'preferences' },
 ];
 
 
@@ -32,7 +38,7 @@ export default function NavigationMenu({
 
 return (
 
-<nav className="bg-[#6B21A8] p-4 flex items-center justify-between">
+<nav className="bg-[#651D32] p-4 flex items-center justify-between">
 
 
 
