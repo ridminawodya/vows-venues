@@ -19,6 +19,11 @@ class ServiceAgentSerializer(serializers.ModelSerializer):
 
 
 class ServicePackageSerializer(serializers.ModelSerializer):
+    # Read-only so the marketplace package cards (couple side) can show
+    # who's selling a package without a second lookup per card.
+    agent_name = serializers.CharField(source='agent.name', read_only=True)
+    agent_verified = serializers.BooleanField(source='agent.verified', read_only=True)
+
     class Meta:
         model = ServicePackage
         fields = '__all__'

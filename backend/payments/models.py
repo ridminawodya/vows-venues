@@ -8,6 +8,8 @@ class Payment(models.Model):
         ('booking', 'Vendor Booking'),
         ('photo_unlock', 'Match Photo Unlock'),
         ('subscription', 'Subscription'),
+        ('advance', 'Engagement Advance'),
+        ('balance', 'Engagement Balance'),
     ]
     STATUS_CHOICES = [
         ('pending', 'Pending'),
@@ -16,7 +18,11 @@ class Payment(models.Model):
         ('failed', 'Failed'),
         ('refunded', 'Refunded'),
     ]
- 
+    PAYOUT_STATUS_CHOICES = [
+        ('held', 'Held'),
+        ('released', 'Released'),
+    ]
+
     user = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='payments'
     )
@@ -29,10 +35,22 @@ class Payment(models.Model):
     proposal = models.ForeignKey(
         'proposals.Proposal', null=True, blank=True, on_delete=models.SET_NULL, related_name='payments'
     )
+    # Escrow: couple engagement payments are held here (not paid straight to
+    # the vendor) until a subadmin releases the payout on the admin dashboard.
+    engagement = models.ForeignKey(
+        'engagements.Engagement', null=True, blank=True, on_delete=models.SET_NULL, related_name='payments'
+    )
     purpose = models.CharField(max_length=30, choices=PURPOSE_CHOICES, default='booking')
     amount_lkr = models.DecimalField(max_digits=10, decimal_places=2)
     gateway_ref = models.CharField(max_length=255, blank=True, default='')
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='pending')
+    commission_lkr = models.DecimalField(max_digits=10, decimal_places=2, default=0)
+    vendor_payout_lkr = models.DecimalField(max_digits=10, decimal_places=2, default=0)
+    payout_status = models.CharField(max_length=20, choices=PAYOUT_STATUS_CHOICES, default='held')
+    released_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name='released_payouts'
+    )
+    released_at = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
  
     class Meta:

@@ -1,9 +1,12 @@
+from django.shortcuts import get_object_or_404
+from django.utils import timezone
 from rest_framework import viewsets, status
 from rest_framework.decorators import action
+from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated
 from .models import Payment
-from .serializers import PaymentSerializer, PaymentHistorySerializer
+from .serializers import PaymentSerializer, PaymentHistorySerializer, PayoutSerializer
  
  
 class PaymentViewSet(viewsets.ModelViewSet):
@@ -72,3 +75,42 @@ class PaymentViewSet(viewsets.ModelViewSet):
         if self.action == 'history':
             return PaymentHistorySerializer
         return PaymentSerializer
+
+
+def _require_payout_staff(request):
+    if getattr(request.user, 'role', None) not in ('subadmin', 'admin'):
+        from rest_framework.exceptions import PermissionDenied
+        raise PermissionDenied("Only admin/subadmin can manage payouts.")
+
+
+class PayoutListView(APIView):
+    """GET /api/payments/payouts/?status=held|released (default held)
+    Escrow rows tied to a real engagement — this is where a subadmin sees
+    what's owed to vendors and releases it."""
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        _require_payout_staff(request)
+        status_filter = request.query_params.get('status', 'held')
+        qs = Payment.objects.filter(engagement__isnull=False).select_related(
+            'engagement__agent', 'engagement__category', 'engagement__couple__user_one', 'engagement__couple__user_two', 'released_by',
+        ).order_by('-created_at')
+        if status_filter in ('held', 'released'):
+            qs = qs.filter(payout_status=status_filter)
+        return Response(PayoutSerializer(qs, many=True).data)
+
+
+class PayoutReleaseView(APIView):
+    """POST /api/payments/payouts/<pk>/release/ — subadmin/admin only."""
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request, pk):
+        _require_payout_staff(request)
+        payment = get_object_or_404(Payment, pk=pk, engagement__isnull=False)
+        if payment.payout_status == 'released':
+            return Response({'detail': 'This payout has already been released.'}, status=400)
+        payment.payout_status = 'released'
+        payment.released_by = request.user
+        payment.released_at = timezone.now()
+        payment.save(update_fields=['payout_status', 'released_by', 'released_at'])
+        return Response(PayoutSerializer(payment).data)

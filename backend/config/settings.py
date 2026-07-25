@@ -17,56 +17,8 @@ SECRET_KEY = os.getenv('SECRET_KEY', 'django-insecure-4!1($ldza+tmr!e0nqk96=sigq
 MESSAGE_ENCRYPTION_KEY = os.getenv('MESSAGE_ENCRYPTION_KEY', '_DrI1ylJFYvwPBT9dsWXZO3HhOhjf3MRN-C2LxPSFYs=')
 
 # Media Files Engine Configuration (Handles User Image Upload Binary Buffers)
-# Local disk is only the fallback for when Supabase Storage isn't configured
-# (e.g. a dev machine with no bucket set up yet) — see STORAGES below.
 MEDIA_URL = '/media/'
 MEDIA_ROOT = os.path.join(BASE_DIR, 'media')
-
-# ── FILE STORAGE (Supabase Storage, via its S3-compatible API) ──
-# All FileField/ImageField uploads (KYC docs, profile pictures, chat
-# images, etc.) go through Django's default storage, so pointing
-# STORAGES["default"] at Supabase Storage is enough — no changes needed
-# in models/serializers. querystring_auth signs every URL, so the bucket
-# can stay private even though it also holds sensitive KYC documents.
-#
-# To configure: in the Supabase dashboard, Storage → create a bucket
-# (leave "Public bucket" OFF) → Project Settings → Storage → "S3
-# Connection" for the endpoint/region, and "New access key" for the
-# access key ID/secret. Fill those into backend/.env. Until they're set,
-# uploads keep going to local disk above.
-SUPABASE_S3_BUCKET_NAME = os.getenv('SUPABASE_S3_BUCKET_NAME')
-SUPABASE_S3_ENDPOINT_URL = os.getenv('SUPABASE_S3_ENDPOINT_URL')
-SUPABASE_S3_REGION = os.getenv('SUPABASE_S3_REGION', 'ap-south-1')
-SUPABASE_S3_ACCESS_KEY_ID = os.getenv('SUPABASE_S3_ACCESS_KEY_ID')
-SUPABASE_S3_SECRET_ACCESS_KEY = os.getenv('SUPABASE_S3_SECRET_ACCESS_KEY')
-
-if all([
-    SUPABASE_S3_BUCKET_NAME,
-    SUPABASE_S3_ENDPOINT_URL,
-    SUPABASE_S3_ACCESS_KEY_ID,
-    SUPABASE_S3_SECRET_ACCESS_KEY,
-]):
-    STORAGES = {
-        'default': {
-            'BACKEND': 'storages.backends.s3.S3Storage',
-            'OPTIONS': {
-                'bucket_name': SUPABASE_S3_BUCKET_NAME,
-                'endpoint_url': SUPABASE_S3_ENDPOINT_URL,
-                'region_name': SUPABASE_S3_REGION,
-                'access_key': SUPABASE_S3_ACCESS_KEY_ID,
-                'secret_key': SUPABASE_S3_SECRET_ACCESS_KEY,
-                'signature_version': 's3v4',
-                'addressing_style': 'path',
-                'default_acl': None,
-                'querystring_auth': True,
-                'querystring_expire': 3600,
-                'file_overwrite': False,
-            },
-        },
-        'staticfiles': {
-            'BACKEND': 'django.contrib.staticfiles.storage.StaticFilesStorage',
-        },
-    }
 
 DEBUG = True
 
