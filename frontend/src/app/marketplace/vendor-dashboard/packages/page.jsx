@@ -7,23 +7,25 @@ import { useMyVendor } from "../../useMyVendor";
 
 const normalize = (s) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
 
+// Drop a trailing "s" so "Dancings" (wedding-services label) still lines up
+// with "Dancing" (vendor category label) without a hand-maintained entry.
+const singularize = (s) => (s.endsWith("s") ? s.slice(0, -1) : s);
+
 // Vendor package categories (VendorCategory, admin-managed) and
 // wedding-services categories (ServiceCategory, also admin-managed) are two
-// separate taxonomies whose labels don't always match word-for-word (e.g.
-// vendor "Decoration" vs wedding-services "Decorations"). This bridges the
-// two so a package's preference questions stay in sync with whatever an
-// admin has configured on the wedding-services side.
+// separate models with no shared key — an admin creating "Dancing" as a
+// vendor category and "Dancings" as a wedding-services category has no
+// database link between the two. This table is only needed as an override
+// for the handful of cases where the labels genuinely differ (e.g. vendor
+// "Venue" vs wedding-services "Hotel Booking"/"Reception Hall"); for every
+// other category — including any an admin adds later — fieldsForCategory
+// below matches directly on label text so new categories stay in sync
+// without a code change here.
 const VENDOR_TO_SERVICE_KEY = {
-  photography: "photography",
-  catering: "catering",
-  transport: "transport",
-  cake: "cake",
-  jewellery: "jewellery",
-  decoration: "decoration",
-  music: "music",
-  dress: "dress",
-  venue: "venue",
-  planning: "planner",
+  venue: "venue",           // wedding-services label is "Hotel Booking"
+  planning: "planner",      // wedding-services label is "Wedding Planner"
+  music: "music",           // wedding-services label is "Music & DJ"
+  dress: "dress",           // wedding-services label is "Wedding Dress"
 };
 
 // No wedding-services category exists for these vendor categories, so
@@ -62,8 +64,21 @@ export default function PackagesPage() {
   const fieldsForCategory = (vendorCategoryLabel) => {
     if (!vendorCategoryLabel) return [];
     const key = normalize(vendorCategoryLabel);
-    const serviceKey = VENDOR_TO_SERVICE_KEY[key];
-    const match = serviceKey && serviceCategories.find((c) => c.key === serviceKey);
+
+    // 1) Explicit alias for the handful of categories whose vendor-facing
+    //    and wedding-services labels genuinely differ (e.g. "Venue" vs
+    //    "Hotel Booking").
+    const aliasedKey = VENDOR_TO_SERVICE_KEY[key];
+    let match = aliasedKey && serviceCategories.find((c) => c.key === aliasedKey);
+
+    // 2) Otherwise match directly on label text (ignoring case/punctuation
+    //    and a trailing "s") so any category an admin adds later — on both
+    //    the vendor-categories panel and the wedding-services panel — is
+    //    picked up automatically without needing a code change here.
+    if (!match) {
+      match = serviceCategories.find((c) => singularize(normalize(c.label)) === singularize(key));
+    }
+
     if (match && match.preference_fields.length > 0) return match.preference_fields;
     return LOCAL_FALLBACK_FIELDS[key] || DEFAULT_FIELDS;
   };
