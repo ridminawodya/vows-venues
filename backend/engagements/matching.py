@@ -4,7 +4,7 @@ Category mapping + milestone templates for the Wedding Services flow.
 Mirrors frontend/src/lib/servicePreferenceFields.ts's `norm()` and
 frontend/src/app/proposal_consent/marriage_seeker/wedding-services/
 page.tsx's VENDOR_CATEGORY_MAP — both keyed by the *normalized category
-label* (e.g. ServiceCategory.label "Hotel Booking" -> "hotelbooking"), NOT
+label* (e.g. ServiceCategory.label "Venue" -> "venue"), NOT
 ServiceCategory.key (whose actual seeded values — "venue", "hall",
 "planner", "dowry"... — don't line up with the label-based map at all).
 Kept as a separate server-side copy rather than trusting the client, since
@@ -25,7 +25,7 @@ def norm(s):
 
 
 CATEGORY_VENDOR_MAP = {
-    "hotelbooking": "Venue",
+    "venue": "Venue",
     "receptionhall": "Venue",
     "photography": "Photography",
     "catering": "Catering",
