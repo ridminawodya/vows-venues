@@ -61,6 +61,7 @@ INSTALLED_APPS = [
     'messaging',
     'notifications_app',
     'account_settings',
+    'engagements',
 ]
 
 MIDDLEWARE = [
