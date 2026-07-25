@@ -36,6 +36,7 @@ urlpatterns = [
     path("api/settings/", include("account_settings.urls")),
     path('api/payments/', include('payments.urls')),
     path('api/messaging/', include('messaging.urls')),
+    path('api/engagements/', include('engagements.urls')),
     # Distinct prefix from vendors.urls' own "notifications/" (that one is
     # vendor-business notifications, keyed on ServiceAgent; this is the
     # general per-user notification feed, keyed on the plain User model).
