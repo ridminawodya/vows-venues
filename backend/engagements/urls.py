@@ -1,0 +1,43 @@
+from django.urls import path
+
+from .views import (
+    HeldPackagesView,
+    RequestPackageView,
+    EngagementListView,
+    EngagementDetailView,
+    SendOfferView,
+    PencilBookView,
+    CancelRequestView,
+    PayAdvanceView,
+    PayBalanceView,
+    MilestoneCompleteView,
+    ChecklistAddView,
+    ChecklistToggleView,
+    ChecklistDeleteView,
+    ChecklistCommentView,
+    RequestCreateView,
+    RequestAddToChecklistView,
+    RequestDismissView,
+    EngagementReviewView,
+)
+
+urlpatterns = [
+    path("held-packages/", HeldPackagesView.as_view()),
+    path("request-package/", RequestPackageView.as_view()),
+    path("", EngagementListView.as_view()),
+    path("<int:pk>/", EngagementDetailView.as_view()),
+    path("<int:pk>/send-offer/", SendOfferView.as_view()),
+    path("<int:pk>/pencil-book/", PencilBookView.as_view()),
+    path("<int:pk>/cancel/", CancelRequestView.as_view()),
+    path("<int:pk>/pay-advance/", PayAdvanceView.as_view()),
+    path("<int:pk>/pay-balance/", PayBalanceView.as_view()),
+    path("<int:pk>/review/", EngagementReviewView.as_view()),
+    path("<int:pk>/milestones/<int:milestone_id>/complete/", MilestoneCompleteView.as_view()),
+    path("<int:pk>/checklist/", ChecklistAddView.as_view()),
+    path("<int:pk>/checklist/<int:item_id>/toggle/", ChecklistToggleView.as_view()),
+    path("<int:pk>/checklist/<int:item_id>/comment/", ChecklistCommentView.as_view()),
+    path("<int:pk>/checklist/<int:item_id>/", ChecklistDeleteView.as_view()),
+    path("<int:pk>/requests/", RequestCreateView.as_view()),
+    path("<int:pk>/requests/<int:request_id>/add-to-checklist/", RequestAddToChecklistView.as_view()),
+    path("<int:pk>/requests/<int:request_id>/dismiss/", RequestDismissView.as_view()),
+]
