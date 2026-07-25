@@ -1,12 +1,6 @@
-import logging
-
 from cryptography.fernet import Fernet, InvalidToken
 from django.conf import settings
 from django.db import models
-
-logger = logging.getLogger(__name__)
-
-UNDECRYPTABLE_PLACEHOLDER = "[unable to decrypt message]"
 
 
 def _fernet() -> Fernet:
@@ -20,14 +14,9 @@ class EncryptedTextField(models.TextField):
     notifications) keeps reading/writing plain Python strings exactly as
     a normal TextField, with no other code changes needed.
 
-    from_db_value can't tell a genuinely undecryptable row (wrong/rotated
-    MESSAGE_ENCRYPTION_KEY) apart from legacy pre-encryption plaintext by
-    looking at the value alone, but silently returning the raw stored
-    value either way lets ciphertext leak straight into the UI with no
-    trace in the logs. It now only does that for values that don't look
-    like our ciphertext (Fernet tokens are urlsafe-base64); anything that
-    looks like a token but fails to decrypt is logged and replaced with a
-    placeholder instead of being shown to users.
+    from_db_value falls back to returning the raw stored value if it
+    can't be decrypted, so rows written before this field existed (plain
+    text) still display instead of raising.
     """
 
     def get_prep_value(self, value):
@@ -42,11 +31,4 @@ class EncryptedTextField(models.TextField):
         try:
             return _fernet().decrypt(value.encode("utf-8")).decode("utf-8")
         except (InvalidToken, ValueError):
-            if value.startswith("gAAAAA"):
-                logger.warning(
-                    "EncryptedTextField: failed to decrypt a value that looks "
-                    "like ciphertext (starts with 'gAAAAA') — likely a "
-                    "MESSAGE_ENCRYPTION_KEY mismatch/rotation."
-                )
-                return UNDECRYPTABLE_PLACEHOLDER
             return value

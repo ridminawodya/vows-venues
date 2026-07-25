@@ -72,12 +72,11 @@ async function refreshAccessToken(): Promise<string | null> {
   return inflightRefresh
 }
 
-function clearSessionAndRedirect() {
+function clearSessionAndRedirect(hadAuthHeader: boolean) {
   if (typeof window === 'undefined') return
-  const hadToken = !!localStorage.getItem('access_token')
   localStorage.removeItem('access_token')
   localStorage.removeItem('refresh_token')
-  if (hadToken && !window.location.pathname.startsWith('/registration/login')) {
+  if (hadAuthHeader && !window.location.pathname.startsWith('/registration/login')) {
     window.location.href = '/registration/login'
   }
 }
@@ -119,14 +118,20 @@ axiosClient.interceptors.response.use(
     }
 
     if (err.response?.status === 401 && typeof window !== 'undefined') {
-      // Only treat this as "your session expired" if we actually thought
-      // we were logged in. A 401 with no token attached just means an
+      // Only treat this as "your session expired" if THIS request actually
+      // carried a token. A 401 with no Authorization header just means an
       // anonymous/public page hit a protected endpoint — not something to
-      // redirect for. Without this check, any authenticated call fired
-      // from a public page (nothing was logged in yet) would bounce to
-      // /registration/login via a hard reload, which remounts the whole
-      // app and re-fires the same call — an infinite redirect loop.
-      clearSessionAndRedirect()
+      // redirect for (that would infinite-loop: hard reload remounts the
+      // app, which re-fires the same anonymous call).
+      //
+      // Deliberately checked on the *request*, not by re-reading
+      // localStorage here — by this point the token may already have been
+      // cleared by an earlier failed request in the same polling burst,
+      // which would make every later 401 in that burst look "anonymous"
+      // and silently swallow the redirect instead of sending the user
+      // back to login.
+      const hadAuthHeader = !!(original?.headers as Record<string, unknown> | undefined)?.Authorization
+      clearSessionAndRedirect(hadAuthHeader)
     }
     return Promise.reject(err)
   }
@@ -346,7 +351,9 @@ async function requestFetch(path: string, options: RequestInit = {}, isRetry = f
   if (res.status === 401 && !isRetry && typeof window !== "undefined" && localStorage.getItem("refresh_token")) {
     const newAccess = await refreshAccessToken();
     if (newAccess) return requestFetch(path, options, true);
-    clearSessionAndRedirect();
+    // Reaching here means a refresh_token existed but the refresh failed —
+    // a real (not anonymous) session that's now invalid, so redirect.
+    clearSessionAndRedirect(true);
   }
 
   if (!res.ok) throw new Error(`API error ${res.status}: ${await res.text()}`);

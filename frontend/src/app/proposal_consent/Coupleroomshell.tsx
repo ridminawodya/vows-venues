@@ -28,7 +28,10 @@ import { useAppState } from "./AppStateContext";
  */
 export default function CoupleRoomShell({ children }: { children: React.ReactNode }) {
   const router = useRouter();
-  const { notifications, unreadCount, markAllAsRead, markNotificationRead } = useAppState();
+  const {
+    notifications, unreadCount, markAllAsRead, markNotificationRead,
+    notificationsLoading, refreshNotifications,
+  } = useAppState();
   const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
   const notificationRef = useRef<HTMLDivElement>(null);
 
@@ -80,6 +83,8 @@ export default function CoupleRoomShell({ children }: { children: React.ReactNod
             setIsOpen={setIsNotificationsOpen}
             markAllAsRead={markAllAsRead}
             markNotificationRead={markNotificationRead}
+            refreshNotifications={refreshNotifications}
+            notificationsLoading={notificationsLoading}
             unreadCount={unreadCount}
             dropdownRef={notificationRef}
           />
