@@ -11,6 +11,7 @@ import {
   Images,
   LogOut,
   Bell,
+  ClipboardList,
 } from "lucide-react";
 import apiInstance from "@/lib/api";
 import { useMyVendor } from "./useMyVendor";
@@ -92,6 +93,13 @@ export default function VendorSidebar() {
             <div className={linkClass} onMouseEnter={(e)=>{e.currentTarget.style.background="var(--pink-strong)"; e.currentTarget.style.color="#ffffff";}} onMouseLeave={(e)=>{e.currentTarget.style.background="transparent"; e.currentTarget.style.color="#651D32";}}>
               <Package size={22} />
               <span>Packages</span>
+            </div>
+          </Link>
+
+          <Link href="/marketplace/vendor-dashboard/engagements">
+            <div className={linkClass} onMouseEnter={(e)=>{e.currentTarget.style.background="var(--pink-strong)"; e.currentTarget.style.color="#ffffff";}} onMouseLeave={(e)=>{e.currentTarget.style.background="transparent"; e.currentTarget.style.color="#651D32";}}>
+              <ClipboardList size={22} />
+              <span>Engagements</span>
             </div>
           </Link>
 
