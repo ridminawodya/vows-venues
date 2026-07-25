@@ -22,6 +22,7 @@ import {
   ServicePreferenceEntry,
   ServicePreferenceMap,
   VendorPackage,
+  DowryAssetItem,
 } from "../lib/weddingApi";
 import { requestPackage, getHeldPackageIds } from "@/lib/engagementApi";
 import { WEDDING_ONLY_REQUEST_KEY } from "./WeddingServicesForm";
@@ -96,11 +97,21 @@ function rankPackagesForConflict(packages: VendorPackage[], fields: Field[], you
   return scored.map((s) => s.pkg);
 }
 
+const isDowryCategory = (category: ServiceCategory) => category.key === "dowry";
+
 function getCardStatus(category: ServiceCategory, pref?: Pref): CardStatus {
+  if (isDowryCategory(category)) {
+    const youHas = Array.isArray(pref?.you?.items) && pref!.you!.items.length > 0;
+    const partnerHas = Array.isArray(pref?.partner?.items) && pref!.partner!.items.length > 0;
+    if (youHas && partnerHas) return "matched";
+    if (youHas || partnerHas) return "soft_conflict";
+    return "locked";
+  }
+
   const fields = fieldsFor(category);
   const you = pref?.you || {};
   const partner = pref?.partner || {};
-  
+
   const bothDone = fields.every((f) => you[f.key] && partner[f.key]);
   if (!bothDone) return "locked";
 
@@ -126,12 +137,12 @@ function getCardStatus(category: ServiceCategory, pref?: Pref): CardStatus {
   return "matched";
 }
 
-function CardBadge({ status }: { status: CardStatus }) {
+function CardBadge({ status, dowry }: { status: CardStatus; dowry?: boolean }) {
   if (status === "matched")
     return (
       <span className="absolute top-3 right-3 flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold"
             style={{ background: "rgba(34,197,94,0.15)", color: "#4ade80" }}>
-        <CheckCircle2 className="w-3 h-3" /> Unlocked
+        <CheckCircle2 className="w-3 h-3" /> {dowry ? "Both Added" : "Unlocked"}
       </span>
     );
   if (status === "conflict")
@@ -145,13 +156,201 @@ function CardBadge({ status }: { status: CardStatus }) {
     return (
       <span className="absolute top-3 right-3 flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold"
             style={{ background: "rgba(198,161,91,0.15)", color: "var(--gold)" }}>
-        <Sparkles className="w-3 h-3" /> Needs System
+        <Sparkles className="w-3 h-3" /> {dowry ? "Partner Pending" : "Needs System"}
       </span>
     );
   return (
     <span className="absolute top-3 right-3">
       <Lock className="w-3.5 h-3.5" style={{ color: "var(--text-faint)" }} />
     </span>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Dowry Planning — free-form asset declaration, not a preference/     */
+/* vendor-matching category. Each partner lists what they're bringing  */
+/* (cash, vehicles, land, ...) with a value; both lists are shown to    */
+/* both partners.                                                      */
+/* ------------------------------------------------------------------ */
+const DOWRY_ASSET_TYPES = ["Cash", "Vehicle", "Land", "Jewellery", "Property", "Other"];
+
+function formatLKR(amount: number): string {
+  return `LKR ${amount.toLocaleString("en-LK")}`;
+}
+
+function DowryPlanningModal({ category, pref, onSave, onClose, error }: {
+  category: ServiceCategory;
+  pref?: Pref;
+  onSave: (id: string, choices: Choices) => void;
+  onClose: () => void;
+  error?: string | null;
+}) {
+  const youItems: DowryAssetItem[] = Array.isArray(pref?.you?.items) ? pref!.you!.items : [];
+  const partnerItems: DowryAssetItem[] = Array.isArray(pref?.partner?.items) ? pref!.partner!.items : [];
+
+  const [type, setType] = useState(DOWRY_ASSET_TYPES[0]);
+  const [customType, setCustomType] = useState("");
+  const [value, setValue] = useState("");
+  const [note, setNote] = useState("");
+
+  const youTotal = youItems.reduce((sum, i) => sum + (Number(i.value) || 0), 0);
+  const partnerTotal = partnerItems.reduce((sum, i) => sum + (Number(i.value) || 0), 0);
+
+  const addItem = () => {
+    const numericValue = Number(value);
+    const resolvedType = type === "Other" ? customType.trim() : type;
+    if (!resolvedType || !numericValue || numericValue <= 0) return;
+    const newItem: DowryAssetItem = {
+      id: `${Date.now()}`,
+      type: resolvedType,
+      value: numericValue,
+      note: note.trim() || undefined,
+    };
+    onSave(String(category.id), { items: [...youItems, newItem] });
+    setValue("");
+    setNote("");
+    setCustomType("");
+  };
+
+  const removeItem = (id: string) => {
+    onSave(String(category.id), { items: youItems.filter((i) => i.id !== id) });
+  };
+
+  const inputStyle = {
+    background: "var(--bg-card)",
+    color: "var(--text-primary)",
+    borderColor: "rgba(255,255,255,0.15)",
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4"
+         style={{ background: "rgba(0,0,0,0.6)" }} onClick={onClose}>
+      <div className="w-full max-w-2xl overflow-y-auto border max-h-[90vh] rounded-3xl p-6"
+           style={{ background: "var(--bg-card)", borderColor: "rgba(255,255,255,0.1)" }}
+           onClick={(e) => e.stopPropagation()}>
+        <div className="flex items-center justify-between mb-4">
+          <h2 className="flex items-center gap-2 text-xl font-black" style={{ color: "var(--text-primary)" }}>
+            <span className="text-2xl">{category.icon}</span> {category.label}
+          </h2>
+          <button onClick={onClose} className="p-1 rounded-full" style={{ color: "var(--text-muted)" }}>✕</button>
+        </div>
+
+        <p className="mb-4 text-sm" style={{ color: "var(--text-muted)" }}>
+          List what you're bringing — cash, vehicles, land, jewellery — with its value. Your partner sees your list, and you see theirs.
+        </p>
+
+        {error && (
+          <div className="flex items-center gap-2 px-3 py-2 mb-4 text-xs font-semibold rounded-lg"
+               style={{ background: "rgba(239,68,68,0.1)", color: "#f87171" }}>
+            <AlertTriangle className="w-4 h-4 shrink-0" /> {error}
+          </div>
+        )}
+
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          {/* You Column */}
+          <div className="p-4 border rounded-2xl" style={{ borderColor: "rgba(255,255,255,0.08)" }}>
+            <h3 className="mb-3 text-xs font-bold tracking-wide uppercase" style={{ color: "var(--gold)" }}>
+              You
+            </h3>
+
+            <div className="mb-4 space-y-2">
+              <select
+                value={type}
+                onChange={(e) => setType(e.target.value)}
+                className="w-full px-3 py-2 text-sm border rounded-lg focus:outline-none"
+                style={inputStyle}
+              >
+                {DOWRY_ASSET_TYPES.map((t) => <option key={t} value={t}>{t}</option>)}
+              </select>
+              {type === "Other" && (
+                <input
+                  value={customType}
+                  onChange={(e) => setCustomType(e.target.value)}
+                  placeholder="Describe the item"
+                  className="w-full px-3 py-2 text-sm border rounded-lg focus:outline-none"
+                  style={inputStyle}
+                />
+              )}
+              <input
+                type="number"
+                min="0"
+                value={value}
+                onChange={(e) => setValue(e.target.value)}
+                placeholder="Value (LKR)"
+                className="w-full px-3 py-2 text-sm border rounded-lg focus:outline-none"
+                style={inputStyle}
+              />
+              <input
+                value={note}
+                onChange={(e) => setNote(e.target.value)}
+                placeholder="Note (optional)"
+                className="w-full px-3 py-2 text-sm border rounded-lg focus:outline-none"
+                style={inputStyle}
+              />
+              <button
+                onClick={addItem}
+                className="w-full py-2 text-sm font-bold text-white rounded-lg"
+                style={{ background: "var(--purple)" }}
+              >
+                + Add
+              </button>
+            </div>
+
+            {youItems.length === 0 ? (
+              <p className="text-xs" style={{ color: "var(--text-faint)" }}>Nothing added yet.</p>
+            ) : (
+              <div className="space-y-2">
+                {youItems.map((item) => (
+                  <div key={item.id} className="flex items-start justify-between px-3 py-2 text-xs border rounded-lg"
+                       style={{ borderColor: "rgba(255,255,255,0.1)" }}>
+                    <div>
+                      <p className="font-bold" style={{ color: "var(--text-primary)" }}>{item.type}</p>
+                      <p style={{ color: "var(--gold)" }}>{formatLKR(item.value)}</p>
+                      {item.note && <p style={{ color: "var(--text-muted)" }}>{item.note}</p>}
+                    </div>
+                    <button onClick={() => removeItem(item.id)} style={{ color: "var(--text-faint)" }}>✕</button>
+                  </div>
+                ))}
+                <div className="pt-2 mt-2 text-xs font-bold border-t" style={{ borderColor: "rgba(255,255,255,0.1)", color: "var(--text-primary)" }}>
+                  Your total: <span style={{ color: "var(--gold)" }}>{formatLKR(youTotal)}</span>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Partner Column */}
+          <div className="p-4 border rounded-2xl" style={{ borderColor: "rgba(255,255,255,0.08)" }}>
+            <h3 className="mb-3 text-xs font-bold tracking-wide uppercase" style={{ color: "var(--gold)" }}>
+              Your partner
+            </h3>
+            {partnerItems.length === 0 ? (
+              <p className="text-xs" style={{ color: "var(--text-faint)" }}>Nothing added yet.</p>
+            ) : (
+              <div className="space-y-2">
+                {partnerItems.map((item) => (
+                  <div key={item.id} className="px-3 py-2 text-xs border rounded-lg" style={{ borderColor: "rgba(255,255,255,0.1)" }}>
+                    <p className="font-bold" style={{ color: "var(--text-primary)" }}>{item.type}</p>
+                    <p style={{ color: "var(--gold)" }}>{formatLKR(item.value)}</p>
+                    {item.note && <p style={{ color: "var(--text-muted)" }}>{item.note}</p>}
+                  </div>
+                ))}
+                <div className="pt-2 mt-2 text-xs font-bold border-t" style={{ borderColor: "rgba(255,255,255,0.1)", color: "var(--text-primary)" }}>
+                  Partner's total: <span style={{ color: "var(--gold)" }}>{formatLKR(partnerTotal)}</span>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+
+        {(youItems.length > 0 || partnerItems.length > 0) && (
+          <div className="flex items-center justify-between px-4 py-3 mt-4 text-sm font-bold rounded-xl"
+               style={{ background: "rgba(34,197,94,0.1)", color: "#4ade80" }}>
+            <span>Combined total</span>
+            <span>{formatLKR(youTotal + partnerTotal)}</span>
+          </div>
+        )}
+      </div>
+    </div>
   );
 }
 
@@ -863,7 +1062,7 @@ export default function WeddingServicesPage() {
                 className="relative flex flex-col items-center justify-center gap-2 p-5 text-center transition-all border rounded-2xl hover:-translate-y-0.5 focus:outline-none"
                 style={{ background: "var(--bg-card)", borderColor: ring }}
               >
-                <CardBadge status={cardStatus} />
+                <CardBadge status={cardStatus} dowry={isDowryCategory(cat)} />
                 <span className="text-3xl">{cat.icon}</span>
                 <span className="text-xs font-bold" style={{ color: "var(--text-primary)" }}>{cat.label}</span>
               </button>
@@ -998,14 +1197,25 @@ export default function WeddingServicesPage() {
       )}
 
       {openCategory && (
-        <PreferenceModal
-          key={openId}
-          category={openCategory}
-          pref={prefs[openId as string]}
-          onSave={handleSavePreference}
-          onClose={() => { setOpenId(null); setSaveError(null); }}
-          error={saveError}
-        />
+        isDowryCategory(openCategory) ? (
+          <DowryPlanningModal
+            key={openId}
+            category={openCategory}
+            pref={prefs[openId as string]}
+            onSave={handleSavePreference}
+            onClose={() => { setOpenId(null); setSaveError(null); }}
+            error={saveError}
+          />
+        ) : (
+          <PreferenceModal
+            key={openId}
+            category={openCategory}
+            pref={prefs[openId as string]}
+            onSave={handleSavePreference}
+            onClose={() => { setOpenId(null); setSaveError(null); }}
+            error={saveError}
+          />
+        )
       )}
     </>
   );
