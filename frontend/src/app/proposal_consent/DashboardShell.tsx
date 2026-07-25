@@ -17,6 +17,7 @@ import {
   ShieldAlert,
   Lock,
   CalendarDays,
+  ClipboardList,
 } from "lucide-react";
 
 import FloatingParticles from "./FloatingParticles";
@@ -50,6 +51,7 @@ interface NavItem {
 const navItems: NavItem[] = [
   { key: "dashboard", href: "/proposal_consent/marriage_seeker", label: "Find Your Match", icon: Heart, onlyFor: "matchmaking" },
   { key: "wedding-services", href: "/proposal_consent/marriage_seeker/wedding-services", label: "Wedding Services", icon: Sparkles },
+  { key: "engagements", href: "/proposal_consent/marriage_seeker/engagements", label: "Your Vendors", icon: ClipboardList },
   {
   key: "availability-date",
   href: "/proposal_consent/marriage_seeker/availability_date",

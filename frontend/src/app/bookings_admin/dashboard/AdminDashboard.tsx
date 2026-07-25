@@ -10,6 +10,8 @@ import {
   Users,
   Store,
   ArrowRight,
+  Wallet,
+  AlertTriangle,
 } from "lucide-react";
 
 import { ViewType } from "../NavigationMenu";
@@ -85,6 +87,99 @@ function RecentBookingsPanel({ bookings }: { bookings: BookingRecord[] }) {
   );
 }
 
+// ─── Escrow vendor payouts (advance/balance payments held pending release) ──
+
+interface Payout {
+  id: number;
+  engagement: number;
+  purpose: string;
+  amount_lkr: string;
+  commission_lkr: string;
+  vendor_payout_lkr: string;
+  payout_status: "held" | "released";
+  released_by_name: string | null;
+  released_at: string | null;
+  created_at: string;
+  vendor_id: number | null;
+  vendor_name: string | null;
+  category_label: string | null;
+  couple_names: string | null;
+}
+
+function VendorPayoutsPanel({
+  payouts,
+  loading,
+  error,
+  releasingId,
+  onRelease,
+}: {
+  payouts: Payout[];
+  loading: boolean;
+  error: string | null;
+  releasingId: number | null;
+  onRelease: (id: number) => void;
+}) {
+  if (loading) {
+    return <p className="text-sm text-[#8A4258]">Loading payouts…</p>;
+  }
+  if (error) {
+    return (
+      <div className="flex items-start gap-2 p-4 rounded-2xl bg-red-50 border border-red-200 text-red-700 text-sm font-semibold">
+        <AlertTriangle size={16} className="shrink-0 mt-0.5" /> {error}
+      </div>
+    );
+  }
+  if (payouts.length === 0) {
+    return <p className="text-sm text-[#8A4258]">No held payouts right now — nothing waiting on release.</p>;
+  }
+  return (
+    <div className="overflow-x-auto">
+      <table className="w-full text-sm">
+        <thead>
+          <tr className="text-left text-[#8A4258] border-b border-[#651D32]/15">
+            <th className="py-2 pr-3 font-semibold">Vendor</th>
+            <th className="py-2 pr-3 font-semibold">Couple</th>
+            <th className="py-2 pr-3 font-semibold">Category</th>
+            <th className="py-2 pr-3 font-semibold">Purpose</th>
+            <th className="py-2 pr-3 font-semibold text-right">Amount</th>
+            <th className="py-2 pr-3 font-semibold text-right">Commission</th>
+            <th className="py-2 pr-3 font-semibold text-right">Vendor Payout</th>
+            <th className="py-2 pr-3 font-semibold">Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          {payouts.map((p) => (
+            <tr key={p.id} className="border-b border-[#651D32]/8">
+              <td className="py-3 pr-3 font-semibold text-[#3A0E24]">{p.vendor_name || "—"}</td>
+              <td className="py-3 pr-3 text-[#4E1626]">{p.couple_names || "—"}</td>
+              <td className="py-3 pr-3 text-[#4E1626]">{p.category_label || "—"}</td>
+              <td className="py-3 pr-3 text-[#4E1626] capitalize">{p.purpose}</td>
+              <td className="py-3 pr-3 text-right text-[#4E1626]">LKR {p.amount_lkr}</td>
+              <td className="py-3 pr-3 text-right text-[#4E1626]">LKR {p.commission_lkr}</td>
+              <td className="py-3 pr-3 text-right font-bold text-[#3A0E24]">LKR {p.vendor_payout_lkr}</td>
+              <td className="py-3 pr-3">
+                {p.payout_status === "released" ? (
+                  <span className="text-xs font-semibold text-green-700">
+                    Released{p.released_by_name ? ` by ${p.released_by_name}` : ""}
+                  </span>
+                ) : (
+                  <button
+                    onClick={() => onRelease(p.id)}
+                    disabled={releasingId === p.id}
+                    className="px-3 py-1.5 rounded-xl text-xs font-bold text-white bg-gradient-to-r from-[#651D32] to-[#C6A15B] disabled:opacity-50"
+                  >
+                    {releasingId === p.id ? "Releasing…" : "Release Payout"}
+                  </button>
+                )}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
 // ─── Main Dashboard ───────────────────────────────────────────────────────────
 
 export default function AdminDashboard({
@@ -95,6 +190,44 @@ export default function AdminDashboard({
   const [stats, setStats] = useState(EMPTY_SUMMARY);
   const [recentBookings, setRecentBookings] = useState<BookingRecord[]>([]);
   const [loading, setLoading] = useState(true);
+
+  const [payouts, setPayouts] = useState<Payout[]>([]);
+  const [payoutsLoading, setPayoutsLoading] = useState(true);
+  const [payoutsError, setPayoutsError] = useState<string | null>(null);
+  const [releasingId, setReleasingId] = useState<number | null>(null);
+
+  const loadPayouts = async () => {
+    setPayoutsLoading(true);
+    setPayoutsError(null);
+    try {
+      const res = await api.get<Payout[]>("/payments/payouts/?status=held");
+      setPayouts(Array.isArray(res.data) ? res.data : []);
+    } catch (error: any) {
+      setPayoutsError(
+        error?.response?.status === 403
+          ? "You don't have permission to view payouts (admin/subadmin only)."
+          : "Failed to load payouts. Please try again."
+      );
+    } finally {
+      setPayoutsLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    loadPayouts();
+  }, []);
+
+  const handleReleasePayout = async (id: number) => {
+    setReleasingId(id);
+    try {
+      await api.post(`/payments/payouts/${id}/release/`);
+      setPayouts((prev) => prev.filter((p) => p.id !== id));
+    } catch (error) {
+      console.log("Failed to release payout:", error);
+    } finally {
+      setReleasingId(null);
+    }
+  };
 
   useEffect(() => {
     const loadStats = async () => {
@@ -242,6 +375,21 @@ export default function AdminDashboard({
             This is a read-only summary. For detailed breakdowns, filters, and downloadable
             documentation, use the Reports Center.
           </p>
+        </section>
+
+        {/* Escrow vendor payouts — advance/balance payments held pending release */}
+        <section className="bg-white/80 backdrop-blur-md p-6 rounded-3xl border border-[#651D32]/20 shadow-sm mt-8">
+          <h2 className="text-[#4E1626] text-xl font-bold flex items-center gap-2 mb-5">
+            <Wallet className="text-[#C6A15B]" />
+            Vendor Payouts (Escrow)
+          </h2>
+          <VendorPayoutsPanel
+            payouts={payouts}
+            loading={payoutsLoading}
+            error={payoutsError}
+            releasingId={releasingId}
+            onRelease={handleReleasePayout}
+          />
         </section>
 
         {/* Reports CTA */}

@@ -3,7 +3,8 @@
 import React, { useEffect, useMemo, useState, useCallback } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { Lock, CheckCircle2, Clock, Sparkles, ArrowRight, AlertTriangle, Heart } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { Lock, CheckCircle2, Clock, Sparkles, ArrowRight, AlertTriangle, Heart, Send } from "lucide-react";
 
 import { useAppState } from "../../AppStateContext";
 import {
@@ -22,6 +23,7 @@ import {
   ServicePreferenceMap,
   VendorPackage,
 } from "../lib/weddingApi";
+import { requestPackage, getHeldPackageIds } from "@/lib/engagementApi";
 import { WEDDING_ONLY_REQUEST_KEY } from "./WeddingServicesForm";
 import PartnerCard from "./PartnerCard";
 import { norm } from "@/lib/servicePreferenceFields";
@@ -173,6 +175,54 @@ function PreferenceModal({ category, pref, onSave, onClose, error }: {
   const [packages, setPackages] = useState<VendorPackage[] | null>(null);
   const [loadingPackages, setLoadingPackages] = useState(false);
   const [selectedPackage, setSelectedPackage] = useState<VendorPackage | null>(null);
+
+  // Matched (unlocked, no conflict) path: browse real packages for this
+  // category and actually request one — distinct from the conflict path's
+  // browsing above, which is inspiration-only.
+  const router = useRouter();
+  const [browsingMatched, setBrowsingMatched] = useState(false);
+  const [matchedPackages, setMatchedPackages] = useState<VendorPackage[] | null>(null);
+  const [loadingMatchedPackages, setLoadingMatchedPackages] = useState(false);
+  const [heldPackageIds, setHeldPackageIds] = useState<number[]>([]);
+  const [selectedMatchedPackage, setSelectedMatchedPackage] = useState<VendorPackage | null>(null);
+  const [requestNotes, setRequestNotes] = useState("");
+  const [submittingRequest, setSubmittingRequest] = useState(false);
+  const [requestError, setRequestError] = useState<string | null>(null);
+
+  const browseMatchedPackages = async () => {
+    setBrowsingMatched(true);
+    setLoadingMatchedPackages(true);
+    try {
+      const [all, heldIds] = await Promise.all([
+        listAllVendorPackages(),
+        getHeldPackageIds(category.id),
+      ]);
+      const vendorCategory = VENDOR_CATEGORY_MAP[norm(category.label)];
+      const inCategory = vendorCategory
+        ? all.filter((p) => p.category?.toLowerCase() === vendorCategory.toLowerCase())
+        : all;
+      setMatchedPackages(inCategory);
+      setHeldPackageIds(heldIds);
+    } catch (err) {
+      console.error("Failed to load vendor packages", err);
+      setMatchedPackages([]);
+    } finally {
+      setLoadingMatchedPackages(false);
+    }
+  };
+
+  const handleSubmitRequest = async () => {
+    if (!selectedMatchedPackage) return;
+    setSubmittingRequest(true);
+    setRequestError(null);
+    try {
+      const engagement = await requestPackage(category.id, selectedMatchedPackage.id, requestNotes.trim());
+      router.push(`/proposal_consent/marriage_seeker/engagements/${engagement.id}`);
+    } catch (err: any) {
+      setRequestError(err?.response?.data?.detail || "Could not send your request. Please try again.");
+      setSubmittingRequest(false);
+    }
+  };
 
   const findMatchingPackages = async () => {
     setConflictChoice("system");
@@ -500,11 +550,123 @@ function PreferenceModal({ category, pref, onSave, onClose, error }: {
               )}
             </div>
           ) : status === "matched" && (
-            <button onClick={onClose}
-              className="flex items-center justify-center w-full gap-2 py-3 text-sm font-bold text-white rounded-xl"
-              style={{ background: "var(--purple)" }}>
-              <CheckCircle2 className="w-4 h-4" /> Unlocked — Search {category.label} vendors
-            </button>
+            <div className="space-y-3">
+              {!browsingMatched ? (
+                <button onClick={browseMatchedPackages}
+                  className="flex items-center justify-center w-full gap-2 py-3 text-sm font-bold text-white rounded-xl"
+                  style={{ background: "var(--purple)" }}>
+                  <CheckCircle2 className="w-4 h-4" /> Unlocked — Search {category.label} vendors
+                </button>
+              ) : loadingMatchedPackages ? (
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  {Array.from({ length: 2 }).map((_, i) => (
+                    <div key={i} className="h-28 border rounded-2xl animate-pulse" style={{ background: "rgba(255,255,255,0.04)", borderColor: "rgba(255,255,255,0.08)" }} />
+                  ))}
+                </div>
+              ) : matchedPackages && matchedPackages.length > 0 ? (
+                <>
+                  <p className="flex items-center gap-1.5 text-xs font-bold tracking-wide uppercase" style={{ color: "var(--gold)" }}>
+                    <Sparkles className="w-3.5 h-3.5" /> {category.label} packages
+                  </p>
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    {matchedPackages.map((pkg) => {
+                      const isHeld = heldPackageIds.includes(pkg.id);
+                      return (
+                        <button
+                          key={pkg.id}
+                          onClick={() => !isHeld && setSelectedMatchedPackage(pkg)}
+                          disabled={isHeld}
+                          className="relative p-4 overflow-hidden text-left transition-all border-2 rounded-2xl hover:-translate-y-1 hover:shadow-lg group disabled:opacity-50 disabled:hover:translate-y-0 disabled:hover:shadow-none"
+                          style={{ background: "var(--bg-card)", borderColor: "rgba(255,255,255,0.1)" }}
+                        >
+                          {isHeld && (
+                            <span className="absolute px-2 py-0.5 rounded-full text-[9px] font-bold uppercase tracking-wide top-3 right-3"
+                                  style={{ background: "rgba(148,163,184,0.2)", color: "#94a3b8" }}>
+                              On hold
+                            </span>
+                          )}
+                          <p className="pr-16 text-sm font-black transition-colors" style={{ color: "var(--text-primary)" }}>{pkg.name}</p>
+                          <p className="mt-1.5 text-sm font-bold" style={{ color: "var(--gold)" }}>LKR {pkg.price}</p>
+                          <p className="mt-1.5 text-xs leading-relaxed line-clamp-2" style={{ color: "var(--text-muted)" }}>{pkg.description}</p>
+                          {!isHeld && (
+                            <span className="inline-flex items-center gap-1 mt-3 text-xs font-bold transition-transform group-hover:translate-x-0.5" style={{ color: "var(--purple)" }}>
+                              Request this package <ArrowRight className="w-3 h-3" />
+                            </span>
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </>
+              ) : (
+                <p className="text-sm" style={{ color: "var(--text-muted)" }}>
+                  No {category.label.toLowerCase()} vendor packages are listed yet — check back soon.
+                </p>
+              )}
+
+              {selectedMatchedPackage && (
+                <div className="fixed inset-0 z-[60] flex items-center justify-center p-4" style={{ background: "rgba(0,0,0,0.7)" }} onClick={() => { setSelectedMatchedPackage(null); setRequestError(null); }}>
+                  <div className="w-full max-w-lg overflow-y-auto border max-h-[85vh] rounded-3xl" style={{ background: "var(--bg-card)", borderColor: "rgba(255,255,255,0.12)" }} onClick={(e) => e.stopPropagation()}>
+                    {selectedMatchedPackage.image && (
+                      <Image
+                        src={selectedMatchedPackage.image}
+                        alt={selectedMatchedPackage.name}
+                        width={500}
+                        height={160}
+                        unoptimized
+                        className="object-cover w-full h-40"
+                      />
+                    )}
+                    <div className="p-6">
+                      <div className="flex items-start justify-between gap-3 mb-1">
+                        <h3 className="text-xl font-black" style={{ color: "var(--text-primary)" }}>{selectedMatchedPackage.name}</h3>
+                        <button onClick={() => { setSelectedMatchedPackage(null); setRequestError(null); }} className="p-1 rounded-full shrink-0" style={{ color: "var(--text-muted)" }}>✕</button>
+                      </div>
+                      <p className="mb-4 text-lg font-bold" style={{ color: "var(--gold)" }}>LKR {selectedMatchedPackage.price}</p>
+
+                      <div className="space-y-3 mb-5">
+                        <div>
+                          <p className="mb-1 text-[10px] font-bold tracking-widest uppercase" style={{ color: "var(--text-faint)" }}>Description</p>
+                          <p className="text-sm leading-relaxed" style={{ color: "var(--text-primary)" }}>{selectedMatchedPackage.description || "—"}</p>
+                        </div>
+                        {selectedMatchedPackage.inclusions && (
+                          <div>
+                            <p className="mb-1 text-[10px] font-bold tracking-widest uppercase" style={{ color: "var(--text-faint)" }}>Inclusions</p>
+                            <p className="text-sm leading-relaxed" style={{ color: "var(--text-primary)" }}>{selectedMatchedPackage.inclusions}</p>
+                          </div>
+                        )}
+                      </div>
+
+                      <label className="block mb-4">
+                        <span className="block mb-1 text-xs font-bold" style={{ color: "var(--text-muted)" }}>
+                          Anything to customize? (optional)
+                        </span>
+                        <textarea
+                          value={requestNotes}
+                          onChange={(e) => setRequestNotes(e.target.value)}
+                          rows={3}
+                          placeholder="e.g. we'd like this for 150 guests, add a drone shot"
+                          className="w-full px-3 py-2.5 rounded-xl text-sm outline-none resize-none"
+                          style={{ background: "var(--bg-input, rgba(255,255,255,0.05))", color: "var(--text-primary)", border: "1px solid rgba(255,255,255,0.12)" }}
+                        />
+                      </label>
+
+                      {requestError && (
+                        <p className="flex items-center gap-1.5 mb-3 text-xs font-semibold" style={{ color: "#f87171" }}>
+                          <AlertTriangle className="w-3.5 h-3.5 shrink-0" /> {requestError}
+                        </p>
+                      )}
+
+                      <button onClick={handleSubmitRequest} disabled={submittingRequest}
+                        className="flex items-center justify-center w-full gap-2 px-4 py-2.5 text-sm font-bold text-white rounded-xl disabled:opacity-50"
+                        style={{ background: "var(--purple)" }}>
+                        <Send className="w-4 h-4" /> {submittingRequest ? "Sending…" : "Request This Package"}
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
           )}
         </div>
       </div>
