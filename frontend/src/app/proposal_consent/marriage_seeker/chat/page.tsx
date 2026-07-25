@@ -2,17 +2,16 @@
 //
 // Replaces the old chat-request cycle (listChatRequests/sendChatRequest/
 // accept/decline from lib/weddingApi.ts) with real conversations. A
-// conversation only exists once a MatchInterest has reached
-// contact_unlocked — there is no separate "chat request" handshake
-// anymore, since mutual consent + payment already happened upstream
-// in the match flow.
+// conversation is created automatically once two people are actually a
+// couple — either a matchmaking MatchInterest reaching contact_unlocked,
+// or a wedding.CoupleProfile being confirmed (direct partner invite) —
+// there is no separate "chat request" handshake anymore.
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { Lock, MessageCircle, Send } from "lucide-react";
 
-import DashboardShell from "../../DashboardShell";
 import {
   listConversations,
   fetchMessages,
@@ -90,34 +89,27 @@ export default function ChatPage() {
   };
 
   if (loading) {
-    return (
-      <DashboardShell>
-        <p style={{ color: "var(--text-muted)" }}>Loading…</p>
-      </DashboardShell>
-    );
+    return <p style={{ color: "var(--text-muted)" }}>Loading…</p>;
   }
 
   if (conversations.length === 0) {
     return (
-      <DashboardShell>
-        <div className="rounded-3xl p-10 border border-white/10 flex flex-col items-center gap-4 text-center" style={{ background: "var(--bg-card)" }}>
-          <div className="w-16 h-16 rounded-full flex items-center justify-center" style={{ background: "var(--bg-input)" }}>
-            <Lock className="w-7 h-7" style={{ color: "var(--text-faint)" }} />
-          </div>
-          <p className="font-bold" style={{ color: "var(--text-primary)" }}>No conversations yet</p>
-          <p className="text-sm max-w-sm" style={{ color: "var(--text-muted)" }}>
-            Chat unlocks automatically once you and a match both express interest and unlock each other's photo.
-          </p>
+      <div className="rounded-3xl p-10 border border-white/10 flex flex-col items-center gap-4 text-center" style={{ background: "var(--bg-card)" }}>
+        <div className="w-16 h-16 rounded-full flex items-center justify-center" style={{ background: "var(--bg-input)" }}>
+          <Lock className="w-7 h-7" style={{ color: "var(--text-faint)" }} />
         </div>
-      </DashboardShell>
+        <p className="font-bold" style={{ color: "var(--text-primary)" }}>No conversations yet</p>
+        <p className="text-sm max-w-sm" style={{ color: "var(--text-muted)" }}>
+          Chat unlocks automatically once you're a confirmed couple — whether that's through matchmaking or a direct partner invite.
+        </p>
+      </div>
     );
   }
 
   const active = conversations.find((c) => c.id === activeId);
 
   return (
-    <DashboardShell>
-      <div className="rounded-3xl p-6 border border-white/10 flex flex-col md:flex-row gap-6" style={{ background: "var(--bg-card)" }}>
+    <div className="rounded-3xl p-6 border border-white/10 flex flex-col md:flex-row gap-6" style={{ background: "var(--bg-card)" }}>
         {/* Conversation list */}
         <div className="w-full md:w-64 flex-shrink-0 space-y-2">
           <div className="flex items-center gap-3 mb-3">
@@ -188,6 +180,5 @@ export default function ChatPage() {
           </div>
         </div>
       </div>
-    </DashboardShell>
   );
 }

@@ -15,7 +15,9 @@ import { useAppState } from "../AppStateContext";
 import PaymentGatewayModal from "../PaymentGatewayModal";
 import {
   fetchCards,
+  fetchCardById,
   sendInterest,
+  listMyInterests,
   getInterestStatus,
   withdrawInterest,
   unlockPhoto,
@@ -121,7 +123,7 @@ function mapStatus(interest: MatchInterestDTO): ProposalStatus {
 
 const POLL_INTERVAL_MS = 4000;
 
-export function useMatchInterface() {
+export function useMatchInterface(onChatUnlocked?: () => void) {
   const { setDialog, triggerNotification } = useAppState();
   const router = useRouter();
 
@@ -168,6 +170,26 @@ export function useMatchInterface() {
   useEffect(() => {
     async function load() {
       try {
+        // The general feed excludes anyone you've already sent a
+        // MatchInterest to, so it can't be used to "resume" that person —
+        // check for an outstanding (non-terminal) sent interest FIRST and,
+        // if one exists, keep showing THAT specific candidate's real
+        // details and status. Otherwise every reload would silently swap
+        // in a brand new stranger while an old request just sits unpaid.
+        const interests = await listMyInterests();
+        const outstanding = interests
+          .filter((i) => i.direction === "sent" && !["declined", "withdrawn"].includes(i.status))
+          .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())[0];
+
+        if (outstanding) {
+          setInterest(outstanding);
+          const targetId = outstanding.target;
+          const resumedCard = await fetchCardById(targetId).catch(() => null);
+          if (resumedCard) setCard(resumedCard);
+          if (!outstanding.contact_unlocked) startPolling(outstanding.id);
+          return;
+        }
+
         const cards = await fetchCards();
         if (cards.length > 0) {
           setCard(cards[0]);
@@ -177,6 +199,7 @@ export function useMatchInterface() {
       }
     }
     load();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const queueValidatedAction = (actionType: string) => {
@@ -260,13 +283,13 @@ export function useMatchInterface() {
       return (
         <div className="flex flex-col items-center justify-center min-h-[420px] text-center animate-in fade-in duration-300">
           <div className="relative w-24 h-24 mb-6">
-            <div className="absolute inset-0 rounded-full border-2 border-dashed border-[#eaa488]/30 animate-[spin_12s_linear_infinite]" />
-            <div className="absolute inset-2 rounded-full bg-[#a93c49]/5 flex items-center justify-center">
-              <Heart className="w-8 h-8 text-[#a93c49]/30" />
+            <div className="absolute inset-0 rounded-full border-2 border-dashed border-[#651D32]/40 animate-[spin_12s_linear_infinite]" />
+            <div className="absolute inset-2 rounded-full bg-[#651D32]/5 flex items-center justify-center">
+              <Heart className="w-8 h-8 text-[#651D32]/40" />
             </div>
           </div>
           <h2 className="text-2xl font-black text-zinc-800 mb-2">No More Matches, For Now</h2>
-          <p className="text-zinc-400 text-sm mb-8 max-w-xs">
+          <p className="text-zinc-500 text-sm mb-8 max-w-xs">
             You've reviewed every available profile. New matches are curated daily — check back soon.
           </p>
           <button
@@ -274,7 +297,7 @@ export function useMatchInterface() {
               setIsProfileHidden(false);
               setInterest(null);
             }}
-            className="px-8 py-3 bg-gradient-to-r from-[#a93c49] to-[#a93c49] text-white font-bold text-sm rounded-2xl shadow-lg hover:shadow-[#a93c49]/30 hover:shadow-xl transition-all"
+            className="px-8 py-3 bg-gradient-to-r from-[#7A2740] to-[#651D32] text-white font-bold text-sm rounded-2xl shadow-lg hover:shadow-[#651D32]/30 hover:shadow-xl transition-all"
           >
             <span className="flex items-center gap-2">
               <Sparkles className="w-4 h-4" /> Find New Matches
@@ -295,7 +318,7 @@ export function useMatchInterface() {
         onInterested={() => queueValidatedAction("IM_INTERESTED")}
         onWithdraw={() => queueValidatedAction("WITHDRAW_PROPOSAL")}
         onUnlockPhoto={() => setShowPhotoPayment(true)}
-        onStartChat={() => router.push(COUPLE_ROOM_ROUTE)}
+        onStartChat={() => (onChatUnlocked ? onChatUnlocked() : router.push(COUPLE_ROOM_ROUTE))}
         onViewDetails={() => setIsFullProfileModalOpen(true)}
       />
     );
@@ -324,6 +347,9 @@ export function useMatchInterface() {
               "You can now chat with this member. Their name and contact details stay hidden until you both confirm you're a couple.",
               "consent"
             );
+            // Let the caller (Couple Room) refetch immediately instead of
+            // waiting on its own poll interval, so chat appears right away.
+            onChatUnlocked?.();
           } catch (err) {
             console.error("Failed to unlock photo", err);
             setShowPhotoPayment(false);
@@ -335,21 +361,21 @@ export function useMatchInterface() {
       {isFullProfileModalOpen && (
         <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 z-50 animate-in fade-in duration-200">
           <div className="bg-white rounded-3xl max-w-2xl w-full max-h-[85vh] overflow-y-auto shadow-2xl border border-zinc-200 flex flex-col">
-            <div className="p-6 border-b border-zinc-100 flex justify-between items-center bg-gradient-to-r from-[#a93c49] to-[#3b1012] rounded-t-3xl sticky top-0 z-10">
+            <div className="p-6 border-b border-zinc-100 flex justify-between items-center bg-gradient-to-r from-[#651D32] to-[#4E1626] rounded-t-3xl sticky top-0 z-10">
               <div>
                 <h3 className="text-base font-black text-white uppercase tracking-wide">Extended Profile</h3>
-                <p className="text-[11px] text-white/40 font-medium mt-0.5">
-                  Privacy status: <span className="text-[#eaa488] font-bold">{photoUnlocked ? "UNLOCKED" : "PROTECTED"}</span>
+                <p className="text-[11px] text-white/60 font-medium mt-0.5">
+                  Privacy status: <span className="text-[#ffe1ee] font-bold">{photoUnlocked ? "UNLOCKED" : "PROTECTED"}</span>
                 </p>
               </div>
-              <button onClick={() => setIsFullProfileModalOpen(false)} className="p-2 hover:bg-white/10 rounded-full text-white/60 transition-colors">
+              <button onClick={() => setIsFullProfileModalOpen(false)} className="p-2 hover:bg-white/10 rounded-full text-white/70 transition-colors">
                 <X className="w-5 h-5" />
               </button>
             </div>
 
             <div className="p-6 space-y-5">
               <div className="p-4 rounded-2xl bg-amber-50 border border-amber-100">
-                <h5 className="text-xs font-black text-[#a93c49] uppercase tracking-wider flex items-center gap-2 mb-3">
+                <h5 className="text-xs font-black text-[#651D32] uppercase tracking-wider flex items-center gap-2 mb-3">
                   <Eye className="w-4 h-4" /> Contact Information
                 </h5>
                 {contactUnlocked ? (
@@ -365,8 +391,8 @@ export function useMatchInterface() {
                   </div>
                 ) : (
                   <p className="text-xs text-amber-700 font-medium">
-                    Contact details are protected until you're a mutual match — the other member liking you back
-                    unlocks this automatically.
+                    Contact details are protected until you unlock the photo &amp; chat fee (Rs. 500) — no need to
+                    wait on the other member, this is entirely under your control.
                   </p>
                 )}
               </div>
@@ -389,7 +415,7 @@ export function useMatchInterface() {
             <div className="p-4 border-t flex justify-end">
               <button
                 onClick={() => setIsFullProfileModalOpen(false)}
-                className="px-5 py-2.5 bg-[#a93c49] text-white text-sm font-bold rounded-xl shadow hover:bg-[#c65a68] transition-colors"
+                className="px-5 py-2.5 bg-[#651D32] text-white text-sm font-bold rounded-xl shadow hover:bg-[#4E1626] transition-colors"
               >
                 Close
               </button>

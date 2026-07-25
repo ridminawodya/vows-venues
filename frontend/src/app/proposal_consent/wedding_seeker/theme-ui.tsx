@@ -67,7 +67,7 @@ export function Card({
 
 /* ─────────────────────────── Button ─────────────────────────── */
 
-type ButtonVariant = "primary" | "secondary" | "ghost";
+type ButtonVariant = "primary" | "secondary" | "ghost" | "danger-outline";
 type ButtonSize = "sm" | "md";
 
 export function Button({
@@ -76,6 +76,7 @@ export function Button({
   size = "md",
   icon,
   disabled,
+  loading,
   className = "",
   onClick,
 }: {
@@ -84,6 +85,7 @@ export function Button({
   size?: ButtonSize;
   icon?: React.ReactNode;
   disabled?: boolean;
+  loading?: boolean;
   className?: string;
   onClick?: () => void;
 }) {
@@ -96,15 +98,19 @@ export function Button({
     secondary:
       "bg-white text-[#a93c49] border border-[#a93c49]/30 hover:bg-[#a93c49]/5",
     ghost: "bg-transparent text-[#a93c49] hover:bg-[#a93c49]/5",
+    "danger-outline": "bg-white text-rose-600 border border-rose-300 hover:bg-rose-50",
   };
 
   return (
     <button
       onClick={onClick}
-      disabled={disabled}
+      disabled={disabled || loading}
       className={`${base} ${sizeCls} ${variantCls[variant]} ${className}`}
     >
-      {icon}
+      {loading && (
+        <span className="h-3.5 w-3.5 rounded-full border-2 border-current border-t-transparent animate-spin" />
+      )}
+      {!loading && icon}
       {children}
     </button>
   );

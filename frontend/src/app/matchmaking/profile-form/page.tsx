@@ -4,17 +4,20 @@ import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { Plus, X } from "lucide-react";
 import PartnerPreferenceQuiz from "./PartnerPreferenceQuiz";
+import NoticeModal, { NoticeState } from "../NoticeModal";
 
 export default function MultiStepProfileForm() {
   const router = useRouter();
   const [step, setStep] = useState<number>(1);
   const [isLoading, setIsLoading] = useState<boolean>(false);
+  const [notice, setNotice] = useState<NoticeState | null>(null);
 
   // Field Options Lists
   const qualificationOptions = ["GCE O/L", "GCE A/L", "Diploma", "Bachelors", "Masters", "PhD", "Professional"];
   const religionOptions = ["Buddhist", "Hindu", "Christian", "Muslim", "Other"];
   const casteOptions = ["Govi", "Karava", "Durava", "Salagama", "Rada", "Other", "Any"];
   const nakathaOptions = ["Aswida", "Berana", "Kethi", "Rohini", "Muwasira", "Ada", "Punasal", "Pusha", "Aslesha"];
+  const suggestedHobbies = ["Reading", "Traveling", "Cooking", "Music", "Dancing", "Photography", "Gardening", "Yoga", "Hiking", "Movies", "Gaming", "Sports"];
 
   // Primary State Data maps
   const [profileData, setProfileData] = useState({
@@ -63,6 +66,9 @@ export default function MultiStepProfileForm() {
   const [qualifications, setQualifications] = useState<string[]>(["Bachelors"]);
   const [selQual, setSelQual] = useState("Bachelors");
 
+  const [hobbies, setHobbies] = useState<string[]>([]);
+  const [customHobby, setCustomHobby] = useState("");
+
   const [targetReligions, setTargetReligions] = useState<string[]>([]);
   const [targetDistricts, setTargetDistricts] = useState<string[]>([]);
   const [targetCastes, setTargetCastes] = useState<string[]>([]);
@@ -74,6 +80,17 @@ export default function MultiStepProfileForm() {
   // Raw Binary File Hooks
   const [profilePic, setProfilePic] = useState<File | null>(null);
   const [horoscopeImage, setHoroscopeImage] = useState<File | null>(null);
+
+  // This trial wizard creates a matchmaking.PersonalInfo record — a
+  // separate, disconnected pool/profile from the real post-registration
+  // one. An already-registered account filling this out again would just
+  // create an orphaned second identity with no bearing on their real
+  // profile, so send them to their real dashboard instead.
+  useEffect(() => {
+    if (typeof window !== "undefined" && localStorage.getItem("access_token")) {
+      router.push("/proposal_consent/marriage_seeker");
+    }
+  }, [router]);
 
   // Dynamic calculation of age based on DOB updates
   useEffect(() => {
@@ -126,6 +143,7 @@ export default function MultiStepProfileForm() {
 
     // Flatten lists out for multi-part array transmission
     qualifications.forEach(q => dataHub.append("highest_qualifications[]", q));
+    hobbies.forEach(h => dataHub.append("hobbies[]", h));
     targetReligions.forEach(r => dataHub.append("pref_religions[]", r));
     targetDistricts.forEach(d => dataHub.append("pref_districts[]", d));
     targetCastes.forEach(c => dataHub.append("pref_castes[]", c));
@@ -145,16 +163,25 @@ export default function MultiStepProfileForm() {
       });
 
       if (res.ok) {
-        alert("Matchmaking Matrix Saved Successfully!");
-        localStorage.setItem("vv_trial_email", profileData.email); 
-        router.push("/matchmaking/dashboard");
+        localStorage.setItem("vv_trial_email", profileData.email);
+        setNotice({
+          variant: "success",
+          title: "Profile saved successfully!",
+          message: "Your matchmaking profile has been compiled. Let's find your best match.",
+          confirmLabel: "Continue",
+          onConfirm: () => router.push("/matchmaking/dashboard"),
+        });
       } else {
         const errors = await res.json().catch(() => "Payload sync fault occurred.");
-        alert("Failed to submit profile parameters:\n" + JSON.stringify(errors, null, 2));
+        setNotice({
+          variant: "error",
+          title: "Couldn't submit your profile",
+          message: typeof errors === "string" ? errors : JSON.stringify(errors, null, 2),
+        });
       }
     } catch (err) {
       console.error(err);
-      alert("Network exception connection problem.");
+      setNotice({ variant: "error", title: "Network error", message: "Could not reach the server. Please try again." });
     } finally {
       setIsLoading(false);
     }
@@ -248,6 +275,49 @@ export default function MultiStepProfileForm() {
                   ))}
                 </div>
               </div>
+
+              {/* Hobbies & Interests — feeds the shared-interest compatibility
+                  bonus (see _jaccard_fit on the backend), so surfacing this
+                  is what makes that scoring signal actually mean something. */}
+              <div className="md:col-span-2 p-4 border rounded-xl space-y-3 bg-[#fff6fb] border-[#f2cade]">
+                <label className="block text-[10px] tracking-widest uppercase text-gray-400">Hobbies &amp; Interests</label>
+                <div className="flex flex-wrap gap-2">
+                  {suggestedHobbies.map(h => (
+                    <button
+                      type="button"
+                      key={h}
+                      onClick={() => addTag(h, hobbies, setHobbies)}
+                      disabled={hobbies.includes(h)}
+                      className="px-3 py-1.5 rounded-lg text-xs font-mono border border-[#e63f88]/30 text-[#cc2d71] bg-white hover:bg-[#ffe7f3] disabled:opacity-40 disabled:cursor-not-allowed transition-all"
+                    >
+                      {h}
+                    </button>
+                  ))}
+                </div>
+                <div className="flex gap-3">
+                  <input
+                    type="text"
+                    value={customHobby}
+                    onChange={e => setCustomHobby(e.target.value)}
+                    placeholder="Add your own…"
+                    className="p-3 text-sm flex-1 outline-none rounded-lg bg-white border border-[#e63f88]/25 text-[#4a1a39] focus:border-[#e63f88]"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => { if (customHobby.trim()) { addTag(customHobby.trim(), hobbies, setHobbies); setCustomHobby(""); } }}
+                    className="px-5 bg-[#ffd5e8] border border-[#e63f88]/45 text-[#cc2d71] text-xs font-mono uppercase flex items-center gap-1 font-bold hover:bg-[#e63f88] hover:text-white tracking-wider transition-all rounded-lg"
+                  >
+                    <Plus className="w-4 h-4"/> Add
+                  </button>
+                </div>
+                <div className="flex flex-wrap gap-2 pt-1">
+                  {hobbies.map(h => (
+                    <span key={h} className="bg-white border border-[#e63f88]/35 text-[#4a1a39] px-3 py-1 rounded-lg flex items-center gap-2 font-mono text-xs">
+                      {h} <X className="w-3.5 h-3.5 text-red-400 cursor-pointer hover:text-red-500" onClick={() => removeTag(h, hobbies, setHobbies)}/>
+                    </span>
+                  ))}
+                </div>
+              </div>
             </div>
           </div>
         )}
@@ -332,6 +402,7 @@ export default function MultiStepProfileForm() {
         )}
 
       </div>
+      <NoticeModal notice={notice} onClose={() => setNotice(null)} />
     </div>
   );
 }

@@ -5,7 +5,7 @@ import { useEffect, useRef } from "react";
 const benefits = [
   {
     icon: (
-      <svg className="w-8 h-8 text-[#E67E7A]" viewBox="0 0 40 40" fill="none" stroke="currentColor" strokeWidth="1.2">
+      <svg className="w-8 h-8 text-[#651D32]" viewBox="0 0 40 40" fill="none" stroke="currentColor" strokeWidth="1.2">
         <circle cx="20" cy="20" r="14" />
         <path d="M20 10 V20 L26 26" />
       </svg>
@@ -15,7 +15,7 @@ const benefits = [
   },
   {
     icon: (
-      <svg className="w-8 h-8 text-[#E67E7A]" viewBox="0 0 40 40" fill="none" stroke="currentColor" strokeWidth="1.2">
+      <svg className="w-8 h-8 text-[#651D32]" viewBox="0 0 40 40" fill="none" stroke="currentColor" strokeWidth="1.2">
         <rect x="4" y="8" width="32" height="24" rx="2" />
         <circle cx="14" cy="18" r="4" />
         <path d="M4 28 L12 20 L20 26 L28 18 L36 26" />
@@ -26,7 +26,7 @@ const benefits = [
   },
   {
     icon: (
-      <svg className="w-8 h-8 text-[#E67E7A]" viewBox="0 0 40 40" fill="none" stroke="currentColor" strokeWidth="1.2">
+      <svg className="w-8 h-8 text-[#651D32]" viewBox="0 0 40 40" fill="none" stroke="currentColor" strokeWidth="1.2">
         <path d="M20 4 L24 14 L36 14 L26 21 L30 32 L20 25 L10 32 L14 21 L4 14 L16 14 Z" />
       </svg>
     ),
@@ -35,7 +35,7 @@ const benefits = [
   },
   {
     icon: (
-      <svg className="w-8 h-8 text-[#E67E7A]" viewBox="0 0 40 40" fill="none" stroke="currentColor" strokeWidth="1.2">
+      <svg className="w-8 h-8 text-[#651D32]" viewBox="0 0 40 40" fill="none" stroke="currentColor" strokeWidth="1.2">
         <rect x="6" y="6" width="28" height="28" rx="3" />
         <path d="M14 6 V10 M26 6 V10 M6 16 H34" />
         <path d="M13 24 L17 28 L27 20" />
@@ -46,7 +46,7 @@ const benefits = [
   },
   {
     icon: (
-      <svg className="w-8 h-8 text-[#E67E7A]" viewBox="0 0 40 40" fill="none" stroke="currentColor" strokeWidth="1.2">
+      <svg className="w-8 h-8 text-[#651D32]" viewBox="0 0 40 40" fill="none" stroke="currentColor" strokeWidth="1.2">
         <path d="M6 34 L6 16 L20 6 L34 16 L34 34 Z" />
         <rect x="14" y="22" width="12" height="12" />
         <path d="M20 14 L20 22" />
@@ -57,7 +57,7 @@ const benefits = [
   },
   {
     icon: (
-      <svg className="w-8 h-8 text-[#E67E7A]" viewBox="0 0 40 40" fill="none" stroke="currentColor" strokeWidth="1.2">
+      <svg className="w-8 h-8 text-[#651D32]" viewBox="0 0 40 40" fill="none" stroke="currentColor" strokeWidth="1.2">
         <path d="M8 34 C8 26 14 20 20 20 C26 20 32 26 32 34" />
         <circle cx="20" cy="12" r="6" />
         <path d="M28 8 L32 8 L32 12 M32 8 L26 14" strokeWidth="1.2" />
@@ -94,9 +94,9 @@ export default function Vendors() {
       id="for-vendors"
       className="py-24 px-6 md:px-16 scroll-mt-20 relative"
       style={{
-        background: "linear-gradient(180deg, #fff3fa 0%, #ffd8e9 52%, #fff0f8 100%)",
-        borderTop: "1px solid rgba(230,126,122,0.15)",
-        borderBottom: "1px solid rgba(230,126,122,0.15)",
+        background: "linear-gradient(180deg, #FEFDFB 0%, #F4F1EA 52%, #FCFBF7 100%)",
+        borderTop: "1px solid rgba(101,29,50,0.12)",
+        borderBottom: "1px solid rgba(101,29,50,0.12)",
       }}
     >
       <div ref={ref} className="max-w-7xl mx-auto">
@@ -104,33 +104,33 @@ export default function Vendors() {
         {/* Header */}
         <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-6 mb-16">
           <div>
-            <p className="text-[0.65rem] tracking-[0.2em] uppercase text-[#E67E7A] mb-3">
+            <p className="text-[0.65rem] tracking-[0.2em] uppercase text-[#651D32] mb-3">
               For Vendors
             </p>
             <h2
-              className="font-cormorant font-light text-[#2E2E2E]"
+              className="font-cormorant font-light text-[#2E2B2B]"
               style={{ fontSize: "clamp(2rem, 3.5vw, 3rem)", lineHeight: 1.2 }}
             >
               Grow your wedding<br />
-              business with <em className="italic text-[#E67E7A]">Vows&amp;Venues</em>
+              business with <em className="italic text-[#651D32]">Vows&amp;Venues</em>
             </h2>
           </div>
-          <p className="text-sm font-light leading-relaxed max-w-sm text-[#4a1a39]/82">
+          <p className="text-sm font-light leading-relaxed max-w-sm text-[#5C554D]/82">
             Join Sri Lanka's most trusted wedding platform and connect with thousands of couples actively planning their big day.
           </p>
         </div>
 
         {/* Stats bar */}
         <div
-          className="reveal grid grid-cols-2 md:grid-cols-4 mb-16 divide-x divide-[#D96C6C]/20 backdrop-blur-sm"
-          style={{ border: "1px solid rgba(217,108,108,0.2)", background: "rgba(255,248,245,0.5)" }}
+          className="reveal grid grid-cols-2 md:grid-cols-4 mb-16 divide-x divide-[#C6A15B]/25 backdrop-blur-sm"
+          style={{ border: "1px solid rgba(101,29,50,0.12)", background: "rgba(255,255,255,0.6)" }}
         >
           {stats.map((s) => (
-            <div key={s.label} className="py-8 text-center hover:bg-[#E67E7A]/10 transition-colors duration-300">
-              <div className="font-cormorant text-3xl md:text-4xl font-semibold text-[#E67E7A] mb-1">
+            <div key={s.label} className="py-8 text-center hover:bg-[#651D32]/8 transition-colors duration-300">
+              <div className="font-cormorant text-3xl md:text-4xl font-semibold text-[#651D32] mb-1">
                 {s.num}
               </div>
-              <div className="text-[0.65rem] tracking-widest uppercase text-[#4a1a39]/70">
+              <div className="text-[0.65rem] tracking-widest uppercase text-[#5C554D]/70">
                 {s.label}
               </div>
             </div>
@@ -139,22 +139,22 @@ export default function Vendors() {
 
         {/* Benefits grid */}
         <div
-          className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-px bg-[#D96C6C]/15 overflow-hidden"
-          style={{ border: "1px solid rgba(217,108,108,0.2)" }}
+          className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-px bg-[#C6A15B]/20 overflow-hidden"
+          style={{ border: "1px solid rgba(101,29,50,0.12)" }}
         >
           {benefits.map((b) => (
             <div
               key={b.title}
-              className="reveal flex gap-5 p-8 bg-[#fff9fd] hover:bg-[rgba(230,126,122,0.08)] transition-all duration-300 group"
+              className="reveal flex gap-5 p-8 bg-[#FFFFFF] hover:bg-[rgba(101,29,50,0.06)] transition-all duration-300 group"
             >
               <div className="flex-shrink-0 mt-1 transform group-hover:scale-110 group-hover:rotate-3 transition-transform duration-300">
                 {b.icon}
               </div>
               <div>
-                <h4 className="font-cormorant text-lg text-[#2E2E2E] mb-2 tracking-wide group-hover:text-[#E67E7A] transition-colors duration-200">
+                <h4 className="font-cormorant text-lg text-[#2E2B2B] mb-2 tracking-wide group-hover:text-[#651D32] transition-colors duration-200">
                   {b.title}
                 </h4>
-                <p className="text-[0.88rem] leading-relaxed text-[#4a1a39]/84 font-light">
+                <p className="text-[0.88rem] leading-relaxed text-[#5C554D]/84 font-light">
                   {b.desc}
                 </p>
               </div>
@@ -167,7 +167,7 @@ export default function Vendors() {
           <div
             className="reveal p-8 relative overflow-hidden"
             style={{
-              background: "linear-gradient(135deg, rgba(230,126,122,0.88), rgba(217,108,108,0.92))",
+              background: "linear-gradient(135deg, rgba(122,39,64,0.92), rgba(78,22,38,0.95))",
               border: "1px solid rgba(255,248,245,0.32)",
               borderRadius: "18px",
             }}
@@ -181,7 +181,7 @@ export default function Vendors() {
             </p>
             <a
               href="/marketplace/vendor/register"
-              className="relative z-10 inline-flex items-center justify-center rounded-full bg-[#FFF8F5] px-8 py-3 text-xs font-bold tracking-[0.08em] uppercase text-[#D96C6C] transition-all duration-300 hover:bg-[#FCEDEA]"
+              className="relative z-10 inline-flex items-center justify-center rounded-full bg-[#FFF8F5] px-8 py-3 text-xs font-bold tracking-[0.08em] uppercase text-[#651D32] transition-all duration-300 hover:bg-[#F4F1EA]"
             >
               Join as a Vendor
             </a>
@@ -190,7 +190,7 @@ export default function Vendors() {
           <div
             className="reveal p-8 relative overflow-hidden"
             style={{
-              background: "linear-gradient(135deg, rgba(230,126,122,0.88), rgba(217,108,108,0.92))",
+              background: "linear-gradient(135deg, rgba(122,39,64,0.92), rgba(78,22,38,0.95))",
               border: "1px solid rgba(255,248,245,0.32)",
               borderRadius: "18px",
             }}
@@ -204,7 +204,7 @@ export default function Vendors() {
             </p>
             <a
               href="/proposal_consent/marriage_seeker/register"
-              className="relative z-10 inline-flex items-center justify-center rounded-full bg-[#FFF8F5] px-8 py-3 text-xs font-bold tracking-[0.08em] uppercase text-[#D96C6C] transition-all duration-300 hover:bg-[#FCEDEA]"
+              className="relative z-10 inline-flex items-center justify-center rounded-full bg-[#FFF8F5] px-8 py-3 text-xs font-bold tracking-[0.08em] uppercase text-[#651D32] transition-all duration-300 hover:bg-[#F4F1EA]"
             >
               Join as a Wedding Seeker
             </a>

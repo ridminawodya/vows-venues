@@ -25,7 +25,7 @@ urlpatterns = [
     # Authentication & User Management Routers
     path('api/auth/', include('accounts.urls')),
     path('api/accounts/profile/<str:couple_id>/', account_views.couple_profile),
-    
+
     # Domain Feature Core Modules
     path('api/', include('vendors.urls')),
     path('api/', include('wedding.urls')),
@@ -33,8 +33,10 @@ urlpatterns = [
     path('api/', include('profiles.urls')),
     path('api/proposals/', include('proposals.urls')),
     path("api/wedding-services/", include("wedding_services.urls")),
+    path("api/settings/", include("account_settings.urls")),
     path('api/payments/', include('payments.urls')),
     path('api/messaging/', include('messaging.urls')),
+    path('api/engagements/', include('engagements.urls')),
     # Distinct prefix from vendors.urls' own "notifications/" (that one is
     # vendor-business notifications, keyed on ServiceAgent; this is the
     # general per-user notification feed, keyed on the plain User model).

@@ -1,4 +1,5 @@
 from django.urls import path
+from rest_framework_simplejwt.views import TokenRefreshView
 from . import views
 
 urlpatterns = [
@@ -7,12 +8,14 @@ urlpatterns = [
     path('google/',                views.google_auth),
     path('complete-profile/',      views.complete_profile),
     path('login/',                 views.login),
+    path('token/refresh/',         TokenRefreshView.as_view()),
     path('forgot-password/',       views.forgot_password),
     path('reset-password/',        views.reset_password),
     path('me/',                    views.me),
 
     # KYC
     path('kyc/upload/',            views.kyc_upload),
+    path('kyc/status/',            views.kyc_status),
     path('kyc/queue/',             views.kyc_queue),
     path('kyc/<int:pk>/review/',   views.kyc_review),
 
@@ -36,6 +39,10 @@ urlpatterns = [
     # Matches
     path('matches/review-queue/',          views.match_review_queue,   name='match_review_queue'),
     path('matches/review-queue/<int:pk>/', views.review_match_action,  name='review_match_action'),
+
+    # Testimonials (subadmin moderation)
+    path('testimonials/queue/',            views.testimonial_queue),
+    path('testimonials/<int:pk>/review/',  views.testimonial_review),
 
     path('profile/<str:couple_id>/', views.couple_profile),
 

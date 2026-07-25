@@ -134,6 +134,29 @@ class ServiceUnlock(models.Model):
 
 
 # ──────────────────────────────────────────────────────────────────────────
+# Per-service preference matching — each partner picks their own choices
+# (budget, style, district, ...) for a category; the frontend compares the
+# two sides to decide locked/matched/conflict. Field/option definitions live
+# in CategoryPreferenceField above; `choices` here stays a free-form
+# key/value dict (keyed by CategoryPreferenceField.key) rather than a rigid
+# schema, since a couple's saved values shouldn't break if an admin edits
+# the field definitions later.
+# ──────────────────────────────────────────────────────────────────────────
+class ServicePreference(models.Model):
+    couple = models.ForeignKey(Couple, related_name="service_preferences", on_delete=models.CASCADE)
+    category = models.ForeignKey(ServiceCategory, related_name="preferences", on_delete=models.CASCADE)
+    user = models.ForeignKey(User, related_name="service_preferences", on_delete=models.CASCADE)
+    choices = models.JSONField(default=dict, blank=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        unique_together = ("couple", "category", "user")
+
+    def __str__(self):
+        return f"{self.user} / {self.category} preference"
+
+
+# ──────────────────────────────────────────────────────────────────────────
 # Chat — kept locked until the recipient accepts a chat request.
 # ──────────────────────────────────────────────────────────────────────────
 class ChatRequest(models.Model):
@@ -186,6 +209,24 @@ class FamilyMember(models.Model):
 
 
 # ──────────────────────────────────────────────────────────────────────────
+# Availability dates — dates the account owner is personally free/available
+# for the wedding. Purely owner-scoped (like FamilyMember/BlockedProfile);
+# not tied to Couple since a seeker may record these before being matched.
+# ──────────────────────────────────────────────────────────────────────────
+class AvailabilityDate(models.Model):
+    owner = models.ForeignKey(User, related_name="availability_dates", on_delete=models.CASCADE)
+    date = models.DateField()
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        unique_together = ("owner", "date")
+        ordering = ["date"]
+
+    def __str__(self):
+        return f"{self.owner} available on {self.date}"
+
+
+# ──────────────────────────────────────────────────────────────────────────
 # Blocked profiles
 # ──────────────────────────────────────────────────────────────────────────
 class BlockedProfile(models.Model):
@@ -200,3 +241,32 @@ class BlockedProfile(models.Model):
 
     def __str__(self):
         return f"{self.owner} blocked {self.blocked_user}"
+
+
+# ──────────────────────────────────────────────────────────────────────────
+# Success-story testimonials — submitted by a confirmed couple, shown on
+# the public homepage once a subadmin approves them (same
+# pending/approved/rejected moderation pattern as KYC and reports).
+# ──────────────────────────────────────────────────────────────────────────
+class Testimonial(models.Model):
+    STATUS_CHOICES = [
+        ("pending", "Pending"),
+        ("approved", "Approved"),
+        ("rejected", "Rejected"),
+    ]
+
+    couple = models.ForeignKey(Couple, related_name="testimonials", on_delete=models.CASCADE)
+    submitted_by = models.ForeignKey(User, related_name="testimonials", on_delete=models.CASCADE)
+    rating = models.PositiveSmallIntegerField(default=5)
+    review_text = models.TextField()
+    status = models.CharField(max_length=10, choices=STATUS_CHOICES, default="pending")
+    reviewed_by = models.ForeignKey(
+        User, null=True, blank=True, on_delete=models.SET_NULL, related_name="reviewed_testimonials"
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return f"Testimonial by {self.submitted_by} ({self.status})"

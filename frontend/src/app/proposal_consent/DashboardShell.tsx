@@ -22,7 +22,10 @@ import {
 import FloatingParticles from "./FloatingParticles";
 import NotificationBell from "./NotificationBell";
 import ServiceModeGate from "./ServiceModeGate";
+import ConfirmDialog from "./ConfirmDialog";
 import { useAppState } from "./AppStateContext";
+import { ThemeProvider, useTheme } from "./ThemeContext";
+import KycGate from "@/components/KycGate";
 
 
 
@@ -46,7 +49,6 @@ interface NavItem {
 
 const navItems: NavItem[] = [
   { key: "dashboard", href: "/proposal_consent/marriage_seeker", label: "Find Your Match", icon: Heart, onlyFor: "matchmaking" },
-  { key: "find-partner", href: "/matchmaking/profile-form", label: "Find Your Partner", icon: Heart, onlyFor: "wedding_only" },
   { key: "wedding-services", href: "/proposal_consent/marriage_seeker/wedding-services", label: "Wedding Services", icon: Sparkles },
   {
   key: "availability-date",
@@ -57,14 +59,15 @@ const navItems: NavItem[] = [
   { key: "profile", href: "/proposal_consent/marriage_seeker/profile", label: "Profile", icon: User },
   { key: "family-members", href: "/proposal_consent/marriage_seeker/family-members", label: "Family Members", icon: Users },
   { key: "blocked-profiles", href: "/proposal_consent/marriage_seeker/blocked-profiles", label: "Blocked Profiles", icon: ShieldOff, onlyFor: "matchmaking" },
-  { key: "chat", href: "/proposal_consent/marriage_seeker/chat", label: "Chat", icon: MessageCircle, locked: true, onlyFor: "matchmaking" },
+  { key: "chat", href: "/proposal_consent/marriage_seeker/chat", label: "Chat", icon: MessageCircle },
   { key: "settings", href: "/proposal_consent/marriage_seeker/settings", label: "Settings", icon: Settings },
 ];
 
 /** Routes that only make sense for matchmaking seekers — wedding-only
- * seekers get redirected away from these if they land here directly. */
+ * seekers get redirected away from these if they land here directly.
+ * Chat is NOT one of these — wedding-only couples chat too, once
+ * confirmed (see wedding.views.ConfirmCoupleView). */
 const matchmakingOnlyHrefs = [
-  "/proposal_consent/marriage_seeker/chat",
   "/proposal_consent/marriage_seeker/blocked-profiles",
 ];
 
@@ -77,15 +80,16 @@ function ShellInner({ children }: { children: React.ReactNode }) {
   const {
     notifications,
     unreadCount,
+    notificationsLoading,
+    refreshNotifications,
+    markNotificationRead,
     markAllAsRead,
-    dialog,
-    closeDialog,
     isSidebarOpen,
     setIsSidebarOpen,
     serviceMode,
     isServiceModeReady,
     resetServiceMode,
-  } = useAppState(); 
+  } = useAppState();
 
   const visibleNavItems = navItems.filter((item) => {
     if (item.onlyFor === "matchmaking" && serviceMode === "wedding_only") return false;
@@ -131,10 +135,29 @@ function ShellInner({ children }: { children: React.ReactNode }) {
     router.push("/registration/login");
   };
 
+  const { theme } = useTheme();
+
+  // Registration is reached by people who aren't signed in yet, so it
+  // shouldn't go through the KYC gate (there's no token to check yet) or
+  // show the authenticated dashboard's sidebar/header chrome at all.
+  if (pathname === "/proposal_consent/marriage_seeker/register") {
+    return <>{children}</>;
+  }
+
+  // The couple room uses its own full-page layout, so it skips the
+  // sidebar/header chrome — but it's still a real authenticated page, so
+  // it still goes through the KYC gate below like everything else.
+  const isNoChromeRoute = pathname === "/proposal_consent/marriage_seeker/couple-room";
+  if (isNoChromeRoute) {
+    return <KycGate>{children}</KycGate>;
+  }
+
   return (
-    <>
+    <KycGate>
       <div
-        className="relative h-screen w-screen flex text-[var(--text-primary)] overflow-hidden font-sans select-none"
+        className={`relative h-screen w-screen flex text-[var(--text-primary)] overflow-hidden font-sans select-none ${
+          theme === "dark" ? "vv-dashboard-dark-theme" : ""
+        }`}
         style={{ background: "var(--bg-primary-grad)" }}
       >
         <FloatingParticles />
@@ -163,7 +186,6 @@ function ShellInner({ children }: { children: React.ReactNode }) {
                     <Link
                       key={key}
                       href={href}
-                      onClick={() => setIsSidebarOpen(false)}
                       className="w-full flex items-center gap-3.5 px-4 py-3.5 rounded-xl text-[13.5px] font-bold tracking-wide cursor-pointer transition-all duration-200 hover:shadow-lg"
                       style={
                         isActive
@@ -212,9 +234,10 @@ function ShellInner({ children }: { children: React.ReactNode }) {
             <div className="flex items-center gap-4">
               <button
                 onClick={() => setIsSidebarOpen(!isSidebarOpen)}
-                className="flex items-center justify-center w-10 h-10 transition-all border cursor-pointer bg-white/5 border-white/10 text-white/80 hover:bg-white/10 hover:text-white rounded-xl"
+                className="flex items-center justify-center w-10 h-10 transition-all border cursor-pointer rounded-xl hover:brightness-95"
+                style={{ background: "var(--gold-soft)", borderColor: "var(--gold)", color: "var(--gold)" }}
               >
-                <Menu className="w-4 h-4 stroke-2" />
+                <Menu className="w-4 h-4 stroke-[2.5]" />
               </button>
               <div className="flex items-center gap-3">
                 <div className="flex items-center justify-center border rounded-full w-9 h-9" style={{ borderColor: "var(--gold-soft)", background: "rgba(255,255,255,0.05)" }}>
@@ -231,6 +254,9 @@ function ShellInner({ children }: { children: React.ReactNode }) {
               isOpen={isNotificationsOpen}
               setIsOpen={setIsNotificationsOpen}
               markAllAsRead={markAllAsRead}
+              markNotificationRead={markNotificationRead}
+              refreshNotifications={refreshNotifications}
+              notificationsLoading={notificationsLoading}
               unreadCount={unreadCount}
               dropdownRef={notificationRef}
             />
@@ -255,41 +281,17 @@ function ShellInner({ children }: { children: React.ReactNode }) {
         </div>
       </div>
 
-      {dialog.isOpen && (
-        <div className="fixed inset-0 bg-[#220a1b]/55 backdrop-blur-[6px] flex items-center justify-center p-4 z-[100] animate-in fade-in duration-200">
-          <div className="w-full max-w-sm p-6 border shadow-2xl rounded-2xl border-white/20" style={{ background: "var(--bg-alert-grad)" }}>
-            <div className="flex items-center gap-3 mb-4">
-              <div className="flex items-center justify-center w-10 h-10 rounded-xl" style={{ background: "var(--gold-soft)" }}>
-                <ShieldAlert className="w-5 h-5" style={{ color: "var(--gold)" }} />
-              </div>
-              <h4 className="text-sm font-black tracking-wider uppercase" style={{ color: "var(--text-primary)" }}>{dialog.title}</h4>
-            </div>
-            <p className="mb-6 text-sm font-medium leading-relaxed" style={{ color: "var(--text-muted)" }}>{dialog.message}</p>
-            <div className="flex gap-2">
-              <button
-                onClick={closeDialog}
-                className="flex-1 px-4 py-2.5 text-sm font-bold border border-white/10 rounded-xl hover:bg-white/5 transition-colors"
-                style={{ color: "var(--text-muted)" }}
-              >
-                Cancel
-              </button>
-              <button
-                onClick={dialog.onConfirm}
-                className="flex-1 px-4 py-2.5 text-sm font-bold rounded-xl shadow hover:opacity-90 transition-colors"
-                style={{ background: "var(--purple)", color: "white" }}
-              >
-                {dialog.confirmLabel}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <ConfirmDialog />
 
       <ServiceModeGate />
-    </>
+    </KycGate>
   );
 }
 
 export default function DashboardShell({ children }: { children: React.ReactNode }) {
-  return <ShellInner>{children}</ShellInner>;
+  return (
+    <ThemeProvider>
+      <ShellInner>{children}</ShellInner>
+    </ThemeProvider>
+  );
 }

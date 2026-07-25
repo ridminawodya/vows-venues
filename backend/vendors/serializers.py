@@ -1,5 +1,12 @@
 from rest_framework import serializers
-from .models import ServiceAgent, ServicePackage, Availability, PortfolioImage, Review, Notification
+from .models import ServiceAgent, ServicePackage, Availability, PortfolioImage, Review, Notification, VendorCategory
+
+
+class VendorCategorySerializer(serializers.ModelSerializer):
+    class Meta:
+        model = VendorCategory
+        fields = '__all__'
+
 
 class ServiceAgentSerializer(serializers.ModelSerializer):
     class Meta:

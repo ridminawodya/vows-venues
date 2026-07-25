@@ -3,12 +3,16 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Loader2 } from "lucide-react";
+import NoticeModal, { NoticeState } from "../NoticeModal";
 
 interface Match {
   id: number;
-  // Anonymous matchmaking — no name, exact age, exact height, email,
-  // phone, NIC, address, or photo ever comes back from this endpoint.
-  // Only coarse categorical details plus a compatibility score.
+  // TEMP-DEV-NAME-REVEAL: preferred_name is a temporary local-only field —
+  // see matching backend note in matchmaking/views.py. Anonymous
+  // matchmaking normally excludes name, exact age, exact height, email,
+  // phone, NIC, address, or photo from this endpoint. Only coarse
+  // categorical details plus a compatibility score are meant to be exposed.
+  preferred_name?: string;
   age_range: string;
   height_range: string;
   gender: string;
@@ -26,6 +30,24 @@ const TRIAL_EMAIL_KEY = "vv_trial_email";
 const inputCls =
   "w-full p-2.5 text-xs outline-none rounded-lg bg-white/90 border border-[#e63f88]/25 text-[#4a1a39] focus:border-[#e63f88]";
 
+const RELIGION_OPTIONS = ["Buddhist", "Hindu", "Christian", "Muslim", "Other"];
+const CASTE_OPTIONS = ["Govi", "Karava", "Durava", "Salagama", "Rada", "Other"];
+const DISTRICT_OPTIONS = ["Colombo", "Gampaha", "Kandy", "Galle", "Kalutara", "Kurunegala", "Jaffna", "Matara"];
+
+const selectCls =
+  "w-full p-2.5 text-xs outline-none rounded-lg bg-white/90 border border-[#e63f88]/25 text-[#4a1a39] focus:border-[#e63f88] appearance-none";
+
+const SKIP_REASONS: { value: string; label: string }[] = [
+  { value: "religion", label: "Religion" },
+  { value: "caste", label: "Caste" },
+  { value: "location", label: "Location" },
+  { value: "age", label: "Age" },
+  { value: "height", label: "Height" },
+  { value: "family_background", label: "Family Background" },
+  { value: "occupation", label: "Occupation" },
+  { value: "other", label: "Other" },
+];
+
 export default function MatchmakingDashboard() {
   const router = useRouter();
   const [matches, setMatches] = useState<Match[]>([]);
@@ -36,6 +58,9 @@ export default function MatchmakingDashboard() {
   const [acceptingId, setAcceptingId] = useState<number | null>(null);
   const [skipping, setSkipping] = useState(false);
   const [pendingSkip, setPendingSkip] = useState<Match | null>(null);
+  const [skipReason, setSkipReason] = useState<string>("");
+  const [skipOtherDetail, setSkipOtherDetail] = useState<string>("");
+  const [notice, setNotice] = useState<NoticeState | null>(null);
 
   const [filters, setFilters] = useState({
     ageMin: "",
@@ -75,6 +100,17 @@ export default function MatchmakingDashboard() {
   // (rather than through state) so the first request never goes out as
   // "anonymous" while state is still catching up.
   useEffect(() => {
+    // This trial pool (matchmaking.PersonalInfo) is a completely separate
+    // candidate pool and compatibility algorithm from the real
+    // post-registration one (profiles.Profile, shown in Couple Room) — an
+    // already-registered account landing here would see a DIFFERENT
+    // anonymous "match" with a different score, which looks like a sync
+    // bug but is really just two disconnected systems. Once registered,
+    // send them to their real dashboard instead of letting this page load.
+    if (typeof window !== "undefined" && localStorage.getItem("access_token")) {
+      router.push("/proposal_consent/marriage_seeker");
+      return;
+    }
     const stored = typeof window !== "undefined" ? localStorage.getItem(TRIAL_EMAIL_KEY) : null;
     if (stored) setViewerEmail(stored);
     getMatchData(stored || "anonymous");
@@ -83,8 +119,12 @@ export default function MatchmakingDashboard() {
 
   const handleAccept = async (candidateId: number) => {
     if (!viewerEmail) {
-      alert("Please complete the trial form first so we know who you are.");
-      router.push("/matchmaking/register");
+      setNotice({
+        variant: "error",
+        title: "Trial profile required",
+        message: "Please complete the trial form first so we know who you are.",
+        onConfirm: () => router.push("/matchmaking/register"),
+      });
       return;
     }
     setAcceptingId(candidateId);
@@ -96,19 +136,20 @@ export default function MatchmakingDashboard() {
       });
       if (res.ok) {
         setAcceptedIds((prev) => new Set(prev).add(candidateId));
-        const goToRegister = window.confirm(
-          "Interest recorded! Create your account now to activate this match and start chatting once it's mutual. Continue to registration?"
-        );
-        if (goToRegister) {
-          router.push("/matchmaking/complete-registration");
-        }
+        setNotice({
+          variant: "confirm",
+          title: "Interest recorded!",
+          message: "Create your account now to activate this match and start chatting once it's mutual. Continue to registration?",
+          confirmLabel: "Continue to registration",
+          onConfirm: () => router.push("/matchmaking/complete-registration"),
+        });
       } else {
         const err = await res.json().catch(() => ({}));
-        alert(`Could not record interest: ${err.error || res.statusText}`);
+        setNotice({ variant: "error", title: "Couldn't record interest", message: err.error || res.statusText });
       }
     } catch (err) {
       console.error("Failed to accept candidate", err);
-      alert("Network error — please try again.");
+      setNotice({ variant: "error", title: "Network error", message: "Please try again." });
     } finally {
       setAcceptingId(null);
     }
@@ -116,8 +157,12 @@ export default function MatchmakingDashboard() {
 
   const handleSkip = async (candidateId: number) => {
     if (!viewerEmail) {
-      alert("Please complete the trial form first so we know who you are.");
-      router.push("/matchmaking/register");
+      setNotice({
+        variant: "error",
+        title: "Trial profile required",
+        message: "Please complete the trial form first so we know who you are.",
+        onConfirm: () => router.push("/matchmaking/register"),
+      });
       return;
     }
     setSkipping(true);
@@ -125,21 +170,28 @@ export default function MatchmakingDashboard() {
       const res = await fetch("http://127.0.0.1:8000/api/matchmaking/skip/", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ viewer_email: viewerEmail, candidate_id: candidateId }),
+        body: JSON.stringify({
+          viewer_email: viewerEmail,
+          candidate_id: candidateId,
+          reason: skipReason,
+          reason_detail: skipReason === "other" ? skipOtherDetail.trim() : "",
+        }),
       });
       if (res.ok) {
         setSelectedMatch(null);
-        await getMatchData(); // refetch — the skipped candidate is now excluded server-side
+        await getMatchData(); // refetch — the skipped candidate (and, if a reason was given, similar future ones) is now excluded server-side
       } else {
         const err = await res.json().catch(() => ({}));
-        alert(`Could not skip this profile: ${err.error || res.statusText}`);
+        setNotice({ variant: "error", title: "Couldn't skip this profile", message: err.error || res.statusText });
       }
     } catch (err) {
       console.error("Failed to skip candidate", err);
-      alert("Network error — please try again.");
+      setNotice({ variant: "error", title: "Network error", message: "Please try again." });
     } finally {
       setSkipping(false);
       setPendingSkip(null);
+      setSkipReason("");
+      setSkipOtherDetail("");
     }
   };
 
@@ -186,15 +238,24 @@ export default function MatchmakingDashboard() {
             </div>
             <div>
               <label className="block text-[9px] tracking-widest uppercase text-[#7f4968] mb-1">Religion</label>
-              <input type="text" placeholder="e.g. Buddhist" value={filters.religion} onChange={(e) => setFilters((p) => ({ ...p, religion: e.target.value }))} className={inputCls} />
+              <select value={filters.religion} onChange={(e) => setFilters((p) => ({ ...p, religion: e.target.value }))} className={selectCls}>
+                <option value="">Any</option>
+                {RELIGION_OPTIONS.map((r) => <option key={r} value={r}>{r}</option>)}
+              </select>
             </div>
             <div>
               <label className="block text-[9px] tracking-widest uppercase text-[#7f4968] mb-1">Caste</label>
-              <input type="text" placeholder="e.g. Govi" value={filters.caste} onChange={(e) => setFilters((p) => ({ ...p, caste: e.target.value }))} className={inputCls} />
+              <select value={filters.caste} onChange={(e) => setFilters((p) => ({ ...p, caste: e.target.value }))} className={selectCls}>
+                <option value="">Any</option>
+                {CASTE_OPTIONS.map((c) => <option key={c} value={c}>{c}</option>)}
+              </select>
             </div>
             <div>
               <label className="block text-[9px] tracking-widest uppercase text-[#7f4968] mb-1">District</label>
-              <input type="text" placeholder="e.g. Colombo" value={filters.district} onChange={(e) => setFilters((p) => ({ ...p, district: e.target.value }))} className={inputCls} />
+              <select value={filters.district} onChange={(e) => setFilters((p) => ({ ...p, district: e.target.value }))} className={selectCls}>
+                <option value="">Any</option>
+                {DISTRICT_OPTIONS.map((d) => <option key={d} value={d}>{d}</option>)}
+              </select>
             </div>
             <button
               onClick={() => getMatchData()}
@@ -230,7 +291,7 @@ export default function MatchmakingDashboard() {
                     <div className="flex justify-between items-start gap-4 mb-4">
                       <div>
                         <div className="flex items-center gap-2">
-                          <h4 className="font-cormorant text-2xl text-[#4a1a39] font-light">Anonymous Member</h4>
+                          <h4 className="font-cormorant text-2xl text-[#4a1a39] font-light">{match.preferred_name || "Anonymous Member"}</h4>
                           {match.horoscope_available && (
                             <span className="bg-emerald-500/10 text-emerald-600 border border-emerald-500/25 text-[8px] px-2 py-0.5 tracking-widest uppercase font-semibold rounded-full">Horoscope Up</span>
                           )}
@@ -284,7 +345,7 @@ export default function MatchmakingDashboard() {
               >
                 <div className="flex justify-between items-start border-b pb-4 mb-6" style={{ borderColor: "var(--mm-border)" }}>
                   <div>
-                    <h3 className="font-cormorant text-3xl text-[#cc2d71] font-light">Anonymous Member</h3>
+                    <h3 className="font-cormorant text-3xl text-[#cc2d71] font-light">{selectedMatch.preferred_name || "Anonymous Member"}</h3>
                     <p className="text-[10px] tracking-widest uppercase text-[#7f4968] mt-1">Name and contact stay hidden until you're both confirmed</p>
                   </div>
                   <div className="flex items-center gap-3">
@@ -342,12 +403,46 @@ export default function MatchmakingDashboard() {
                 style={{ background: "var(--mm-panel)", borderColor: "var(--mm-border)" }}
               >
                 <h3 className="font-cormorant text-2xl text-[#cc2d71] font-light mb-2">Mark as Not Interested?</h3>
-                <p className="text-xs text-[#7f4968] mb-6">
+                <p className="text-xs text-[#7f4968] mb-4">
                   This profile won't be shown to you again. This can't be undone.
                 </p>
+
+                <p className="text-[9px] tracking-widest uppercase text-[#7f4968] mb-2">
+                  What put you off? <span className="normal-case tracking-normal">(helps us stop suggesting similar profiles)</span>
+                </p>
+                <div className="flex flex-wrap gap-1.5 mb-6">
+                  {SKIP_REASONS.map((r) => (
+                    <button
+                      key={r.value}
+                      type="button"
+                      onClick={() => setSkipReason(skipReason === r.value ? "" : r.value)}
+                      className="px-2.5 py-1 rounded-full text-[10px] font-semibold border transition"
+                      style={
+                        skipReason === r.value
+                          ? { background: "#e63f88", borderColor: "#e63f88", color: "#fff" }
+                          : { background: "transparent", borderColor: "var(--mm-border)", color: "#7f4968" }
+                      }
+                    >
+                      {r.label}
+                    </button>
+                  ))}
+                </div>
+
+                {skipReason === "other" && (
+                  <input
+                    type="text"
+                    autoFocus
+                    value={skipOtherDetail}
+                    onChange={(e) => setSkipOtherDetail(e.target.value)}
+                    placeholder="Tell us more…"
+                    maxLength={200}
+                    className={`${inputCls} mb-4`}
+                  />
+                )}
+
                 <div className="grid grid-cols-2 gap-2">
                   <button
-                    onClick={() => setPendingSkip(null)}
+                    onClick={() => { setPendingSkip(null); setSkipReason(""); setSkipOtherDetail(""); }}
                     disabled={skipping}
                     className="w-full py-2.5 border text-[#7f4968] hover:text-[#cc2d71] text-[10px] tracking-widest uppercase font-semibold rounded-lg disabled:opacity-50"
                     style={{ borderColor: "var(--mm-border)" }}
@@ -367,6 +462,7 @@ export default function MatchmakingDashboard() {
           )}
         </section>
       </main>
+      <NoticeModal notice={notice} onClose={() => setNotice(null)} />
     </div>
   );
 }

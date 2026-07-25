@@ -7,7 +7,7 @@ import { useMyVendor } from "../../useMyVendor";
 export default function VendorProfile() {
   const { vendor: myVendor, loading: loadingVendor } = useMyVendor();
 
-  const allCategories = [
+  const FALLBACK_CATEGORIES = [
     "Photography",
     "Catering",
     "Decoration",
@@ -20,6 +20,22 @@ export default function VendorProfile() {
     "Jewellery",
     "Planning",
   ];
+
+  const [allCategories, setAllCategories] = useState(FALLBACK_CATEGORIES);
+
+  useEffect(() => {
+    apiInstance
+      .get("/vendors/categories/")
+      .then((res) => {
+        const active = Array.isArray(res.data)
+          ? res.data.filter((c) => c.is_active).map((c) => c.name)
+          : [];
+        if (active.length > 0) setAllCategories(active);
+      })
+      .catch(() => {
+        // Keep the static fallback list if the API call fails.
+      });
+  }, []);
 
   // Highlighted (clicked) item in each list
   const [highlightAvailable, setHighlightAvailable] = useState(null);
@@ -151,7 +167,7 @@ export default function VendorProfile() {
                     className="flex items-center justify-between px-4 py-2.5"
                     style={{
                       background:
-                        "linear-gradient(135deg, #B8860B, #8B6508)",
+                        "linear-gradient(120deg,#ff8bb6 0%, #e63f88 55%, #cc2d71 100%)",
                     }}
                   >
                     <span className="text-sm font-semibold tracking-wide text-white">
@@ -164,10 +180,10 @@ export default function VendorProfile() {
 
                   <div
                     className="overflow-y-auto h-60"
-                    style={{ background: "rgba(255,255,255,0.03)" }}
+                    style={{ background: "var(--bg-input)" }}
                   >
                     {availableCategories.length === 0 ? (
-                      <p className="mt-6 text-sm italic text-center text-gray-400">
+                      <p className="mt-6 text-sm italic text-center" style={{ color: "var(--text-muted-2)" }}>
                         All categories selected
                       </p>
                     ) : (
@@ -178,15 +194,15 @@ export default function VendorProfile() {
                           onDoubleClick={() => moveToSelected(item)}
                           className="px-4 py-2.5 text-sm cursor-pointer select-none border-b transition-colors"
                           style={{
-                            borderColor: "rgba(184,134,11,0.15)",
+                            borderColor: "var(--border-light)",
                             background:
                               highlightAvailable === item
-                                ? "linear-gradient(135deg, #B8860B, #8B6508)"
+                                ? "linear-gradient(120deg,#ff8bb6 0%, #e63f88 55%, #cc2d71 100%)"
                                 : "transparent",
                             color:
                               highlightAvailable === item
                                 ? "#fff"
-                                : "#e5e5e5",
+                                : "var(--text-primary)",
                           }}
                         >
                           {item}
@@ -207,7 +223,7 @@ export default function VendorProfile() {
                     className="text-lg font-bold text-white transition-all rounded-full shadow-md w-11 h-11 disabled:opacity-30 disabled:cursor-not-allowed"
                     style={{
                       background:
-                        "linear-gradient(135deg, #B8860B, #8B6508)",
+                        "linear-gradient(120deg,#ff8bb6 0%, #e63f88 55%, #cc2d71 100%)",
                     }}
                     title="Move to Selected"
                   >
@@ -221,7 +237,7 @@ export default function VendorProfile() {
                     className="text-sm font-bold text-white transition-all rounded-full shadow-md w-11 h-11 disabled:opacity-30 disabled:cursor-not-allowed opacity-80"
                     style={{
                       background:
-                        "linear-gradient(135deg, #B8860B, #8B6508)",
+                        "linear-gradient(120deg,#ff8bb6 0%, #e63f88 55%, #cc2d71 100%)",
                     }}
                     title="Move All to Selected"
                   >
@@ -237,7 +253,8 @@ export default function VendorProfile() {
                     type="button"
                     onClick={moveAllToAvailable}
                     disabled={selectedCategories.length === 0}
-                    className="text-sm font-bold text-white transition-all rounded-full shadow-md w-11 h-11 bg-red-500/80 hover:bg-red-600 disabled:opacity-30 disabled:cursor-not-allowed"
+                    className="text-sm font-bold text-white transition-all rounded-full shadow-md w-11 h-11 disabled:opacity-30 disabled:cursor-not-allowed"
+                    style={{ background: "var(--danger)" }}
                     title="Move All to Available"
                   >
                     &laquo;
@@ -249,7 +266,8 @@ export default function VendorProfile() {
                     onClick={() => {
                       moveToAvailable(highlightSelected);
                     }}
-                    className="text-lg font-bold text-white transition-all bg-red-600 rounded-full shadow-md w-11 h-11 hover:bg-red-700 disabled:opacity-30 disabled:cursor-not-allowed"
+                    className="text-lg font-bold text-white transition-all rounded-full shadow-md w-11 h-11 disabled:opacity-30 disabled:cursor-not-allowed"
+                    style={{ background: "var(--danger)" }}
                     title="Move to Available"
                   >
                     &lt;
@@ -265,7 +283,7 @@ export default function VendorProfile() {
                     className="flex items-center justify-between px-4 py-2.5"
                     style={{
                       background:
-                        "linear-gradient(135deg, #B8860B, #8B6508)",
+                        "linear-gradient(120deg,#ff8bb6 0%, #e63f88 55%, #cc2d71 100%)",
                     }}
                   >
                     <span className="text-sm font-semibold tracking-wide text-white">
@@ -278,10 +296,10 @@ export default function VendorProfile() {
 
                   <div
                     className="overflow-y-auto h-60"
-                    style={{ background: "rgba(255,255,255,0.03)" }}
+                    style={{ background: "var(--bg-input)" }}
                   >
                     {selectedCategories.length === 0 ? (
-                      <p className="mt-6 text-sm italic text-center text-gray-400">
+                      <p className="mt-6 text-sm italic text-center" style={{ color: "var(--text-muted-2)" }}>
                         No categories selected yet
                       </p>
                     ) : (
@@ -292,15 +310,15 @@ export default function VendorProfile() {
                           onDoubleClick={() => moveToAvailable(item)}
                           className="flex items-center justify-between px-4 py-2.5 text-sm cursor-pointer select-none border-b transition-colors"
                           style={{
-                            borderColor: "rgba(184,134,11,0.15)",
+                            borderColor: "var(--border-light)",
                             background:
                               highlightSelected === item
-                                ? "linear-gradient(135deg, #B8860B, #8B6508)"
+                                ? "linear-gradient(120deg,#ff8bb6 0%, #e63f88 55%, #cc2d71 100%)"
                                 : "transparent",
                             color:
                               highlightSelected === item
                                 ? "#fff"
-                                : "#e5e5e5",
+                                : "var(--text-primary)",
                           }}
                         >
                           <span>{item}</span>
@@ -309,7 +327,7 @@ export default function VendorProfile() {
                               color:
                                 highlightSelected === item
                                   ? "#fff"
-                                  : "#4ade80",
+                                  : "var(--success)",
                             }}
                           >
                             ✓

@@ -2,11 +2,28 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useGoogleLogin } from '@react-oauth/google'
+import { Eye, EyeOff } from 'lucide-react'
 import AuthLayout from '@/components/layout/AuthLayout'
 import api from '@/lib/api'
 import { useAppState } from '../../AppStateContext'
+import { listPendingCoupleProposals } from '../lib/matchApi'
 
 const WEDDING_ONLY_LANDING = '/proposal_consent/marriage_seeker/wedding-services/request'
+const SHARED_DASHBOARD_LANDING = '/proposal_consent/marriage_seeker/wedding-services'
+
+// If someone invited this exact email before this account existed, it's
+// now linked (see accounts.views.register()/google_auth()) — land on the
+// shared dashboard where the pending invite/Accept lives, instead of the
+// solo wedding-requirement form meant for people with no partner yet.
+async function resolveLandingAfterRegister(): Promise<string> {
+  try {
+    const pending = await listPendingCoupleProposals()
+    if (pending.length > 0) return SHARED_DASHBOARD_LANDING
+  } catch {
+    // Fall through to the normal solo landing if the check itself fails.
+  }
+  return WEDDING_ONLY_LANDING
+}
 
 export default function RegisterPage() {
   const router = useRouter()
@@ -15,6 +32,8 @@ export default function RegisterPage() {
   const [form, setForm] = useState({ firstName:'', lastName:'', email:'', phone:'', password:'', confirm:'' })
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
+  const [showPassword, setShowPassword] = useState(false)
+  const [showConfirm, setShowConfirm] = useState(false)
 
   // This page is reached exclusively via the "Join as a Wedding Seeker"
   // CTA — people who already have a partner and just want wedding
@@ -38,7 +57,8 @@ export default function RegisterPage() {
         localStorage.setItem('access_token', res.data.access)
         localStorage.setItem('refresh_token', res.data.refresh)
         markWeddingOnly()
-        router.push(WEDDING_ONLY_LANDING)
+        const landing = await resolveLandingAfterRegister()
+        router.push(`/registration/kyc/upload?next=${encodeURIComponent(landing)}`)
       } catch {
         setError('Google sign-up failed. Please try again.')
       } finally {
@@ -67,7 +87,8 @@ export default function RegisterPage() {
       localStorage.setItem('access_token', res.data.access)
       localStorage.setItem('refresh_token', res.data.refresh)
       markWeddingOnly()
-      router.push(WEDDING_ONLY_LANDING)
+      const landing = await resolveLandingAfterRegister()
+      router.push(`/registration/kyc/upload?next=${encodeURIComponent(landing)}`)
     } catch (err: any) {
       const data = err?.response?.data
       if (data) {
@@ -180,13 +201,29 @@ export default function RegisterPage() {
           <div className="grid grid-cols-2 gap-3 mb-5 anim-fade-up-4">
             <div>
               <label className="field-label">Password</label>
-              <input type="password" className="vv-input" placeholder="Min. 8 chars" value={form.password}
-                onChange={e=>setForm({...form,password:e.target.value})} required />
+              <div className="relative">
+                <input type={showPassword ? 'text' : 'password'} className="vv-input pr-10" placeholder="Min. 8 chars" value={form.password}
+                  onChange={e=>setForm({...form,password:e.target.value})} required />
+                <button type="button" onClick={()=>setShowPassword(v=>!v)} tabIndex={-1}
+                  className="absolute -translate-y-1/2 right-3 top-1/2"
+                  style={{color:'rgba(234,164,136,0.5)', background:'none', border:'none', cursor:'pointer'}}
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}>
+                  {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                </button>
+              </div>
             </div>
             <div>
               <label className="field-label">Confirm</label>
-              <input type="password" className="vv-input" placeholder="Repeat" value={form.confirm}
-                onChange={e=>setForm({...form,confirm:e.target.value})} required />
+              <div className="relative">
+                <input type={showConfirm ? 'text' : 'password'} className="vv-input pr-10" placeholder="Repeat" value={form.confirm}
+                  onChange={e=>setForm({...form,confirm:e.target.value})} required />
+                <button type="button" onClick={()=>setShowConfirm(v=>!v)} tabIndex={-1}
+                  className="absolute -translate-y-1/2 right-3 top-1/2"
+                  style={{color:'rgba(234,164,136,0.5)', background:'none', border:'none', cursor:'pointer'}}
+                  aria-label={showConfirm ? 'Hide password' : 'Show password'}>
+                  {showConfirm ? <EyeOff size={16} /> : <Eye size={16} />}
+                </button>
+              </div>
             </div>
           </div>
 

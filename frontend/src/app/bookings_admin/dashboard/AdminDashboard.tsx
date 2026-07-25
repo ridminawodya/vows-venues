@@ -61,21 +61,21 @@ function RecentBookingsPanel({ bookings }: { bookings: BookingRecord[] }) {
   return (
     <div className="space-y-3">
       {bookings.map((b) => (
-        <div key={b.id} className="border border-[#E6538C]/15 rounded-2xl p-4 bg-[#FFF5F9]">
+        <div key={b.id} className="border border-[#651D32]/15 rounded-2xl p-4 bg-[#FCFBF7]">
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0">
               <div className="flex items-center gap-2 flex-wrap">
-                <p className="font-bold text-[#B32E67] truncate">{b.customerName}</p>
+                <p className="font-bold text-[#4E1626] truncate">{b.customerName}</p>
                 <StatusBadge status={b.status} />
               </div>
-              <p className="text-xs text-[#8A4A64] mt-0.5">{b.vendorName} · {b.packageName}</p>
-              <div className="flex gap-3 mt-1 text-xs text-[#8A4A64] flex-wrap">
+              <p className="text-xs text-[#8A4258] mt-0.5">{b.vendorName} · {b.packageName}</p>
+              <div className="flex gap-3 mt-1 text-xs text-[#8A4258] flex-wrap">
                 <span>📅 {b.weddingDate}</span>
                 <span>📍 {b.location}</span>
                 <span>👥 {b.guestCount} guests</span>
               </div>
             </div>
-            <p className="text-sm font-bold text-[#E6538C] shrink-0">
+            <p className="text-sm font-bold text-[#651D32] shrink-0">
               LKR {b.amount.toLocaleString()}
             </p>
           </div>
@@ -174,19 +174,19 @@ export default function AdminDashboard({
   }, []);
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-[#FFF3F8] via-[#FFDCEC] to-[#FFC1DD] p-6 md:p-8">
+    <div className="min-h-screen bg-gradient-to-br from-[#FCFBF7] via-[#F4F1EA] to-[#EAE4DD] p-6 md:p-8">
       <div className="max-w-7xl mx-auto">
         {/* Header */}
         <div className="mb-8 flex flex-col md:flex-row md:items-end md:justify-between gap-4">
           <div>
             <h1 className="text-4xl font-bold text-[#3A0E24]">Admin Command Center</h1>
-            <p className="text-[#8A4A64] mt-2">
+            <p className="text-[#8A4258] mt-2">
               Platform overview — all report generation and documentation lives in the Reports Center.
             </p>
           </div>
           <button
             onClick={() => onNavigate("reports")}
-            className="inline-flex items-center gap-2 bg-gradient-to-r from-[#E6538C] to-[#D4AF37] text-[#3A0E24] px-6 py-3 rounded-2xl font-semibold hover:brightness-110 transition-all shrink-0"
+            className="inline-flex items-center gap-2 bg-gradient-to-r from-[#651D32] to-[#C6A15B] text-[#3A0E24] px-6 py-3 rounded-2xl font-semibold hover:brightness-110 transition-all shrink-0"
           >
             <FileText size={18} />
             Open Reports Center
@@ -197,15 +197,15 @@ export default function AdminDashboard({
         {/* Stats */}
         <section className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
           {[
-            { label: "Pending Bookings", value: stats.pending_bookings, icon: <Clock className="text-[#D4AF37]" size={28} /> },
-            { label: "Total Bookings", value: stats.total_bookings, icon: <BarChart3 className="text-[#D4AF37]" size={28} /> },
-            { label: "Customer Requests", value: stats.customer_requests, icon: <Heart className="text-[#D4AF37]" size={28} /> },
-            { label: "Revenue (LKR)", value: `${(stats.revenue / 1_000_000).toFixed(1)}M`, icon: <DollarSign className="text-[#D4AF37]" size={28} /> },
+            { label: "Pending Bookings", value: stats.pending_bookings, icon: <Clock className="text-[#C6A15B]" size={28} /> },
+            { label: "Total Bookings", value: stats.total_bookings, icon: <BarChart3 className="text-[#C6A15B]" size={28} /> },
+            { label: "Customer Requests", value: stats.customer_requests, icon: <Heart className="text-[#C6A15B]" size={28} /> },
+            { label: "Revenue (LKR)", value: `${(stats.revenue / 1_000_000).toFixed(1)}M`, icon: <DollarSign className="text-[#C6A15B]" size={28} /> },
           ].map(({ label, value, icon }) => (
-            <div key={label} className="bg-white/80 backdrop-blur-md p-5 rounded-3xl border border-[#E6538C]/20 shadow-sm">
+            <div key={label} className="bg-white/80 backdrop-blur-md p-5 rounded-3xl border border-[#651D32]/20 shadow-sm">
               <div className="flex justify-between items-center">
                 <div>
-                  <p className="text-[#8A4A64] text-sm">{label}</p>
+                  <p className="text-[#8A4258] text-sm">{label}</p>
                   <h2 className="text-2xl font-bold text-[#3A0E24]">{loading ? "…" : value}</h2>
                 </div>
                 {icon}
@@ -217,13 +217,13 @@ export default function AdminDashboard({
         {/* Secondary stats row */}
         <section className="grid grid-cols-2 md:grid-cols-3 gap-4 mb-8">
           {[
-            { label: "Registered Vendors", value: stats.total_vendors, icon: <Store className="text-[#D4AF37]" size={22} /> },
-            { label: "Registered Users", value: stats.total_users, icon: <Users className="text-[#D4AF37]" size={22} /> },
-            { label: "Confirmed Bookings", value: stats.confirmed_bookings, icon: <BarChart3 className="text-[#D4AF37]" size={22} /> },
+            { label: "Registered Vendors", value: stats.total_vendors, icon: <Store className="text-[#C6A15B]" size={22} /> },
+            { label: "Registered Users", value: stats.total_users, icon: <Users className="text-[#C6A15B]" size={22} /> },
+            { label: "Confirmed Bookings", value: stats.confirmed_bookings, icon: <BarChart3 className="text-[#C6A15B]" size={22} /> },
           ].map(({ label, value, icon }) => (
-            <div key={label} className="bg-white/60 backdrop-blur-md p-4 rounded-2xl border border-[#E6538C]/10 flex items-center justify-between">
+            <div key={label} className="bg-white/60 backdrop-blur-md p-4 rounded-2xl border border-[#651D32]/10 flex items-center justify-between">
               <div>
-                <p className="text-[#8A4A64] text-xs">{label}</p>
+                <p className="text-[#8A4258] text-xs">{label}</p>
                 <h3 className="text-lg font-bold text-[#3A0E24]">{loading ? "…" : value}</h3>
               </div>
               {icon}
@@ -232,23 +232,41 @@ export default function AdminDashboard({
         </section>
 
         {/* Recent activity — read only */}
-        <section className="bg-white/80 backdrop-blur-md p-6 rounded-3xl border border-[#E6538C]/20 shadow-sm">
-          <h2 className="text-[#B32E67] text-xl font-bold flex items-center gap-2 mb-5">
-            <BarChart3 className="text-[#D4AF37]" />
+        <section className="bg-white/80 backdrop-blur-md p-6 rounded-3xl border border-[#651D32]/20 shadow-sm">
+          <h2 className="text-[#4E1626] text-xl font-bold flex items-center gap-2 mb-5">
+            <BarChart3 className="text-[#C6A15B]" />
             Recent Booking Activity
           </h2>
           <RecentBookingsPanel bookings={recentBookings} />
-          <p className="text-xs text-[#8A4A64]/70 mt-4">
+          <p className="text-xs text-[#8A4258]/70 mt-4">
             This is a read-only summary. For detailed breakdowns, filters, and downloadable
             documentation, use the Reports Center.
           </p>
         </section>
 
         {/* Reports CTA */}
-        <div className="mt-8 flex justify-end">
+        <div className="mt-8 flex flex-wrap justify-end gap-3">
+          <button
+            onClick={() => onNavigate("categories")}
+            className="border border-[#651D32]/30 text-[#651D32] px-6 py-3 rounded-2xl font-semibold hover:bg-white/60 transition-all"
+          >
+            Manage Vendor Categories
+          </button>
+          <button
+            onClick={() => onNavigate("vendor-portal")}
+            className="border border-[#651D32]/30 text-[#651D32] px-6 py-3 rounded-2xl font-semibold hover:bg-white/60 transition-all"
+          >
+            Open Vendor Portal
+          </button>
+          <button
+            onClick={() => onNavigate("preferences")}
+            className="border border-[#651D32]/30 text-[#651D32] px-6 py-3 rounded-2xl font-semibold hover:bg-white/60 transition-all"
+          >
+            Manage Wedding Preferences
+          </button>
           <button
             onClick={() => onNavigate("reports")}
-            className="bg-gradient-to-r from-[#E6538C] to-[#D4AF37] text-[#3A0E24] px-8 py-3 rounded-2xl font-semibold hover:brightness-110 transition-all"
+            className="bg-gradient-to-r from-[#651D32] to-[#C6A15B] text-[#3A0E24] px-8 py-3 rounded-2xl font-semibold hover:brightness-110 transition-all"
           >
             View Analytics Reports →
           </button>

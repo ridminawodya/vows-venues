@@ -3,6 +3,33 @@ from django.db import models
 
 
 # ----------------------------
+# Vendor Category
+# ----------------------------
+# Admin-managed replacement for the old hardcoded ServiceAgent.CATEGORY_CHOICES
+# list below. ServiceAgent.category / ServicePackage.category stay as free-text
+# CharFields (no FK) so existing vendor/package rows are never touched — this
+# table is only the source of truth for what's offered as a choice going forward.
+
+class VendorCategory(models.Model):
+
+    name = models.CharField(max_length=100, unique=True)
+
+    slug = models.SlugField(max_length=100, unique=True)
+
+    icon = models.CharField(max_length=10, blank=True, default="")
+
+    is_active = models.BooleanField(default=True)
+
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["name"]
+
+    def __str__(self):
+        return self.name
+
+
+# ----------------------------
 # Service Agent
 # ----------------------------
 
@@ -142,7 +169,7 @@ class ServicePackage(models.Model):
     status = models.CharField(
         max_length=20,
         choices=STATUS_CHOICES,
-        default="pending"
+        default="approved"
     )
 
     # Set by an admin when rejecting a package (see accounts app's admin
@@ -175,6 +202,17 @@ class Availability(models.Model):
     )
 
     booking_reason = models.TextField(
+        blank=True,
+        default=""
+    )
+
+    # JSON-encoded list of {id, reason} bookings for this date — the
+    # source of truth for the vendor dashboard's cart. `booking_reason`
+    # (a "; "-joined string) is kept in sync alongside it only as a
+    # human-readable fallback/legacy display value; it isn't safe to
+    # split back into individual bookings if a reason itself contains
+    # a semicolon.
+    bookings_json = models.TextField(
         blank=True,
         default=""
     )

@@ -6,14 +6,14 @@ from django.contrib.auth import authenticate
 from django.core.mail import send_mail
 from django.utils import timezone
 from django.shortcuts import get_object_or_404
-from django.db import connection
 from wedding.serializers import CoupleProfileSerializer
 from django.views.decorators.cache import never_cache
 from django_ratelimit.decorators import ratelimit
 from rest_framework import status
 from wedding.models import CoupleProfile
-from rest_framework.decorators import api_view, permission_classes, authentication_classes
+from rest_framework.decorators import api_view, permission_classes, authentication_classes, parser_classes
 from rest_framework.permissions import AllowAny, IsAuthenticated
+from rest_framework.parsers import MultiPartParser, FormParser
 from rest_framework.response import Response
 from rest_framework_simplejwt.tokens import RefreshToken
 from google.oauth2 import id_token
@@ -24,6 +24,9 @@ from matchmaking.models import PersonalInfo
 from profiles.promotion import promote_personal_info_to_profile
 from matchmaking.models import TrialInterest
 from profiles.models import MatchInterest
+from payments.models import Payment
+from wedding_services.models import Testimonial
+from wedding_services.serializers import TestimonialQueueSerializer
 
 GOOGLE_CLIENT_ID = os.getenv('GOOGLE_CLIENT_ID')
 
@@ -47,6 +50,19 @@ def rate_limited_response():
     )
 
 
+def link_pending_couple_invite(user):
+    """If someone invited this exact email before `user` had an account
+    (see wedding.views.InviteCoupleView), attach the new account to that
+    pending invite now so it shows up under "My Partner" immediately."""
+    invite = CoupleProfile.objects.filter(
+        partner_user__isnull=True, partner_email__iexact=user.email, status='pending'
+    ).first()
+    if invite:
+        invite.partner_user = user
+        invite.partner_email = ''
+        invite.save(update_fields=['partner_user', 'partner_email'])
+
+
 # ── 1. REGISTER ──
 # Max 3 registrations per hour per IP
 @api_view(['POST'])
@@ -63,6 +79,7 @@ def register(request):
     serializer = RegisterSerializer(data=request.data)
     if serializer.is_valid():
         user = serializer.save()
+        link_pending_couple_invite(user)
         return Response(issue_tokens(user), status=status.HTTP_201_CREATED)
     return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
@@ -109,6 +126,7 @@ def google_auth(request):
             )
             user.set_unusable_password()
             user.save()
+            link_pending_couple_invite(user)
 
     if not user.is_active:
         return Response({'error': 'This account has been suspended'}, status=403)
@@ -247,8 +265,12 @@ def reset_password(request):
 
 # ── 7. KYC UPLOAD ──
 # Max 5 uploads per hour per user
+KYC_ALLOWED_CONTENT_TYPES = ('image/jpeg', 'image/jpg', 'image/png', 'application/pdf')
+KYC_MAX_FILE_SIZE = 5 * 1024 * 1024  # 5MB
+
 @api_view(['POST'])
 @permission_classes([IsAuthenticated])
+@parser_classes([MultiPartParser, FormParser])
 def kyc_upload(request):
     from django_ratelimit.core import is_ratelimited
     limited = is_ratelimited(
@@ -262,12 +284,17 @@ def kyc_upload(request):
         )
 
     doc_type      = request.data.get('doc_type')
-    doc_url       = request.data.get('doc_url')
+    document      = request.FILES.get('document')
     side          = request.data.get('side', 'front')
     date_of_birth = request.data.get('date_of_birth')
 
-    if not doc_type or not doc_url:
-        return Response({'error': 'doc_type and doc_url are required'}, status=400)
+    if not doc_type or not document:
+        return Response({'error': 'doc_type and document are required'}, status=400)
+
+    if document.content_type not in KYC_ALLOWED_CONTENT_TYPES:
+        return Response({'error': 'Only JPG, PNG or PDF files are allowed'}, status=400)
+    if document.size > KYC_MAX_FILE_SIZE:
+        return Response({'error': 'File size must be under 5MB'}, status=400)
 
     if date_of_birth:
         try:
@@ -280,11 +307,33 @@ def kyc_upload(request):
     doc = KYCDocument.objects.create(
         user=request.user,
         doc_type=doc_type,
-        doc_url=doc_url,
+        document=document,
         side=side,
         status='pending',
     )
     return Response(KYCDocumentSerializer(doc).data, status=201)
+
+
+# ── 7b. KYC STATUS (gates access for the account itself) ──
+# Drives the "your account is under review" gate shown by the frontend on
+# every protected dashboard entry point (seeker/matchmaking DashboardShell,
+# vendor-dashboard layout) until a subadmin has approved the account's KYC.
+#
+# Deliberately derived only from KYCDocument rows, NOT User.is_verified —
+# that field defaults to True for every account (see accounts/models.py)
+# and is also used to mean "email verified" (set True on Google sign-in
+# regardless of KYC), so it can't be trusted to mean "KYC approved" here.
+@api_view(['GET'])
+@permission_classes([IsAuthenticated])
+def kyc_status(request):
+    docs = KYCDocument.objects.filter(user=request.user)
+    if not docs.exists():
+        return Response({'kyc_status': 'not_submitted'})
+    if docs.filter(status='pending').exists():
+        return Response({'kyc_status': 'pending'})
+    if docs.filter(status='rejected').exists():
+        return Response({'kyc_status': 'rejected'})
+    return Response({'kyc_status': 'approved'})
 
 
 # ── 8. KYC QUEUE (Sub Admin view) ──
@@ -300,7 +349,7 @@ def kyc_queue(request):
     if status_filter and status_filter != 'all':
         docs = docs.filter(status=status_filter)
 
-    return Response(KYCQueueSerializer(docs, many=True).data)
+    return Response(KYCQueueSerializer(docs, many=True, context={'request': request}).data)
 
 
 # ── 9. KYC REVIEW (approve/reject) ──
@@ -350,6 +399,45 @@ def kyc_review(request, pk):
         return Response({'message': f'Account for {user_email} permanently deleted — underage user.'})
 
     return Response(KYCQueueSerializer(doc).data)
+
+
+# ── TESTIMONIAL QUEUE (Sub Admin) ──
+@api_view(['GET'])
+@permission_classes([IsAuthenticated])
+def testimonial_queue(request):
+    if request.user.role not in ('subadmin', 'admin'):
+        return Response({'error': 'Permission denied'}, status=403)
+
+    status_filter = request.query_params.get('status')
+    testimonials = Testimonial.objects.select_related('couple__couple_profile', 'submitted_by').order_by('-created_at')
+
+    if status_filter and status_filter != 'all':
+        testimonials = testimonials.filter(status=status_filter)
+
+    return Response(TestimonialQueueSerializer(testimonials, many=True, context={"request": request}).data)
+
+
+# ── TESTIMONIAL REVIEW (approve/reject) ──
+@api_view(['PATCH'])
+@permission_classes([IsAuthenticated])
+def testimonial_review(request, pk):
+    if request.user.role not in ('subadmin', 'admin'):
+        return Response({'error': 'Permission denied'}, status=403)
+
+    try:
+        testimonial = Testimonial.objects.get(pk=pk)
+    except Testimonial.DoesNotExist:
+        return Response({'error': 'Testimonial not found'}, status=404)
+
+    new_status = request.data.get('status')
+    if new_status not in ('approved', 'rejected'):
+        return Response({'error': 'status must be "approved" or "rejected"'}, status=400)
+
+    testimonial.status = new_status
+    testimonial.reviewed_by = request.user
+    testimonial.save(update_fields=['status', 'reviewed_by'])
+
+    return Response(TestimonialQueueSerializer(testimonial, context={"request": request}).data)
 
 
 # ── CURRENT USER PROFILE ──
@@ -453,6 +541,7 @@ def get_reports(request):
         'reported':       f'{r.reported_user.first_name} {r.reported_user.last_name}',
         'reported_email': r.reported_user.email,
         'reported_id':    r.reported_user.id,
+        'reported_role':  r.reported_user.role,
         'reason':         r.reason,
         'description':    r.description,
         'status':         r.status,
@@ -651,35 +740,65 @@ def subadmin_stats(request):
 
 
 # ── MATCH REVIEW QUEUE ──
+# Backed by real payment-gated match data: a MatchInterest's photo unlock
+# is paid for via a Payment(purpose='photo_unlock'). Once a subadmin
+# approves or rejects that payment (below), its status moves off
+# 'completed' and it naturally drops out of this queue.
 @api_view(['GET'])
 @permission_classes([IsAuthenticated])
 def match_review_queue(request):
     if request.user.role not in ('subadmin', 'admin'):
         return Response({'error': 'Permission denied'}, status=403)
 
-    with connection.cursor() as cursor:
-        cursor.execute("""
-            SELECT
-                m.id,
-                u1.first_name || ' ' || u1.last_name as seeker_name,
-                u2.first_name || ' ' || u2.last_name as matched_partner_name,
-                m.status,
-                m.created_at,
-                'TXN-' || m.id || 'LKR' as transaction_reference,
-                2500.00 as amount
-            FROM accounts_match m
-            JOIN accounts_user u1 ON m.seeker_id = u1.id
-            JOIN accounts_user u2 ON m.partner_id = u2.id
-            WHERE m.status = 'pending_review'
-            ORDER BY m.created_at DESC
-        """)
-        columns = [col[0] for col in cursor.description]
-        data = [dict(zip(columns, row)) for row in cursor.fetchall()]
+    interests = MatchInterest.objects.filter(
+        photo_unlocked=True,
+        photo_payment__status='completed',
+    ).select_related('initiator__user', 'target__user', 'photo_payment').order_by('-photo_payment__created_at')
+
+    # Couple-room status is tracked separately (wedding.CoupleProfile), keyed
+    # by the two USERS involved rather than the MatchInterest — look each
+    # pair up so a subadmin can see, at a glance, whether this photo-unlock
+    # pairing ever actually turned into someone waiting in (or confirmed in)
+    # the Couple Room, not just a paid photo reveal.
+    from wedding.models import CoupleProfile
+    involved_user_ids = [i.initiator.user_id for i in interests] + [i.target.user_id for i in interests]
+    couples = CoupleProfile.objects.filter(
+        user_id__in=involved_user_ids
+    ).select_related('user', 'partner_user')
+    couple_by_pair = {}
+    for c in couples:
+        if not c.partner_user_id:
+            continue
+        couple_by_pair[frozenset((c.user_id, c.partner_user_id))] = c
+
+    data = []
+    for i in interests:
+        couple = couple_by_pair.get(frozenset((i.initiator.user_id, i.target.user_id)))
+        if couple:
+            couple_status = 'confirmed' if couple.status == 'confirmed' else 'pending'
+        else:
+            couple_status = 'none'
+        data.append({
+            'id': i.photo_payment.id,
+            'seeker_name': f'{i.initiator.user.first_name} {i.initiator.user.last_name}',
+            'matched_partner_name': f'{i.target.user.first_name} {i.target.user.last_name}',
+            'status': i.photo_payment.status,
+            'created_at': i.photo_payment.created_at.isoformat(),
+            'transaction_reference': i.photo_payment.gateway_ref or f'PAY-{i.photo_payment.id}',
+            'amount': str(i.photo_payment.amount_lkr),
+            # 'none'      — photo unlocked/paid, but no couple-room proposal yet
+            # 'pending'   — in the Couple Room, waiting on the other side to confirm
+            # 'confirmed' — fully matched; wedding planning unlocked
+            'couple_status': couple_status,
+        })
 
     return Response(data)
 
 
 # ── REVIEW MATCH ACTION ──
+# `pk` here is the Payment id (the id the queue above returns). Approve
+# marks it verified so it drops off the queue; reject refunds it and
+# revokes the photo unlock it had granted.
 @api_view(['PATCH'])
 @permission_classes([IsAuthenticated])
 def review_match_action(request, pk):
@@ -687,28 +806,32 @@ def review_match_action(request, pk):
         return Response({'error': 'Permission denied'}, status=403)
 
     action = request.data.get('action')
-    new_status = 'approved' if action == 'approve' else 'rejected'
-
-    with connection.cursor() as cursor:
-        cursor.execute("""
-            UPDATE accounts_match
-            SET status = %s
-            WHERE id = %s
-        """, [new_status, pk])
+    if action not in ('approve', 'reject'):
+        return Response({'error': 'action must be approve or reject'}, status=400)
 
     try:
-        AuditLog.objects.create(
-            actor=request.user,
-            action=f'MATCH_{action.upper()}',
-            target_id=pk,
-            old_value='pending_review',
-            new_value=new_status,
-            ip_address=request.META.get('REMOTE_ADDR'),
-        )
-    except Exception as e:
-        print(f"Audit log bypassed: {e}")
+        payment = Payment.objects.get(pk=pk, purpose='photo_unlock')
+    except Payment.DoesNotExist:
+        return Response({'error': 'Payment not found'}, status=404)
 
-    return Response({'message': f'Match request has been {new_status}.'})
+    old_status = payment.status
+    new_status = 'verified' if action == 'approve' else 'refunded'
+    payment.status = new_status
+    payment.save(update_fields=['status'])
+
+    if action == 'reject':
+        MatchInterest.objects.filter(photo_payment=payment).update(photo_unlocked=False)
+
+    AuditLog.objects.create(
+        actor=request.user,
+        action=f'MATCH_PAYMENT_{action.upper()}',
+        target_id=payment.id,
+        old_value=old_status,
+        new_value=new_status,
+        ip_address=request.META.get('REMOTE_ADDR'),
+    )
+
+    return Response({'message': f'Payment {new_status}.'})
 
 @api_view(['GET'])
 @permission_classes([IsAuthenticated])
