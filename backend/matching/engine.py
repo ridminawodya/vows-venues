@@ -19,10 +19,12 @@ class MatchEngine:
         if field == 'religion':
             return candidate.religion in val.get('in', [])
         if field == 'caste':
-            return not val.get('in') or candidate.caste in val['in']
+            return candidate.caste in val.get('in', [])
         if field == 'district':
             return candidate.district in val.get('in', [])
         if field == 'age_range':
+            if candidate.age is None:
+                return False
             return val.get('min', 0) <= candidate.age <= val.get('max', 200)
         if field == 'height_range':
             if not candidate.height_cm:
