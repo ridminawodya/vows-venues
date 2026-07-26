@@ -62,8 +62,15 @@ export default function CompleteRegistrationPage() {
   const [trialId, setTrialId] = useState<number | null>(null);
   const [preview, setPreview] = useState<TrialPreview | null>(null);
 
-  const [fieldErrors, setFieldErrors] = useState<{ phone?: string; password?: string; confirm?: string }>({});
+  const [fieldErrors, setFieldErrors] = useState<{
+    first_name?: string; last_name?: string; phone?: string; password?: string; confirm?: string;
+  }>({});
 
+  const validateName = (value: string, label: string) => {
+    if (!value.trim()) return `${label} is required`;
+    if (value.trim().length < 2) return `${label} must be at least 2 characters`;
+    return "";
+  };
   const validatePhone = (value: string) => {
     if (!value.trim()) return "Phone number is required";
     return PHONE_RE.test(value.trim()) ? "" : "Enter a valid 10-digit phone number (e.g. 0771234567)";
@@ -117,11 +124,16 @@ export default function CompleteRegistrationPage() {
       return;
     }
 
+    const firstNameError = validateName(form.first_name, "First name");
+    const lastNameError = validateName(form.last_name, "Last name");
     const phoneError = validatePhone(form.phone);
     const passwordError = validatePassword(form.password);
     const confirmError = validateConfirm(form.confirm, form.password);
-    setFieldErrors({ phone: phoneError, password: passwordError, confirm: confirmError });
-    if (phoneError || passwordError || confirmError) return;
+    setFieldErrors({
+      first_name: firstNameError, last_name: lastNameError,
+      phone: phoneError, password: passwordError, confirm: confirmError,
+    });
+    if (firstNameError || lastNameError || phoneError || passwordError || confirmError) return;
 
     setLoading(true);
     try {
@@ -280,6 +292,7 @@ export default function CompleteRegistrationPage() {
                 onChange={handlePhotoChange}
                 className="text-xs text-[#5C554D] file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-[10px] file:tracking-widest file:uppercase file:font-bold file:bg-gradient-to-r file:from-[#8A4258] file:to-[#651D32] file:text-white"
               />
+              <p className="field-hint">Shown to your match once you both unlock contact — not before.</p>
             </div>
           </div>
 
@@ -292,6 +305,7 @@ export default function CompleteRegistrationPage() {
               className="vv-input"
               style={{ background: "rgba(0,0,0,0.05)", cursor: "not-allowed" }}
             />
+            <p className="field-hint">Locked to the email you used earlier — this links your new account to the match interest you just sent.</p>
           </div>
 
           <div className="grid grid-cols-2 gap-3">
@@ -301,9 +315,11 @@ export default function CompleteRegistrationPage() {
                 type="text"
                 value={form.first_name}
                 onChange={(e) => setForm({ ...form, first_name: e.target.value })}
-                className="vv-input"
+                onBlur={(e) => setFieldErrors((prev) => ({ ...prev, first_name: validateName(e.target.value, "First name") }))}
+                className={`vv-input${fieldErrors.first_name ? " vv-input-error" : ""}`}
                 required
               />
+              {fieldErrors.first_name && <p className="vv-field-error">{fieldErrors.first_name}</p>}
             </div>
             <div>
               <label className="field-label">Last Name</label>
@@ -311,10 +327,15 @@ export default function CompleteRegistrationPage() {
                 type="text"
                 value={form.last_name}
                 onChange={(e) => setForm({ ...form, last_name: e.target.value })}
-                className="vv-input"
+                onBlur={(e) => setFieldErrors((prev) => ({ ...prev, last_name: validateName(e.target.value, "Last name") }))}
+                className={`vv-input${fieldErrors.last_name ? " vv-input-error" : ""}`}
                 required
               />
+              {fieldErrors.last_name && <p className="vv-field-error">{fieldErrors.last_name}</p>}
             </div>
+            <p className="field-hint" style={{ gridColumn: "1 / -1", marginTop: "-4px" }}>
+              Your real name — stays hidden from your match as "Anonymous Match" until you unlock contact together.
+            </p>
           </div>
 
           <div>
@@ -328,7 +349,11 @@ export default function CompleteRegistrationPage() {
               className={`vv-input${fieldErrors.phone ? " vv-input-error" : ""}`}
               required
             />
-            {fieldErrors.phone && <p className="vv-field-error">{fieldErrors.phone}</p>}
+            {fieldErrors.phone ? (
+              <p className="vv-field-error">{fieldErrors.phone}</p>
+            ) : (
+              <p className="field-hint">For account security and support — never shown to matches until contact unlocks.</p>
+            )}
           </div>
 
           <div className="grid grid-cols-2 gap-3">
@@ -358,6 +383,9 @@ export default function CompleteRegistrationPage() {
               />
               {fieldErrors.confirm && <p className="vv-field-error">{fieldErrors.confirm}</p>}
             </div>
+            <p className="field-hint" style={{ gridColumn: "1 / -1", marginTop: "-4px" }}>
+              At least 8 characters — used to sign back in and protect your account.
+            </p>
           </div>
 
           {error && <p className="text-xs text-rose-600">{error}</p>}
