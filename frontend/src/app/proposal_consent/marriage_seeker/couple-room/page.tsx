@@ -439,7 +439,7 @@ export default function CoupleRoomPage() {
                         color: isActive ? "white" : "var(--text-primary)",
                       }}
                     >
-                      <p className="text-sm font-bold">Match #{i + 1}</p>
+                      <p className="text-sm font-bold">{c?.full_name || `Match #${i + 1}`}</p>
                       <p className="text-xs opacity-70 truncate mt-0.5">
                         {[c?.age ? `${c.age}` : null, c?.district || c?.province, c?.profession]
                           .filter(Boolean)
@@ -466,7 +466,7 @@ export default function CoupleRoomPage() {
                   </div>
                   <div className="min-w-0">
                     <p className="font-black truncate" style={{ color: "var(--text-primary)" }}>
-                      Anonymous Match
+                      {card?.full_name || "Anonymous Match"}
                     </p>
                     <p className="text-xs" style={{ color: "var(--text-muted)" }}>
                       {card?.age ? `${card.age} yrs` : card?.age_range || "—"} ·{" "}
@@ -497,7 +497,7 @@ export default function CoupleRoomPage() {
                   className="rounded-xl p-3 flex items-center gap-2 text-[11px]"
                   style={{ background: "var(--bg-input)", color: "var(--text-faint)" }}
                 >
-                  <Lock className="w-3.5 h-3.5" /> Name and contact stay hidden until you both confirm
+                  <Lock className="w-3.5 h-3.5" /> Phone and email stay hidden until you both confirm
                   you're a couple.
                 </div>
               </div>
@@ -708,13 +708,13 @@ export default function CoupleRoomPage() {
             >
               <div className="p-4 border-b border-white/10 flex items-center justify-between">
                 <p className="font-bold" style={{ color: "var(--text-primary)" }}>
-                  Anonymous Match
+                  {card?.full_name || "Anonymous Match"}
                 </p>
                 <span
                   className="text-[10px] font-bold px-2 py-1 rounded-full flex items-center gap-1"
                   style={{ background: "var(--bg-card)", color: "var(--text-faint)" }}
                 >
-                  <Lock className="w-3 h-3" /> Anonymous chat
+                  <Lock className="w-3 h-3" /> Contact locked
                 </span>
               </div>
 

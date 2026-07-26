@@ -7,25 +7,20 @@ import { Heart, Sparkles, ArrowRight } from "lucide-react";
 import { useAppState } from "./AppStateContext";
 
 /**
- * DISABLED — this used to show right after sign-in, before the seeker saw
- * any dashboard content, asking whether they're here for matchmaking or
- * purely for wedding planning services.
+ * Shows right after sign-in, before the seeker sees any dashboard content,
+ * asking whether they're here for matchmaking or purely for wedding
+ * planning services — but only if service_mode hasn't already been set.
  *
- * The picker is now switched off: AppStateContext defaults serviceMode to
- * "wedding_only" for everyone, so this component always renders nothing.
- * Left in place (rather than deleted) so it can be re-enabled later by
- * restoring the early-return condition below.
+ * Both registration paths (matchmaking/complete-registration and
+ * proposal_consent/marriage_seeker/register) call chooseServiceMode()
+ * explicitly during signup, so this gate only ever fires for an account
+ * that reached the dashboard some other way without going through either
+ * — e.g. an older account from before service_mode existed.
  */
 export default function ServiceModeGate() {
   const router = useRouter();
   const { serviceMode, isServiceModeReady, chooseServiceMode } = useAppState();
 
-  // Modal permanently disabled — every seeker defaults to "wedding_only",
-  // so this never has anything to render.
-  return null;
-
-  // --- Original picker logic (unreachable, kept for reference) ---
-  // eslint-disable-next-line no-unreachable
   if (!isServiceModeReady || serviceMode !== null) return null;
 
   const handleChoose = (mode: "matchmaking" | "wedding_only") => {

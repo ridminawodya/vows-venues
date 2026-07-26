@@ -269,14 +269,9 @@ class MatchCardSerializer(serializers.ModelSerializer):
         return obj.user.email if (interest and interest.contact_unlocked) else None
 
     def get_full_name(self, obj):
-        request = self.context.get('request')
-        if not request or not getattr(request.user, 'is_authenticated', False):
-            return None
-        from wedding.models import CoupleProfile
-        from django.db.models import Q as DjangoQ
-        confirmed = CoupleProfile.objects.filter(
-            DjangoQ(user=request.user, partner_user=obj.user) |
-            DjangoQ(user=obj.user, partner_user=request.user),
-            status='confirmed',
-        ).exists()
-        return obj.full_name if confirmed else None
+        # Name reveals once contact is unlocked (paid chat), same gate as
+        # phone/email above — there's no reason to keep it hidden through
+        # chat only to reveal it again at couple confirmation, since a
+        # confirmed couple already knows who they're chatting with.
+        interest = self._my_interest(obj)
+        return obj.full_name if (interest and interest.contact_unlocked) else None

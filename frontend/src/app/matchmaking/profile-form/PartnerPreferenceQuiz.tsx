@@ -67,7 +67,7 @@ function QuestionShell({
     <div className="space-y-6">
       <div>
         <span className="text-3xl">{emoji}</span>
-        <h3 className="font-cormorant text-3xl font-light text-[#cc2d71] mt-2">{title}</h3>
+        <h3 className="font-cormorant text-3xl font-light mt-2" style={{ color: "#651D32" }}>{title}</h3>
         {subtitle && <p className="text-sm text-gray-400 mt-1">{subtitle}</p>}
       </div>
       {children}
@@ -81,7 +81,8 @@ function ContinueButton({ onClick, disabled, label = "Continue" }: { onClick: ()
       type="button"
       onClick={onClick}
       disabled={disabled}
-      className="px-10 py-3 bg-gradient-to-r from-[#ff8eb8] to-[#e63f88] hover:brightness-110 text-white text-xs font-bold tracking-widest uppercase transition duration-300 rounded-lg disabled:opacity-40"
+      className="btn-gold"
+      style={{ width: "auto", padding: "0 40px", display: "inline-flex", alignItems: "center", justifyContent: "center" }}
     >
       {label}
     </button>
@@ -98,11 +99,8 @@ function ChipGrid({ options, selected, onToggle }: { options: string[]; selected
             key={opt}
             type="button"
             onClick={() => onToggle(opt)}
-            className={`px-4 py-2 rounded-full text-sm font-semibold border transition-all ${
-              isSelected
-                ? "bg-[#e63f88] border-[#e63f88] text-white"
-                : "bg-white/90 border-[#e63f88]/25 text-[#4a1a39] hover:border-[#e63f88]/60"
-            }`}
+            className="vv-chip-toggle"
+            style={isSelected ? { background: "#651D32", borderColor: "#651D32", color: "#fff" } : undefined}
           >
             {opt}
           </button>
@@ -155,7 +153,7 @@ export default function PartnerPreferenceQuiz({
           <div
             key={i}
             className="h-1.5 rounded-full transition-all duration-300"
-            style={{ width: i === qIndex ? "22px" : "6px", background: i <= qIndex ? "#e63f88" : "#f2c8dd" }}
+            style={{ width: i === qIndex ? "22px" : "6px", background: i <= qIndex ? "#651D32" : "rgba(198,161,91,0.3)" }}
           />
         ))}
       </div>
@@ -165,15 +163,16 @@ export default function PartnerPreferenceQuiz({
           <QuestionShell emoji="💛" title="What age range feels right?" subtitle="You can always widen this later.">
             <div className="flex items-center justify-center gap-4">
               <div>
-                <label className="block text-[10px] tracking-widest uppercase text-gray-400 mb-2">From</label>
-                <input type="number" value={preferenceData.min_age} onChange={(e) => setPreferenceData((p) => ({ ...p, min_age: e.target.value }))} className="w-24 p-3 text-center text-lg font-semibold outline-none rounded-lg bg-white/90 border border-[#e63f88]/25 text-[#4a1a39] focus:border-[#e63f88]" />
+                <label className="field-label">From</label>
+                <input type="number" value={preferenceData.min_age} onChange={(e) => setPreferenceData((p) => ({ ...p, min_age: e.target.value }))} className="vv-input" style={{ width: "96px", textAlign: "center", fontSize: "18px", fontWeight: 600 }} />
               </div>
-              <span className="text-[#cc2d71] text-xl mt-6">—</span>
+              <span className="text-xl mt-6" style={{ color: "#4E1626" }}>—</span>
               <div>
-                <label className="block text-[10px] tracking-widest uppercase text-gray-400 mb-2">To</label>
-                <input type="number" value={preferenceData.max_age} onChange={(e) => setPreferenceData((p) => ({ ...p, max_age: e.target.value }))} className="w-24 p-3 text-center text-lg font-semibold outline-none rounded-lg bg-white/90 border border-[#e63f88]/25 text-[#4a1a39] focus:border-[#e63f88]" />
+                <label className="field-label">To</label>
+                <input type="number" value={preferenceData.max_age} onChange={(e) => setPreferenceData((p) => ({ ...p, max_age: e.target.value }))} className="vv-input" style={{ width: "96px", textAlign: "center", fontSize: "18px", fontWeight: 600 }} />
               </div>
             </div>
+            {!ageValid && <p className="vv-field-error">Max age must be greater than or equal to min age</p>}
             <ContinueButton onClick={goNext} disabled={!ageValid} />
           </QuestionShell>
         )}
@@ -182,15 +181,16 @@ export default function PartnerPreferenceQuiz({
           <QuestionShell emoji="📏" title="What height range works for you?" subtitle="In centimetres.">
             <div className="flex items-center justify-center gap-4">
               <div>
-                <label className="block text-[10px] tracking-widest uppercase text-gray-400 mb-2">From (cm)</label>
-                <input type="number" value={preferenceData.min_height} onChange={(e) => setPreferenceData((p) => ({ ...p, min_height: e.target.value }))} className="w-24 p-3 text-center text-lg font-semibold outline-none rounded-lg bg-white/90 border border-[#e63f88]/25 text-[#4a1a39] focus:border-[#e63f88]" />
+                <label className="field-label">From (cm)</label>
+                <input type="number" value={preferenceData.min_height} onChange={(e) => setPreferenceData((p) => ({ ...p, min_height: e.target.value }))} className="vv-input" style={{ width: "96px", textAlign: "center", fontSize: "18px", fontWeight: 600 }} />
               </div>
-              <span className="text-[#cc2d71] text-xl mt-6">—</span>
+              <span className="text-xl mt-6" style={{ color: "#4E1626" }}>—</span>
               <div>
-                <label className="block text-[10px] tracking-widest uppercase text-gray-400 mb-2">To (cm)</label>
-                <input type="number" value={preferenceData.max_height} onChange={(e) => setPreferenceData((p) => ({ ...p, max_height: e.target.value }))} className="w-24 p-3 text-center text-lg font-semibold outline-none rounded-lg bg-white/90 border border-[#e63f88]/25 text-[#4a1a39] focus:border-[#e63f88]" />
+                <label className="field-label">To (cm)</label>
+                <input type="number" value={preferenceData.max_height} onChange={(e) => setPreferenceData((p) => ({ ...p, max_height: e.target.value }))} className="vv-input" style={{ width: "96px", textAlign: "center", fontSize: "18px", fontWeight: 600 }} />
               </div>
             </div>
+            {!heightValid && <p className="vv-field-error">Max height must be greater than or equal to min height</p>}
             <ContinueButton onClick={goNext} disabled={!heightValid} />
           </QuestionShell>
         )}
@@ -208,9 +208,8 @@ export default function PartnerPreferenceQuiz({
                       setPreferenceData((p) => ({ ...p, min_income: b.value }));
                       autoAdvance();
                     }}
-                    className={`px-4 py-2 rounded-full text-sm font-semibold border transition-all ${
-                      selected ? "bg-[#e63f88] border-[#e63f88] text-white" : "bg-white/90 border-[#e63f88]/25 text-[#4a1a39] hover:border-[#e63f88]/60"
-                    }`}
+                    className="vv-chip-toggle"
+                    style={selected ? { background: "#651D32", borderColor: "#651D32", color: "#fff" } : undefined}
                   >
                     {b.label}
                   </button>
@@ -268,13 +267,14 @@ export default function PartnerPreferenceQuiz({
                       setPreferenceData((p) => ({ ...p, family_background: fb.value }));
                       autoAdvance();
                     }}
-                    className={`p-5 rounded-xl border text-center transition-all ${
-                      selected ? "bg-[#e63f88] border-[#e63f88] text-white" : "bg-white/90 border-[#e63f88]/25 text-[#4a1a39] hover:-translate-y-0.5 hover:border-[#e63f88]/60"
-                    }`}
+                    className="p-5 rounded-xl border text-center transition-all"
+                    style={selected
+                      ? { background: "#651D32", borderColor: "#651D32", color: "#fff" }
+                      : { background: "rgba(255,255,255,0.9)", borderColor: "rgba(198,161,91,0.3)", color: "#2E2B2B" }}
                   >
                     <div className="text-2xl mb-2">{fb.emoji}</div>
                     <div className="font-bold text-sm">{fb.value}</div>
-                    <div className={`text-xs mt-1 ${selected ? "text-white/85" : "text-gray-400"}`}>{fb.desc}</div>
+                    <div className="text-xs mt-1" style={{ color: selected ? "rgba(255,255,255,0.85)" : "#9ca3af" }}>{fb.desc}</div>
                   </button>
                 );
               })}
@@ -309,9 +309,10 @@ export default function PartnerPreferenceQuiz({
                       setPreferenceData((p) => ({ ...p, accepts_children: opt }));
                       autoAdvance();
                     }}
-                    className={`px-6 py-3 rounded-xl text-sm font-bold border transition-all ${
-                      selected ? "bg-[#e63f88] border-[#e63f88] text-white" : "bg-white/90 border-[#e63f88]/25 text-[#4a1a39] hover:border-[#e63f88]/60"
-                    }`}
+                    className="px-6 py-3 rounded-xl text-sm font-bold border transition-all"
+                    style={selected
+                      ? { background: "#651D32", borderColor: "#651D32", color: "#fff" }
+                      : { background: "rgba(255,255,255,0.9)", borderColor: "rgba(198,161,91,0.3)", color: "#2E2B2B" }}
                   >
                     {opt}
                   </button>
@@ -335,9 +336,10 @@ export default function PartnerPreferenceQuiz({
                       setPreferenceData((p) => ({ ...p, horoscope_required: opt.value }));
                       autoAdvance();
                     }}
-                    className={`px-6 py-3 rounded-xl text-sm font-bold border transition-all disabled:opacity-50 ${
-                      selected ? "bg-[#e63f88] border-[#e63f88] text-white" : "bg-white/90 border-[#e63f88]/25 text-[#4a1a39] hover:border-[#e63f88]/60"
-                    }`}
+                    className="px-6 py-3 rounded-xl text-sm font-bold border transition-all disabled:opacity-50"
+                    style={selected
+                      ? { background: "#651D32", borderColor: "#651D32", color: "#fff" }
+                      : { background: "rgba(255,255,255,0.9)", borderColor: "rgba(198,161,91,0.3)", color: "#2E2B2B" }}
                   >
                     {opt.label}
                   </button>
@@ -345,7 +347,7 @@ export default function PartnerPreferenceQuiz({
               })}
             </div>
             {isLoading && (
-              <p className="flex items-center justify-center gap-2 text-sm text-[#cc2d71]">
+              <p className="flex items-center justify-center gap-2 text-sm" style={{ color: "#651D32" }}>
                 <Loader2 className="w-4 h-4 animate-spin" /> Finding your best match…
               </p>
             )}
@@ -356,7 +358,10 @@ export default function PartnerPreferenceQuiz({
       <button
         type="button"
         onClick={goBack}
-        className="flex items-center gap-1.5 text-xs tracking-widest uppercase text-gray-400 hover:text-[#cc2d71] transition mx-auto"
+        className="flex items-center gap-1.5 text-xs tracking-widest uppercase text-gray-400 transition mx-auto"
+        style={{ background: "none", border: "none", cursor: "pointer" }}
+        onMouseEnter={e => { e.currentTarget.style.color = "#651D32" }}
+        onMouseLeave={e => { e.currentTarget.style.color = "" }}
       >
         <ArrowLeft className="w-3.5 h-3.5" /> Back
       </button>

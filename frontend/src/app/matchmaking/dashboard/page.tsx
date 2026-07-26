@@ -28,14 +28,14 @@ interface Match {
 
 const TRIAL_EMAIL_KEY = "vv_trial_email";
 const inputCls =
-  "w-full p-2.5 text-xs outline-none rounded-lg bg-white/90 border border-[#e63f88]/25 text-[#4a1a39] focus:border-[#e63f88]";
+  "w-full p-2.5 text-xs outline-none rounded-lg bg-white/90 border border-[#651D32]/25 text-[#2E2B2B] focus:border-[#651D32]";
 
 const RELIGION_OPTIONS = ["Buddhist", "Hindu", "Christian", "Muslim", "Other"];
 const CASTE_OPTIONS = ["Govi", "Karava", "Durava", "Salagama", "Rada", "Other"];
 const DISTRICT_OPTIONS = ["Colombo", "Gampaha", "Kandy", "Galle", "Kalutara", "Kurunegala", "Jaffna", "Matara"];
 
 const selectCls =
-  "w-full p-2.5 text-xs outline-none rounded-lg bg-white/90 border border-[#e63f88]/25 text-[#4a1a39] focus:border-[#e63f88] appearance-none";
+  "w-full p-2.5 text-xs outline-none rounded-lg bg-white/90 border border-[#651D32]/25 text-[#2E2B2B] focus:border-[#651D32] appearance-none";
 
 const SKIP_REASONS: { value: string; label: string }[] = [
   { value: "religion", label: "Religion" },
@@ -196,7 +196,7 @@ export default function MatchmakingDashboard() {
   };
 
   return (
-    <div className="min-h-screen text-[#4a1a39]" style={{ background: "var(--mm-bg-main)" }}>
+    <div className="min-h-screen text-[#2E2B2B]" style={{ background: "var(--mm-bg-main)" }}>
       {/* Header */}
       <header
         className="backdrop-blur-md px-6 py-6 sticky top-0 z-40 border-b"
@@ -204,15 +204,15 @@ export default function MatchmakingDashboard() {
       >
         <div className="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-center gap-4">
           <div>
-            <h1 className="font-cormorant text-3xl font-light text-[#cc2d71]">Elite Heritage Matchmaker</h1>
-            <p className="text-[10px] tracking-widest uppercase text-[#7f4968] mt-1">Free Trial — Anonymous Browsing</p>
+            <h1 className="font-cormorant text-3xl font-light text-[#4E1626]">Elite Heritage Matchmaker</h1>
+            <p className="text-[10px] tracking-widest uppercase text-[#5C554D] mt-1">Free Trial — Anonymous Browsing</p>
           </div>
           <div
             className="rounded-full px-4 py-2 flex items-center gap-3 border"
             style={{ background: "var(--mm-panel-soft)", borderColor: "var(--mm-border)" }}
           >
             <span className={`h-2 w-2 rounded-full animate-pulse ${viewerEmail ? "bg-emerald-500" : "bg-amber-500"}`}></span>
-            <span className="text-[10px] tracking-widest uppercase font-semibold text-[#cc2d71]">
+            <span className="text-[10px] tracking-widest uppercase font-semibold text-[#4E1626]">
               {viewerEmail ? `Browsing as: ${viewerEmail}` : "No trial profile found — fill the form first"}
             </span>
           </div>
@@ -225,33 +225,33 @@ export default function MatchmakingDashboard() {
           className="lg:col-span-1 border rounded-2xl p-6 backdrop-blur-md h-fit shadow-[0_10px_30px_rgba(230,63,136,0.08)]"
           style={{ background: "var(--mm-panel)", borderColor: "var(--mm-border)" }}
         >
-          <h3 className="font-cormorant text-xl text-[#cc2d71] mb-6 border-b pb-2" style={{ borderColor: "var(--mm-border)" }}>
+          <h3 className="font-cormorant text-xl text-[#4E1626] mb-6 border-b pb-2" style={{ borderColor: "var(--mm-border)" }}>
             Filter Parameters
           </h3>
           <div className="space-y-4">
             <div>
-              <label className="block text-[9px] tracking-widest uppercase text-[#7f4968] mb-1">Age Limits</label>
+              <label className="block text-[9px] tracking-widest uppercase text-[#5C554D] mb-1">Age Limits</label>
               <div className="grid grid-cols-2 gap-2">
                 <input type="number" placeholder="Min" value={filters.ageMin} onChange={(e) => setFilters((p) => ({ ...p, ageMin: e.target.value }))} className={inputCls} />
                 <input type="number" placeholder="Max" value={filters.ageMax} onChange={(e) => setFilters((p) => ({ ...p, ageMax: e.target.value }))} className={inputCls} />
               </div>
             </div>
             <div>
-              <label className="block text-[9px] tracking-widest uppercase text-[#7f4968] mb-1">Religion</label>
+              <label className="block text-[9px] tracking-widest uppercase text-[#5C554D] mb-1">Religion</label>
               <select value={filters.religion} onChange={(e) => setFilters((p) => ({ ...p, religion: e.target.value }))} className={selectCls}>
                 <option value="">Any</option>
                 {RELIGION_OPTIONS.map((r) => <option key={r} value={r}>{r}</option>)}
               </select>
             </div>
             <div>
-              <label className="block text-[9px] tracking-widest uppercase text-[#7f4968] mb-1">Caste</label>
+              <label className="block text-[9px] tracking-widest uppercase text-[#5C554D] mb-1">Caste</label>
               <select value={filters.caste} onChange={(e) => setFilters((p) => ({ ...p, caste: e.target.value }))} className={selectCls}>
                 <option value="">Any</option>
                 {CASTE_OPTIONS.map((c) => <option key={c} value={c}>{c}</option>)}
               </select>
             </div>
             <div>
-              <label className="block text-[9px] tracking-widest uppercase text-[#7f4968] mb-1">District</label>
+              <label className="block text-[9px] tracking-widest uppercase text-[#5C554D] mb-1">District</label>
               <select value={filters.district} onChange={(e) => setFilters((p) => ({ ...p, district: e.target.value }))} className={selectCls}>
                 <option value="">Any</option>
                 {DISTRICT_OPTIONS.map((d) => <option key={d} value={d}>{d}</option>)}
@@ -259,7 +259,7 @@ export default function MatchmakingDashboard() {
             </div>
             <button
               onClick={() => getMatchData()}
-              className="w-full py-3 bg-gradient-to-r from-[#ff8eb8] to-[#e63f88] hover:brightness-110 text-white font-bold text-xs tracking-widest uppercase transition duration-300 rounded-lg mt-2"
+              className="w-full py-3 bg-gradient-to-r from-[#8A4258] to-[#651D32] hover:brightness-110 text-white font-bold text-xs tracking-widest uppercase transition duration-300 rounded-lg mt-2"
             >
               Apply Settings
             </button>
@@ -269,11 +269,11 @@ export default function MatchmakingDashboard() {
         <section className="lg:col-span-3">
           {isLoading ? (
             <div className="flex justify-center items-center h-64">
-              <Loader2 className="w-8 h-8 animate-spin text-[#e63f88]" />
+              <Loader2 className="w-8 h-8 animate-spin text-[#651D32]" />
             </div>
           ) : matches.length === 0 ? (
             <div className="text-center py-20 rounded-2xl border" style={{ background: "var(--mm-panel)", borderColor: "var(--mm-border)" }}>
-              <p className="font-cormorant text-2xl text-[#7f4968] px-6">No more compatible profiles right now — check back soon.</p>
+              <p className="font-cormorant text-2xl text-[#5C554D] px-6">No more compatible profiles right now — check back soon.</p>
             </div>
           ) : (
             // Only the single most-compatible candidate comes back from the
@@ -291,17 +291,17 @@ export default function MatchmakingDashboard() {
                     <div className="flex justify-between items-start gap-4 mb-4">
                       <div>
                         <div className="flex items-center gap-2">
-                          <h4 className="font-cormorant text-2xl text-[#4a1a39] font-light">{match.preferred_name || "Anonymous Member"}</h4>
+                          <h4 className="font-cormorant text-2xl text-[#2E2B2B] font-light">{match.preferred_name || "Anonymous Member"}</h4>
                           {match.horoscope_available && (
                             <span className="bg-emerald-500/10 text-emerald-600 border border-emerald-500/25 text-[8px] px-2 py-0.5 tracking-widest uppercase font-semibold rounded-full">Horoscope Up</span>
                           )}
                         </div>
-                        <p className="text-xs text-[#7f4968] mt-1">{match.age_range} Yrs • {match.occupation || "Professional"}</p>
-                        <p className="text-[10px] tracking-wider text-[#7f4968]/70 mt-0.5">{match.district} District</p>
+                        <p className="text-xs text-[#5C554D] mt-1">{match.age_range} Yrs • {match.occupation || "Professional"}</p>
+                        <p className="text-[10px] tracking-wider text-[#5C554D]/70 mt-0.5">{match.district} District</p>
                       </div>
                       <div className="flex-shrink-0 rounded-xl px-3 py-1.5 text-center border" style={{ background: "var(--mm-panel-soft)", borderColor: "var(--mm-border)" }}>
-                        <div className="text-lg font-bold text-[#cc2d71] leading-none">{match.compatibility}%</div>
-                        <div className="text-[7px] tracking-widest uppercase text-[#7f4968] mt-0.5">Match</div>
+                        <div className="text-lg font-bold text-[#4E1626] leading-none">{match.compatibility}%</div>
+                        <div className="text-[7px] tracking-widest uppercase text-[#5C554D] mt-0.5">Match</div>
                       </div>
                     </div>
                   </div>
@@ -309,7 +309,7 @@ export default function MatchmakingDashboard() {
                   <div className="border-t pt-4 mt-6 space-y-2" style={{ borderColor: "var(--mm-border)" }}>
                     <button
                       onClick={() => setSelectedMatch(match)}
-                      className="w-full py-2 border text-[#cc2d71] text-[10px] tracking-widest uppercase font-semibold transition duration-300 rounded-lg hover:bg-[#fff0f8]"
+                      className="w-full py-2 border text-[#4E1626] text-[10px] tracking-widest uppercase font-semibold transition duration-300 rounded-lg hover:bg-[rgba(198,161,91,0.12)]"
                       style={{ borderColor: "var(--mm-border)" }}
                     >
                       View Profile Matrix Details
@@ -318,7 +318,7 @@ export default function MatchmakingDashboard() {
                       <button
                         onClick={() => setPendingSkip(match)}
                         disabled={skipping}
-                        className="w-full py-2 bg-transparent border text-[#7f4968] hover:border-[#e63f88]/50 hover:text-[#cc2d71] text-[10px] tracking-widest uppercase font-semibold transition duration-300 rounded-lg disabled:opacity-50"
+                        className="w-full py-2 bg-transparent border text-[#5C554D] hover:border-[#651D32]/50 hover:text-[#4E1626] text-[10px] tracking-widest uppercase font-semibold transition duration-300 rounded-lg disabled:opacity-50"
                         style={{ borderColor: "var(--mm-border)" }}
                       >
                         {skipping ? "…" : "Not Interested"}
@@ -326,7 +326,7 @@ export default function MatchmakingDashboard() {
                       <button
                         onClick={() => handleAccept(match.id)}
                         disabled={accepted || acceptingId === match.id}
-                        className="w-full py-2 bg-gradient-to-r from-[#ff8eb8] to-[#e63f88] hover:brightness-110 text-white text-[10px] tracking-widest uppercase font-bold transition duration-300 rounded-lg disabled:opacity-50"
+                        className="w-full py-2 bg-gradient-to-r from-[#8A4258] to-[#651D32] hover:brightness-110 text-white text-[10px] tracking-widest uppercase font-bold transition duration-300 rounded-lg disabled:opacity-50"
                       >
                         {accepted ? "Recorded ✓" : acceptingId === match.id ? "…" : "I'm Interested"}
                       </button>
@@ -338,22 +338,22 @@ export default function MatchmakingDashboard() {
           )}
 
           {selectedMatch && (
-            <div className="fixed inset-0 bg-[#2a0e20]/60 backdrop-blur-sm flex justify-center items-center p-4 z-50">
+            <div className="fixed inset-0 bg-[#2E2B2B]/60 backdrop-blur-sm flex justify-center items-center p-4 z-50">
               <div
                 className="max-w-2xl w-full p-8 overflow-y-auto max-h-[90vh] shadow-[0_25px_60px_rgba(230,63,136,0.25)] rounded-2xl border"
                 style={{ background: "var(--mm-panel)", borderColor: "var(--mm-border)" }}
               >
                 <div className="flex justify-between items-start border-b pb-4 mb-6" style={{ borderColor: "var(--mm-border)" }}>
                   <div>
-                    <h3 className="font-cormorant text-3xl text-[#cc2d71] font-light">{selectedMatch.preferred_name || "Anonymous Member"}</h3>
-                    <p className="text-[10px] tracking-widest uppercase text-[#7f4968] mt-1">Name and contact stay hidden until you're both confirmed</p>
+                    <h3 className="font-cormorant text-3xl text-[#4E1626] font-light">{selectedMatch.preferred_name || "Anonymous Member"}</h3>
+                    <p className="text-[10px] tracking-widest uppercase text-[#5C554D] mt-1">Name and contact stay hidden until you're both confirmed</p>
                   </div>
                   <div className="flex items-center gap-3">
                     <div className="rounded-xl px-3 py-1.5 text-center border" style={{ background: "var(--mm-panel-soft)", borderColor: "var(--mm-border)" }}>
-                      <div className="text-lg font-bold text-[#cc2d71] leading-none">{selectedMatch.compatibility}%</div>
-                      <div className="text-[7px] tracking-widest uppercase text-[#7f4968] mt-0.5">Match</div>
+                      <div className="text-lg font-bold text-[#4E1626] leading-none">{selectedMatch.compatibility}%</div>
+                      <div className="text-[7px] tracking-widest uppercase text-[#5C554D] mt-0.5">Match</div>
                     </div>
-                    <button onClick={() => setSelectedMatch(null)} className="text-[#cc2d71] hover:text-[#e63f88] transition font-mono text-lg">✕</button>
+                    <button onClick={() => setSelectedMatch(null)} className="text-[#4E1626] hover:text-[#651D32] transition font-mono text-lg">✕</button>
                   </div>
                 </div>
 
@@ -369,8 +369,8 @@ export default function MatchmakingDashboard() {
                     { title: "Verification", value: selectedMatch.horoscope_available ? "Astrology Active" : "Standard" },
                   ].map((dim) => (
                     <div key={dim.title} className="rounded-xl p-3 text-center border" style={{ background: "var(--mm-panel-soft)", borderColor: "var(--mm-border)" }}>
-                      <div className="text-[9px] tracking-widest uppercase text-[#7f4968] mb-1">{dim.title}</div>
-                      <div className="text-sm font-bold text-[#cc2d71] truncate">{dim.value}</div>
+                      <div className="text-[9px] tracking-widest uppercase text-[#5C554D] mb-1">{dim.title}</div>
+                      <div className="text-sm font-bold text-[#4E1626] truncate">{dim.value}</div>
                     </div>
                   ))}
                 </div>
@@ -379,7 +379,7 @@ export default function MatchmakingDashboard() {
                   <button
                     onClick={() => setPendingSkip(selectedMatch)}
                     disabled={skipping}
-                    className="w-full py-3 bg-transparent border text-[#7f4968] hover:border-[#e63f88]/50 hover:text-[#cc2d71] text-xs tracking-widest uppercase font-semibold rounded-lg disabled:opacity-50"
+                    className="w-full py-3 bg-transparent border text-[#5C554D] hover:border-[#651D32]/50 hover:text-[#4E1626] text-xs tracking-widest uppercase font-semibold rounded-lg disabled:opacity-50"
                     style={{ borderColor: "var(--mm-border)" }}
                   >
                     {skipping ? "…" : "Not Interested"}
@@ -387,7 +387,7 @@ export default function MatchmakingDashboard() {
                   <button
                     onClick={() => handleAccept(selectedMatch.id)}
                     disabled={acceptedIds.has(selectedMatch.id) || acceptingId === selectedMatch.id}
-                    className="w-full py-3 bg-gradient-to-r from-[#ff8eb8] to-[#e63f88] hover:brightness-110 text-white text-xs tracking-widest uppercase font-bold rounded-lg disabled:opacity-50"
+                    className="w-full py-3 bg-gradient-to-r from-[#8A4258] to-[#651D32] hover:brightness-110 text-white text-xs tracking-widest uppercase font-bold rounded-lg disabled:opacity-50"
                   >
                     {acceptedIds.has(selectedMatch.id) ? "Recorded ✓" : "I'm Interested"}
                   </button>
@@ -397,17 +397,17 @@ export default function MatchmakingDashboard() {
           )}
 
           {pendingSkip && (
-            <div className="fixed inset-0 bg-[#2a0e20]/60 backdrop-blur-sm flex justify-center items-center p-4 z-[60]">
+            <div className="fixed inset-0 bg-[#2E2B2B]/60 backdrop-blur-sm flex justify-center items-center p-4 z-[60]">
               <div
                 className="max-w-sm w-full p-6 rounded-2xl border shadow-[0_25px_60px_rgba(230,63,136,0.25)]"
                 style={{ background: "var(--mm-panel)", borderColor: "var(--mm-border)" }}
               >
-                <h3 className="font-cormorant text-2xl text-[#cc2d71] font-light mb-2">Mark as Not Interested?</h3>
-                <p className="text-xs text-[#7f4968] mb-4">
+                <h3 className="font-cormorant text-2xl text-[#4E1626] font-light mb-2">Mark as Not Interested?</h3>
+                <p className="text-xs text-[#5C554D] mb-4">
                   This profile won't be shown to you again. This can't be undone.
                 </p>
 
-                <p className="text-[9px] tracking-widest uppercase text-[#7f4968] mb-2">
+                <p className="text-[9px] tracking-widest uppercase text-[#5C554D] mb-2">
                   What put you off? <span className="normal-case tracking-normal">(helps us stop suggesting similar profiles)</span>
                 </p>
                 <div className="flex flex-wrap gap-1.5 mb-6">
@@ -419,8 +419,8 @@ export default function MatchmakingDashboard() {
                       className="px-2.5 py-1 rounded-full text-[10px] font-semibold border transition"
                       style={
                         skipReason === r.value
-                          ? { background: "#e63f88", borderColor: "#e63f88", color: "#fff" }
-                          : { background: "transparent", borderColor: "var(--mm-border)", color: "#7f4968" }
+                          ? { background: "#651D32", borderColor: "#651D32", color: "#fff" }
+                          : { background: "transparent", borderColor: "var(--mm-border)", color: "#5C554D" }
                       }
                     >
                       {r.label}
@@ -444,7 +444,7 @@ export default function MatchmakingDashboard() {
                   <button
                     onClick={() => { setPendingSkip(null); setSkipReason(""); setSkipOtherDetail(""); }}
                     disabled={skipping}
-                    className="w-full py-2.5 border text-[#7f4968] hover:text-[#cc2d71] text-[10px] tracking-widest uppercase font-semibold rounded-lg disabled:opacity-50"
+                    className="w-full py-2.5 border text-[#5C554D] hover:text-[#4E1626] text-[10px] tracking-widest uppercase font-semibold rounded-lg disabled:opacity-50"
                     style={{ borderColor: "var(--mm-border)" }}
                   >
                     Cancel
@@ -452,7 +452,7 @@ export default function MatchmakingDashboard() {
                   <button
                     onClick={() => handleSkip(pendingSkip.id)}
                     disabled={skipping}
-                    className="w-full py-2.5 bg-gradient-to-r from-[#ff8eb8] to-[#e63f88] hover:brightness-110 text-white text-[10px] tracking-widest uppercase font-bold rounded-lg disabled:opacity-50"
+                    className="w-full py-2.5 bg-gradient-to-r from-[#8A4258] to-[#651D32] hover:brightness-110 text-white text-[10px] tracking-widest uppercase font-bold rounded-lg disabled:opacity-50"
                   >
                     {skipping ? "…" : "Yes, Not Interested"}
                   </button>
