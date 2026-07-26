@@ -2,7 +2,7 @@ from django.db import migrations
 
 CATEGORIES = [
     {"key": "dowry", "label": "Dowry Planning", "icon": "🎁", "order": 1},
-    {"key": "venue", "label": "Hotel Booking", "icon": "🏨", "order": 2},
+    {"key": "venue", "label": "Venue", "icon": "🏨", "order": 2},
     {"key": "photography", "label": "Photography", "icon": "📸", "order": 3},
     {"key": "catering", "label": "Catering", "icon": "🍽", "order": 4},
     {"key": "transport", "label": "Transport", "icon": "🚗", "order": 5},

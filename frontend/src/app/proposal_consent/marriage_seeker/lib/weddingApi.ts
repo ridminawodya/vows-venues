@@ -272,9 +272,22 @@ export interface VendorPackage {
 
 // Shared with the marketplace vendor-browsing pages — same `/packages/`
 // endpoint, no category filter server-side, so callers filter client-side.
+// The endpoint is paginated (DRF PageNumberPagination), so a single request
+// only returns one page — follow `next` until every package is collected,
+// otherwise packages past page 1 silently never reach the client-side
+// category/preference filters below.
 export async function listAllVendorPackages(): Promise<VendorPackage[]> {
   const res = await apiInstance.get("/packages/");
-  return res.data?.results ?? res.data;
+  if (!res.data?.results) return res.data;
+
+  let all: VendorPackage[] = res.data.results;
+  let next: string | null = res.data.next;
+  while (next) {
+    const page = await apiInstance.get(next);
+    all = all.concat(page.data.results ?? []);
+    next = page.data.next;
+  }
+  return all;
 }
 
 /* ─────────────────────────── Package suggestion (wedding-only seekers) ─────────────────────────── */
