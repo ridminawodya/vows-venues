@@ -9,7 +9,6 @@ import {
   Sparkles,
   User,
   Users,
-  ShieldOff,
   MessageCircle,
   Settings,
   LogOut,
@@ -22,7 +21,6 @@ import {
 
 import FloatingParticles from "./FloatingParticles";
 import NotificationBell from "./NotificationBell";
-import ServiceModeGate from "./ServiceModeGate";
 import ConfirmDialog from "./ConfirmDialog";
 import { useAppState } from "./AppStateContext";
 import { ThemeProvider, useTheme } from "./ThemeContext";
@@ -32,12 +30,10 @@ import KycGate from "@/components/KycGate";
 
 /**
  * Couple Dashboard sidebar — purple theme.
- * Matches the requested nav: Find Your Match, Wedding Services, Profile,
- * Family Members, Blocked Profiles, Chat (locked), Settings, Logout.
- *
- * Seekers who chose "Wedding Planning Only" at sign-in never use
- * matchmaking, so Find Your Match / Chat / Blocked Profiles are hidden for
- * them and Wedding Services is unlocked outright (see `onlyFor` below).
+ * Nav: Wedding Services, Your Vendors, Availability Date, Profile, Family
+ * Members, Chat, Settings, Logout. "Find Your Match" and "Blocked Profiles"
+ * aren't in the sidebar — Couple Room (reached via the marriage_seeker
+ * router page) is where matchmaking browsing/blocking actually happens.
  */
 interface NavItem {
   key: string;
@@ -49,7 +45,6 @@ interface NavItem {
 }
 
 const navItems: NavItem[] = [
-  { key: "dashboard", href: "/proposal_consent/marriage_seeker", label: "Find Your Match", icon: Heart, onlyFor: "matchmaking" },
   { key: "wedding-services", href: "/proposal_consent/marriage_seeker/wedding-services", label: "Wedding Services", icon: Sparkles },
   { key: "engagements", href: "/proposal_consent/marriage_seeker/engagements", label: "Your Vendors", icon: ClipboardList },
   {
@@ -60,7 +55,6 @@ const navItems: NavItem[] = [
   },
   { key: "profile", href: "/proposal_consent/marriage_seeker/profile", label: "Profile", icon: User },
   { key: "family-members", href: "/proposal_consent/marriage_seeker/family-members", label: "Family Members", icon: Users },
-  { key: "blocked-profiles", href: "/proposal_consent/marriage_seeker/blocked-profiles", label: "Blocked Profiles", icon: ShieldOff, onlyFor: "matchmaking" },
   { key: "chat", href: "/proposal_consent/marriage_seeker/chat", label: "Chat", icon: MessageCircle },
   { key: "settings", href: "/proposal_consent/marriage_seeker/settings", label: "Settings", icon: Settings },
 ];
@@ -284,8 +278,6 @@ function ShellInner({ children }: { children: React.ReactNode }) {
       </div>
 
       <ConfirmDialog />
-
-      <ServiceModeGate />
     </KycGate>
   );
 }

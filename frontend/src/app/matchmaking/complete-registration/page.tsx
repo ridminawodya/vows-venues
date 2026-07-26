@@ -4,11 +4,15 @@
 import React, { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 
+import { useAppState } from "@/app/proposal_consent/AppStateContext";
+
 const TRIAL_EMAIL_KEY = "vv_trial_email";
 
 type Step = "register" | "claim_check" | "claim_preview";
 
 const KYC_NEXT = `/registration/kyc/upload?next=${encodeURIComponent("/proposal_consent/marriage_seeker/couple-room")}`;
+
+const PHONE_RE = /^0[0-9]{9}$/; // local 10-digit format, e.g. 0771234567
 
 interface TrialPreview {
   preferred_name: string;
@@ -17,10 +21,6 @@ interface TrialPreview {
   religion: string;
   occupation: string;
 }
-
-const inputCls =
-  "w-full p-2.5 text-sm outline-none rounded-lg bg-white/90 border border-[#651D32]/25 text-[#2E2B2B] focus:border-[#651D32]";
-const labelCls = "block text-[10px] tracking-widest uppercase text-gray-600 mb-1";
 
 function PageShell({ children }: { children: React.ReactNode }) {
   return (
@@ -43,6 +43,7 @@ function Card({ children, className = "" }: { children: React.ReactNode; classNa
 
 export default function CompleteRegistrationPage() {
   const router = useRouter();
+  const { chooseServiceMode } = useAppState();
   const [step, setStep] = useState<Step>("register");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
@@ -60,6 +61,15 @@ export default function CompleteRegistrationPage() {
 
   const [trialId, setTrialId] = useState<number | null>(null);
   const [preview, setPreview] = useState<TrialPreview | null>(null);
+
+  const [fieldErrors, setFieldErrors] = useState<{ phone?: string; password?: string; confirm?: string }>({});
+
+  const validatePhone = (value: string) => {
+    if (!value.trim()) return "Phone number is required";
+    return PHONE_RE.test(value.trim()) ? "" : "Enter a valid 10-digit phone number (e.g. 0771234567)";
+  };
+  const validatePassword = (value: string) => (value.length < 8 ? "Password must be at least 8 characters" : "");
+  const validateConfirm = (value: string, password: string) => (value !== password ? "Passwords do not match" : "");
 
   const handlePhotoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0] || null;
@@ -106,10 +116,12 @@ export default function CompleteRegistrationPage() {
       setError("No trial email found. Please go back and complete the trial form first.");
       return;
     }
-    if (form.password !== form.confirm) {
-      setError("Passwords do not match.");
-      return;
-    }
+
+    const phoneError = validatePhone(form.phone);
+    const passwordError = validatePassword(form.password);
+    const confirmError = validateConfirm(form.confirm, form.password);
+    setFieldErrors({ phone: phoneError, password: passwordError, confirm: confirmError });
+    if (phoneError || passwordError || confirmError) return;
 
     setLoading(true);
     try {
@@ -137,6 +149,11 @@ export default function CompleteRegistrationPage() {
       const data = await res.json();
       localStorage.setItem("access_token", data.access);
       localStorage.setItem("refresh_token", data.refresh);
+      // This page only exists for people finishing registration after
+      // sending matchmaking interest, so their service mode is always
+      // matchmaking — persist it so a later re-login (not just this
+      // session's next=couple-room redirect) still routes them correctly.
+      chooseServiceMode("matchmaking");
 
       await uploadPhoto(data.access);
 
@@ -256,10 +273,10 @@ export default function CompleteRegistrationPage() {
               )}
             </div>
             <div>
-              <label className={labelCls}>Profile Picture (optional)</label>
+              <label className="field-label">Profile Picture (optional)</label>
               <input
                 type="file"
-                accept="image/*"
+                accept="image/jpeg,image/jpg,image/png"
                 onChange={handlePhotoChange}
                 className="text-xs text-[#5C554D] file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-[10px] file:tracking-widest file:uppercase file:font-bold file:bg-gradient-to-r file:from-[#8A4258] file:to-[#651D32] file:text-white"
               />
@@ -267,71 +284,79 @@ export default function CompleteRegistrationPage() {
           </div>
 
           <div>
-            <label className={labelCls}>Email (from your trial)</label>
+            <label className="field-label">Email (from your trial)</label>
             <input
               type="email"
               value={email}
               disabled
-              className="w-full p-2.5 text-sm rounded-lg bg-black/5 border border-[#651D32]/15 text-[#5C554D] cursor-not-allowed"
+              className="vv-input"
+              style={{ background: "rgba(0,0,0,0.05)", cursor: "not-allowed" }}
             />
           </div>
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className={labelCls}>First Name</label>
+              <label className="field-label">First Name</label>
               <input
                 type="text"
                 value={form.first_name}
                 onChange={(e) => setForm({ ...form, first_name: e.target.value })}
-                className={inputCls}
+                className="vv-input"
                 required
               />
             </div>
             <div>
-              <label className={labelCls}>Last Name</label>
+              <label className="field-label">Last Name</label>
               <input
                 type="text"
                 value={form.last_name}
                 onChange={(e) => setForm({ ...form, last_name: e.target.value })}
-                className={inputCls}
+                className="vv-input"
                 required
               />
             </div>
           </div>
 
           <div>
-            <label className={labelCls}>Phone</label>
+            <label className="field-label">Phone</label>
             <input
               type="tel"
+              placeholder="0771234567"
               value={form.phone}
               onChange={(e) => setForm({ ...form, phone: e.target.value })}
-              className={inputCls}
+              onBlur={(e) => setFieldErrors((prev) => ({ ...prev, phone: validatePhone(e.target.value) }))}
+              className={`vv-input${fieldErrors.phone ? " vv-input-error" : ""}`}
               required
             />
+            {fieldErrors.phone && <p className="vv-field-error">{fieldErrors.phone}</p>}
           </div>
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className={labelCls}>Password</label>
+              <label className="field-label">Password</label>
               <input
                 type="password"
                 value={form.password}
                 onChange={(e) => setForm({ ...form, password: e.target.value })}
-                className={inputCls}
+                onBlur={(e) => setFieldErrors((prev) => ({ ...prev, password: validatePassword(e.target.value) }))}
+                className={`vv-input${fieldErrors.password ? " vv-input-error" : ""}`}
                 required
                 minLength={8}
               />
+              {fieldErrors.password && <p className="vv-field-error">{fieldErrors.password}</p>}
             </div>
             <div>
-              <label className={labelCls}>Confirm</label>
+              <label className="field-label">Confirm</label>
               <input
                 type="password"
                 value={form.confirm}
                 onChange={(e) => setForm({ ...form, confirm: e.target.value })}
-                className={inputCls}
+                onBlur={(e) => setFieldErrors((prev) => ({ ...prev, confirm: validateConfirm(e.target.value, form.password) }))}
+                className={`vv-input${fieldErrors.confirm ? " vv-input-error" : ""}`}
                 required
                 minLength={8}
               />
+              {fieldErrors.confirm && <p className="vv-field-error">{fieldErrors.confirm}</p>}
             </div>
           </div>
 

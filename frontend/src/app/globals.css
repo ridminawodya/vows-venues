@@ -126,6 +126,88 @@ body {
   margin-bottom: 8px;
 }
 
+.vv-input-error {
+  border-color: rgba(220,38,38,0.6) !important;
+}
+.vv-input-error:focus {
+  box-shadow: 0 0 0 3px rgba(220,38,38,0.12) !important;
+}
+.vv-field-error {
+  font-size: 11px;
+  color: #dc2626;
+  margin-top: 6px;
+}
+
+.vv-btn-outline {
+  padding: 0 24px;
+  height: 48px;
+  border-radius: 10px;
+  border: 1px solid rgba(101,29,50,0.3);
+  background: transparent;
+  color: #651D32;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+.vv-btn-outline:hover {
+  background: rgba(101,29,50,0.06);
+  border-color: rgba(101,29,50,0.55);
+}
+
+.vv-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: #fff;
+  border: 1px solid rgba(198,161,91,0.4);
+  color: #2E2B2B;
+  padding: 6px 12px;
+  border-radius: 10px;
+  font-size: 12px;
+}
+
+.vv-chip-add-btn {
+  padding: 0 20px;
+  border-radius: 10px;
+  background: rgba(101,29,50,0.08);
+  border: 1px solid rgba(101,29,50,0.35);
+  color: #651D32;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  transition: all 0.25s ease;
+}
+.vv-chip-add-btn:hover {
+  background: #651D32;
+  color: #fff;
+}
+
+.vv-chip-toggle {
+  padding: 8px 14px;
+  border-radius: 10px;
+  font-size: 12px;
+  border: 1px solid rgba(198,161,91,0.4);
+  color: #651D32;
+  background: #fff;
+  cursor: pointer;
+  transition: all 0.25s ease;
+}
+.vv-chip-toggle:hover:not(:disabled) {
+  background: rgba(198,161,91,0.12);
+}
+.vv-chip-toggle:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
 .role-card {
   border: 1px solid rgba(198,161,91,0.3);
   border-radius: 14px;

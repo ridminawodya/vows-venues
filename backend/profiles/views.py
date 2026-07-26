@@ -14,6 +14,24 @@ from matching.engine import MatchEngine
 from matching.tasks import recompute_matches_for_user
 from payments.models import Payment
 
+# Mirrors MatchInterest.contact_unlocked (a Python property, so not
+# filterable directly) as a DB-level Q so "is this profile currently
+# exclusively paired with someone" can be checked in a queryset/exclude.
+CONTACT_UNLOCKED_Q = Q(status='accepted') | (Q(photo_unlocked=True) & ~Q(status__in=['declined', 'withdrawn']))
+
+
+def _exclusively_paired_profile_ids():
+    """Profile ids currently in an active (unconfirmed) exclusive Couple
+    Room pairing — both the initiator and target side of any MatchInterest
+    with contact_unlocked=True. Used to hide paired users from the general
+    matchmaking feed and block new interests to/from them, until they
+    either confirm (handled separately — confirmed couples are already
+    excluded from the feed) or end the match (which sets status='withdrawn',
+    clearing contact_unlocked and releasing them back to the pool)."""
+    paired = MatchInterest.objects.filter(CONTACT_UNLOCKED_Q)
+    ids = set(paired.values_list('initiator_id', flat=True)) | set(paired.values_list('target_id', flat=True))
+    return ids
+
 
 class ProfileDetailView(generics.RetrieveUpdateAPIView):
     """GET/PATCH the logged-in user's own profile. Drives Profile & completion banner."""
@@ -223,11 +241,19 @@ class MatchCardFeedView(generics.ListAPIView):
  
     def get_queryset(self):
         me = self.request.user.profile
+        paired_ids = _exclusively_paired_profile_ids()
+        # Already exclusively paired (Couple Room, unconfirmed) with
+        # someone — no one else should show up until that resolves.
+        if me.id in paired_ids:
+            return Profile.objects.none()
+
         opposite_gender = 'female' if me.gender == 'male' else 'male'
         already_actioned = MatchInterest.objects.filter(initiator=me).values_list('target_id', flat=True)
         return Profile.objects.filter(
             gender=opposite_gender, is_verified=True
         ).exclude(id__in=already_actioned).exclude(id=me.id).exclude(
+            id__in=paired_ids
+        ).exclude(
             user__couple_profile__status='confirmed'
         ).exclude(
             user__partner_couple_profile__status='confirmed'
@@ -300,6 +326,12 @@ class MatchInterestViewSet(viewsets.ModelViewSet):
         ).exists():
             return Response({'error': 'Already part of a confirmed couple'}, status=403)
 
+        paired_ids = _exclusively_paired_profile_ids()
+        if me.id in paired_ids:
+            return Response({'error': 'You are already exclusively matched with someone in Couple Room'}, status=403)
+        if target.id in paired_ids:
+            return Response({'error': 'This person is already exclusively matched with someone else'}, status=403)
+
         interest, created = MatchInterest.objects.get_or_create(
             initiator=me, target=target, defaults={'status': 'pending'}
         )
@@ -323,7 +355,18 @@ class MatchInterestViewSet(viewsets.ModelViewSet):
         action_value = request.data.get('action')
         if action_value not in ('accept', 'decline'):
             return Response({'error': "action must be 'accept' or 'decline'"}, status=400)
- 
+
+        if action_value == 'accept':
+            # Accepting makes this pair mutually exclusive — refuse if
+            # either side is already exclusively paired with someone else
+            # via a different accepted/unlocked MatchInterest.
+            paired_ids = _exclusively_paired_profile_ids()
+            if me.id in paired_ids or interest.initiator_id in paired_ids:
+                return Response(
+                    {'error': 'One of you is already exclusively matched with someone else'},
+                    status=403,
+                )
+
         interest.status = 'accepted' if action_value == 'accept' else 'declined'
         interest.responded_at = timezone.now()
         interest.save(update_fields=['status', 'responded_at'])
@@ -387,6 +430,15 @@ class MatchInterestViewSet(viewsets.ModelViewSet):
 
         data = MatchInterestSerializer(interest, context={'request': request}).data
         if not interest.photo_unlocked:
+            # This is the other trigger that flips contact_unlocked (an
+            # accept elsewhere already guards this above) — refuse if
+            # either side is already exclusively paired with someone else.
+            paired_ids = _exclusively_paired_profile_ids()
+            if me.id in paired_ids or interest.target_id in paired_ids:
+                return Response(
+                    {'error': 'One of you is already exclusively matched with someone else'},
+                    status=403,
+                )
             payment = Payment.objects.create(
                 user=request.user,
                 purpose='photo_unlock',
