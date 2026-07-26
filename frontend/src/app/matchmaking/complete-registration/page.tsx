@@ -1,7 +1,7 @@
 // NEW FILE — app/matchmaking/complete-registration/page.tsx
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 
 import { useAppState } from "@/app/proposal_consent/AppStateContext";
@@ -10,9 +10,35 @@ const TRIAL_EMAIL_KEY = "vv_trial_email";
 
 type Step = "register" | "claim_check" | "claim_preview";
 
-const KYC_NEXT = `/registration/kyc/upload?next=${encodeURIComponent("/proposal_consent/marriage_seeker/couple-room")}`;
+const COUPLE_ROOM_ROUTE = "/proposal_consent/marriage_seeker/couple-room";
 
 const PHONE_RE = /^0[0-9]{9}$/; // local 10-digit format, e.g. 0771234567
+const NIC_RE = /^([0-9]{9}[vVxX]|[0-9]{12})$/; // old 9-digit+letter or new 12-digit Sri Lankan NIC
+
+const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB
+const ALLOWED_TYPES = ["image/jpeg", "image/jpg", "image/png", "application/pdf"];
+const ALLOWED_EXT = [".jpg", ".jpeg", ".png", ".pdf"];
+
+function validateDocFile(file: File): string {
+  const ext = "." + (file.name.split(".").pop()?.toLowerCase() || "");
+  const typeOk = ALLOWED_TYPES.includes(file.type) || ALLOWED_EXT.includes(ext);
+  if (!typeOk) return "Only JPG, PNG or PDF files are allowed";
+  if (file.size > MAX_FILE_SIZE) return "File size must be under 5MB";
+  if (file.size === 0) return "File appears to be empty";
+  return "";
+}
+
+// Max date = 18 years ago from today; min date = a sane lower bound.
+const maxDob = (() => {
+  const d = new Date();
+  d.setFullYear(d.getFullYear() - 18);
+  return d.toISOString().split("T")[0];
+})();
+const minDob = (() => {
+  const d = new Date();
+  d.setFullYear(d.getFullYear() - 120);
+  return d.toISOString().split("T")[0];
+})();
 
 interface TrialPreview {
   preferred_name: string;
@@ -59,11 +85,20 @@ export default function CompleteRegistrationPage() {
   const [photoFile, setPhotoFile] = useState<File | null>(null);
   const [photoPreviewUrl, setPhotoPreviewUrl] = useState<string | null>(null);
 
+  // ── KYC fields, merged into this same form ──
+  const [docType, setDocType] = useState<"nic" | "passport">("nic");
+  const [dob, setDob] = useState("");
+  const [frontFile, setFrontFile] = useState<File | null>(null);
+  const [backFile, setBackFile] = useState<File | null>(null);
+  const frontRef = useRef<HTMLInputElement>(null);
+  const backRef = useRef<HTMLInputElement>(null);
+
   const [trialId, setTrialId] = useState<number | null>(null);
   const [preview, setPreview] = useState<TrialPreview | null>(null);
 
   const [fieldErrors, setFieldErrors] = useState<{
     first_name?: string; last_name?: string; phone?: string; password?: string; confirm?: string;
+    nic?: string; dob?: string; front?: string; back?: string;
   }>({});
 
   const validateName = (value: string, label: string) => {
@@ -77,11 +112,32 @@ export default function CompleteRegistrationPage() {
   };
   const validatePassword = (value: string) => (value.length < 8 ? "Password must be at least 8 characters" : "");
   const validateConfirm = (value: string, password: string) => (value !== password ? "Passwords do not match" : "");
+  const validateDob = (value: string) => {
+    if (!value) return "Date of birth is required";
+    const d = new Date(value);
+    if (isNaN(d.getTime())) return "Enter a valid date";
+    if (value > maxDob) return "You must be at least 18 years old";
+    if (value < minDob) return "Enter a valid date of birth";
+    return "";
+  };
 
   const handlePhotoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0] || null;
     setPhotoFile(file);
     setPhotoPreviewUrl(file ? URL.createObjectURL(file) : null);
+  };
+
+  const handleDocFile = (file: File, side: "front" | "back") => {
+    const err = validateDocFile(file);
+    if (err) {
+      setFieldErrors((prev) => ({ ...prev, [side]: err }));
+      if (side === "front" && frontRef.current) frontRef.current.value = "";
+      if (side === "back" && backRef.current) backRef.current.value = "";
+      return;
+    }
+    setFieldErrors((prev) => ({ ...prev, [side]: "" }));
+    if (side === "front") setFrontFile(file);
+    else setBackFile(file);
   };
 
   const uploadPhoto = async (accessToken: string) => {
@@ -98,6 +154,19 @@ export default function CompleteRegistrationPage() {
       // Non-fatal — registration itself already succeeded, so don't block the flow.
       console.error("Photo upload failed", err);
     }
+  };
+
+  const uploadKycSide = async (accessToken: string, file: File, side: "front" | "back", includeDob: boolean) => {
+    const body = new FormData();
+    body.append("doc_type", docType);
+    body.append("side", side);
+    body.append("document", file);
+    if (includeDob) body.append("date_of_birth", dob);
+    await fetch("http://127.0.0.1:8000/api/auth/kyc/upload/", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${accessToken}` },
+      body,
+    });
   };
 
   // Lock the email to whatever the trial wizard stored — this page only
@@ -129,11 +198,18 @@ export default function CompleteRegistrationPage() {
     const phoneError = validatePhone(form.phone);
     const passwordError = validatePassword(form.password);
     const confirmError = validateConfirm(form.confirm, form.password);
+    const dobError = validateDob(dob);
+    const frontError = !frontFile ? `Please upload the front of your ${docType === "nic" ? "NIC" : "passport"}` : "";
+    const backError = docType === "nic" && !backFile ? "Please upload the back of your NIC" : "";
+
     setFieldErrors({
       first_name: firstNameError, last_name: lastNameError,
       phone: phoneError, password: passwordError, confirm: confirmError,
+      dob: dobError, front: frontError, back: backError,
     });
-    if (firstNameError || lastNameError || phoneError || passwordError || confirmError) return;
+    if (firstNameError || lastNameError || phoneError || passwordError || confirmError || dobError || frontError || backError) {
+      return;
+    }
 
     setLoading(true);
     try {
@@ -169,6 +245,20 @@ export default function CompleteRegistrationPage() {
 
       await uploadPhoto(data.access);
 
+      // Upload identity documents right away — this account is now
+      // pending sub-admin review; Couple Room's KycGate holds the user on
+      // a "your account is under review" screen (auto-polling every 30s)
+      // until it's approved, so no separate KYC page/step is needed.
+      try {
+        if (frontFile) await uploadKycSide(data.access, frontFile, "front", true);
+        if (docType === "nic" && backFile) await uploadKycSide(data.access, backFile, "back", false);
+      } catch (kycErr) {
+        console.error("KYC upload failed", kycErr);
+        // Non-fatal to the account itself, but the user will land on the
+        // "not submitted" gate instead of "pending" — surface it so they
+        // know to retry from KycGate's resubmit flow.
+      }
+
       setStep("claim_check");
       await checkTrialClaim(data.access);
     } catch (err) {
@@ -193,11 +283,11 @@ export default function CompleteRegistrationPage() {
         // No unclaimed trial matched this email — shouldn't normally happen
         // given this page locks the email to the trial value, but handle
         // gracefully rather than block the person from reaching their dashboard.
-        router.push(KYC_NEXT);
+        router.push(COUPLE_ROOM_ROUTE);
       }
     } catch (err) {
       console.error("Trial claim check failed", err);
-      router.push(KYC_NEXT);
+      router.push(COUPLE_ROOM_ROUTE);
     }
   };
 
@@ -215,7 +305,7 @@ export default function CompleteRegistrationPage() {
         body: JSON.stringify({ trial_id: trialId }),
       });
       if (res.ok) {
-        router.push(KYC_NEXT);
+        router.push(COUPLE_ROOM_ROUTE);
       } else {
         setError("Could not activate your profile. Please try again or contact support.");
       }
@@ -269,7 +359,8 @@ export default function CompleteRegistrationPage() {
         <Card className="space-y-4">
           <h1 className="font-cormorant text-3xl font-light text-[#4E1626]">Create Your Account</h1>
           <p className="text-xs text-[#5C554D]">
-            Finish creating your account to activate the match interest you just sent.
+            Finish creating your account and verify your identity to activate the match interest you just sent.
+            Your submission is reviewed by our team before you can enter Couple Room.
           </p>
 
           <div className="flex items-center gap-4">
@@ -388,6 +479,99 @@ export default function CompleteRegistrationPage() {
             </p>
           </div>
 
+          <div className="gold-rule" />
+
+          <div>
+            <h2 className="font-cormorant text-xl font-light" style={{ color: "#4E1626" }}>Verify your identity</h2>
+            <p className="field-hint" style={{ marginTop: "2px" }}>
+              Required before you can enter Couple Room — our team reviews new submissions, usually within 24 hours.
+            </p>
+          </div>
+
+          <div>
+            <label className="field-label">Date of Birth</label>
+            <input
+              type="date"
+              value={dob}
+              max={maxDob}
+              min={minDob}
+              onChange={(e) => setDob(e.target.value)}
+              onBlur={(e) => setFieldErrors((prev) => ({ ...prev, dob: validateDob(e.target.value) }))}
+              className={`vv-input${fieldErrors.dob ? " vv-input-error" : ""}`}
+              required
+            />
+            {fieldErrors.dob ? (
+              <p className="vv-field-error">{fieldErrors.dob}</p>
+            ) : (
+              <p className="field-hint">Must match your identity document — you must be 18 or older.</p>
+            )}
+          </div>
+
+          <div>
+            <label className="field-label">Document Type</label>
+            <div className="grid grid-cols-2 gap-2">
+              {([
+                { value: "nic", label: "NIC" },
+                { value: "passport", label: "Passport" },
+              ] as const).map((d) => (
+                <button
+                  key={d.value}
+                  type="button"
+                  onClick={() => { setDocType(d.value); setFrontFile(null); setBackFile(null); }}
+                  className="role-card"
+                  style={docType === d.value ? { borderColor: "#651D32", background: "rgba(101,29,50,0.06)" } : undefined}
+                >
+                  <div style={{ fontSize: "12px", color: docType === d.value ? "#651D32" : "#5C554D" }}>{d.label}</div>
+                </button>
+              ))}
+            </div>
+            <p className="field-hint">Used to confirm you're a real, verified person before matching begins.</p>
+          </div>
+
+          <div>
+            <label className="field-label">
+              {docType === "nic" ? "Front of NIC" : "Passport photo page"}
+            </label>
+            <input
+              ref={frontRef}
+              type="file"
+              accept="image/jpeg,image/jpg,image/png,application/pdf"
+              onChange={(e) => { if (e.target.files?.[0]) handleDocFile(e.target.files[0], "front"); }}
+              className="text-xs text-[#5C554D] file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-[10px] file:tracking-widest file:uppercase file:font-bold file:bg-gradient-to-r file:from-[#8A4258] file:to-[#651D32] file:text-white"
+            />
+            {fieldErrors.front ? (
+              <p className="vv-field-error">{fieldErrors.front}</p>
+            ) : frontFile ? (
+              <p className="field-hint">✓ {frontFile.name}</p>
+            ) : (
+              <p className="field-hint">JPG, PNG or PDF — max 5MB.</p>
+            )}
+          </div>
+
+          {docType === "nic" && (
+            <div>
+              <label className="field-label">Back of NIC</label>
+              <input
+                ref={backRef}
+                type="file"
+                accept="image/jpeg,image/jpg,image/png,application/pdf"
+                onChange={(e) => { if (e.target.files?.[0]) handleDocFile(e.target.files[0], "back"); }}
+                className="text-xs text-[#5C554D] file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-[10px] file:tracking-widest file:uppercase file:font-bold file:bg-gradient-to-r file:from-[#8A4258] file:to-[#651D32] file:text-white"
+              />
+              {fieldErrors.back ? (
+                <p className="vv-field-error">{fieldErrors.back}</p>
+              ) : backFile ? (
+                <p className="field-hint">✓ {backFile.name}</p>
+              ) : (
+                <p className="field-hint">JPG, PNG or PDF — max 5MB.</p>
+              )}
+            </div>
+          )}
+
+          <p className="field-hint" style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+            🔒 Documents are encrypted and stored securely — never shared without your consent.
+          </p>
+
           {error && <p className="text-xs text-rose-600">{error}</p>}
 
           <button
@@ -395,7 +579,7 @@ export default function CompleteRegistrationPage() {
             disabled={loading}
             className="w-full py-3 bg-gradient-to-r from-[#8A4258] to-[#651D32] hover:brightness-110 text-white font-bold text-xs tracking-widest uppercase rounded-lg transition disabled:opacity-50"
           >
-            {loading ? "Creating Account…" : "Create Account & Activate Match"}
+            {loading ? "Creating Account…" : "Create Account & Submit for Review"}
           </button>
         </Card>
       </form>
