@@ -1,5 +1,6 @@
 from django.contrib.auth.models import AbstractUser, BaseUserManager
 from django.db import models
+from django.utils import timezone
 
 class UserManager(BaseUserManager):
     def create_user(self, email, password=None, **extra_fields):
@@ -46,6 +47,10 @@ class User(AbstractUser):
     phone         = models.CharField(max_length=20, blank=True)
     is_verified   = models.BooleanField(default=True)
     is_active     = models.BooleanField(default=True)
+    # Set when a suspension has a fixed end date; null means either not
+    # suspended or suspended permanently. Checked lazily (on auth) rather
+    # than via a scheduled task, since no cron/Celery beat is wired up.
+    suspended_until = models.DateTimeField(null=True, blank=True)
     is_staff      = models.BooleanField(default=False)
     is_superuser  = models.BooleanField(default=False)
     created_at    = models.DateTimeField(auto_now_add=True)
@@ -65,6 +70,16 @@ class User(AbstractUser):
     @property
     def profile_complete(self):
         return bool(self.role and self.phone)
+
+    def check_suspension_expired(self):
+        """Lazily reinstate a time-limited suspension once its end date has passed.
+        Returns True if the user was just reactivated."""
+        if not self.is_active and self.suspended_until and timezone.now() >= self.suspended_until:
+            self.is_active = True
+            self.suspended_until = None
+            self.save(update_fields=['is_active', 'suspended_until'])
+            return True
+        return False
 
     def __str__(self):
         return self.email
