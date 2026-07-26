@@ -132,12 +132,24 @@ export async function giveServiceConsent(): Promise<UnlockStatus> {
 
 /**
  * Represents the user's selected preferences.
- * Because this is a Record<string, string>, it automatically accepts our dynamically
- * generated priority keys without needing strict schema updates.
+ * Because this is a Record<string, any>, it automatically accepts our dynamically
+ * generated priority keys without needing strict schema updates. Widened beyond
+ * plain strings so categories like Dowry Planning can store a list of asset
+ * entries (see DowryAssetItem) instead of single-select choices.
  * Example payload:
  * { "district": "Kandy", "district_priority": "hard", "star_rating": "3 Star" }
  */
-export type Choices = Record<string, string>;
+export type Choices = Record<string, any>;
+
+// Dowry Planning stores a free-form list of assets (cash, vehicles, land, ...)
+// each partner has, under choices.items — not a single-select field like
+// other categories, so no vendor-package matching applies to it.
+export interface DowryAssetItem {
+  id: string;
+  type: string;
+  value: number;
+  note?: string;
+}
 
 export interface ServicePreferenceEntry {
   you?: Choices;
