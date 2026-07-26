@@ -23,7 +23,7 @@ from .serializers import RegisterSerializer, KYCDocumentSerializer, KYCQueueSeri
 from matchmaking.models import PersonalInfo
 from profiles.promotion import promote_personal_info_to_profile
 from matchmaking.models import TrialInterest
-from profiles.models import MatchInterest
+from profiles.models import MatchInterest, UserAction
 from payments.models import Payment
 from wedding_services.models import Testimonial
 from wedding_services.serializers import TestimonialQueueSerializer
@@ -128,6 +128,7 @@ def google_auth(request):
             user.save()
             link_pending_couple_invite(user)
 
+    user.check_suspension_expired()
     if not user.is_active:
         return Response({'error': 'This account has been suspended'}, status=403)
 
@@ -188,6 +189,7 @@ def login(request):
     if user is None:
         return Response({'error': 'Invalid email or password'}, status=401)
 
+    user.check_suspension_expired()
     if not user.is_active:
         return Response({'error': 'This account has been suspended'}, status=403)
 
@@ -684,6 +686,7 @@ def all_users(request):
         'is_active':   u.is_active,
         'is_verified': u.is_verified,
         'date_joined': u.date_joined.isoformat(),
+        'suspended_until': u.suspended_until.isoformat() if u.suspended_until else None,
     } for u in users]
 
     return Response(data)
@@ -707,18 +710,39 @@ def user_action(request, pk):
 
     old_status = 'active' if user.is_active else 'suspended'
     user.is_active = (action == 'reactivate')
+
+    duration_days = None
+    if action == 'suspend':
+        duration_days = request.data.get('duration_days')
+        if duration_days is not None:
+            try:
+                duration_days = int(duration_days)
+            except (TypeError, ValueError):
+                return Response({'error': 'duration_days must be a number or null'}, status=400)
+            if duration_days <= 0:
+                return Response({'error': 'duration_days must be positive'}, status=400)
+        user.suspended_until = timezone.now() + timedelta(days=duration_days) if duration_days else None
+    else:
+        user.suspended_until = None
+
     user.save()
 
+    new_status = 'active' if user.is_active else (
+        f'suspended until {user.suspended_until.isoformat()}' if user.suspended_until else 'suspended (permanent)'
+    )
     AuditLog.objects.create(
         actor=request.user,
         action=f'USER_{action.upper()}',
         target_id=user.id,
         old_value=old_status,
-        new_value='active' if user.is_active else 'suspended',
+        new_value=new_status,
         ip_address=request.META.get('REMOTE_ADDR'),
     )
 
-    return Response({'message': f'{user.email} has been {action}d'})
+    return Response({
+        'message': f'{user.email} has been {action}d',
+        'suspended_until': user.suspended_until.isoformat() if user.suspended_until else None,
+    })
 
 
 # ── SUB ADMIN DASHBOARD STATS ──
@@ -737,6 +761,122 @@ def subadmin_stats(request):
     }
 
     return Response(data)
+
+
+# ── SUB ADMIN SYSTEM OVERVIEW (charts) ──
+# Aggregated, pre-bucketed data for the "Overview" dashboard tab — one call
+# instead of the frontend pulling full querysets and reducing client-side.
+@api_view(['GET'])
+@permission_classes([IsAuthenticated])
+def subadmin_overview(request):
+    if request.user.role not in ('subadmin', 'admin'):
+        return Response({'error': 'Permission denied'}, status=403)
+
+    from django.db.models import Count
+    from django.db.models.functions import TruncDay
+    from proposals.models import Proposal
+    from engagements.models import Engagement
+    from vendors.models import ServicePackage, Review
+
+    since = timezone.now() - timedelta(days=90)
+
+    def daily_counts(qs, date_field):
+        rows = (
+            qs.filter(**{f'{date_field}__gte': since})
+              .annotate(day=TruncDay(date_field))
+              .values('day')
+              .annotate(count=Count('id'))
+              .order_by('day')
+        )
+        return [{'date': r['day'].date().isoformat(), 'count': r['count']} for r in rows]
+
+    # ── User growth & roles ──
+    # Internal staff accounts (admin/subadmin) are excluded — this chart is
+    # about platform user growth, not the team operating it.
+    platform_users = User.objects.exclude(role__in=['admin', 'subadmin'])
+    signups_by_day = daily_counts(platform_users, 'date_joined')
+    users_by_role = list(
+        platform_users.values('role').annotate(count=Count('id')).order_by('-count')
+    )
+    active_count = platform_users.filter(is_active=True).count()
+    suspended_count = platform_users.filter(is_active=False).count()
+
+    # ── KYC & trust/safety ──
+    kyc_by_day = daily_counts(KYCDocument.objects, 'submitted_at')
+    kyc_by_status = list(
+        KYCDocument.objects.values('status').annotate(count=Count('id')).order_by('status')
+    )
+    reports_by_reason = list(
+        Report.objects.values('reason').annotate(count=Count('id')).order_by('-count')
+    )
+    reports_by_status = list(
+        Report.objects.values('status').annotate(count=Count('id')).order_by('status')
+    )
+    flags_by_risk = list(
+        FraudFlag.objects.values('risk_level').annotate(count=Count('id')).order_by('-count')
+    )
+
+    # ── Matchmaking activity ──
+    interests_by_day = daily_counts(MatchInterest.objects, 'created_at')
+    interests_by_status = list(
+        MatchInterest.objects.values('status').annotate(count=Count('id')).order_by('-count')
+    )
+    actions_by_type = list(
+        UserAction.objects.values('action').annotate(count=Count('id')).order_by('-count')
+    )
+
+    # ── Wedding pipeline funnel ──
+    proposals_by_status = list(
+        Proposal.objects.values('status').annotate(count=Count('id')).order_by('-count')
+    )
+    engagements_by_status = list(
+        Engagement.objects.values('status').annotate(count=Count('id')).order_by('-count')
+    )
+    couples_by_status = list(
+        CoupleProfile.objects.values('status').annotate(count=Count('id')).order_by('-count')
+    )
+
+    # ── Vendor activity ──
+    packages_by_status = list(
+        ServicePackage.objects.values('status').annotate(count=Count('id')).order_by('-count')
+    )
+    packages_by_day = daily_counts(ServicePackage.objects, 'created_at')
+    reviews_by_rating = list(
+        Review.objects.values('rating').annotate(count=Count('id')).order_by('rating')
+    )
+    vendor_signups_by_day = daily_counts(User.objects.filter(role='agent'), 'date_joined')
+
+    return Response({
+        'users': {
+            'signups_by_day': signups_by_day,
+            'by_role': users_by_role,
+            'active_count': active_count,
+            'suspended_count': suspended_count,
+        },
+        'trust_safety': {
+            'kyc_by_day': kyc_by_day,
+            'kyc_by_status': kyc_by_status,
+            'reports_by_reason': reports_by_reason,
+            'reports_by_status': reports_by_status,
+            'flags_by_risk': flags_by_risk,
+        },
+        'matchmaking': {
+            'interests_by_day': interests_by_day,
+            'interests_by_status': interests_by_status,
+            'actions_by_type': actions_by_type,
+        },
+        'wedding_pipeline': {
+            'proposals_by_status': proposals_by_status,
+            'engagements_by_status': engagements_by_status,
+            'couples_by_status': couples_by_status,
+        },
+        'vendors': {
+            'packages_by_status': packages_by_status,
+            'packages_by_day': packages_by_day,
+            'reviews_by_rating': reviews_by_rating,
+            'vendor_signups_by_day': vendor_signups_by_day,
+        },
+    })
 
 
 # ── MATCH REVIEW QUEUE ──
