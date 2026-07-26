@@ -4,7 +4,7 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import AuthLayout from '@/components/layout/AuthLayout'
 import apiInstance from '@/lib/api'
 
-interface DocFile { file: File; name:string; size:string; status:'ready'|'uploading'|'done'; progress:number }
+interface DocFile { file: File; name:string; size:string; status:'ready'|'uploading'|'done'|'error'; progress:number; errorMsg?:string }
 
 const MAX_FILE_SIZE = 5 * 1024 * 1024 // 5MB
 const ALLOWED_TYPES = ['image/jpeg', 'image/jpg', 'image/png', 'application/pdf']
@@ -114,17 +114,23 @@ function KYCUploadContent() {
     form.append('document', docFile.file)
     if (includeDob) form.append('date_of_birth', dob)
 
-    await apiInstance.post('/auth/kyc/upload/', form, {
-      // The axios instance sets a default JSON Content-Type header — clear
-      // it per-request so axios/the browser can set the real
-      // multipart/form-data boundary for this FormData body instead.
-      headers: { 'Content-Type': undefined },
-      onUploadProgress: (evt) => {
-        const pct = evt.total ? Math.round((evt.loaded / evt.total) * 100) : 0
-        setter(f => f ? { ...f, progress: pct } : null)
-      },
-    })
-    setter(f => f ? { ...f, status: 'done', progress: 100 } : null)
+    try {
+      await apiInstance.post('/auth/kyc/upload/', form, {
+        // The axios instance sets a default JSON Content-Type header — clear
+        // it per-request so axios/the browser can set the real
+        // multipart/form-data boundary for this FormData body instead.
+        headers: { 'Content-Type': undefined },
+        onUploadProgress: (evt) => {
+          const pct = evt.total ? Math.round((evt.loaded / evt.total) * 100) : 0
+          setter(f => f ? { ...f, progress: pct } : null)
+        },
+      })
+      setter(f => f ? { ...f, status: 'done', progress: 100 } : null)
+    } catch (err: any) {
+      const msg = err?.response?.data?.error || 'Upload failed'
+      setter(f => f ? { ...f, status: 'error', errorMsg: msg } : null)
+      throw new Error(msg)
+    }
   }
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -145,18 +151,22 @@ function KYCUploadContent() {
     }
     setLoading(true)
     try {
-      await uploadSide(frontFile, 'front', true)
-      if (sel.sides === 2 && backFile) {
+      // Skip sides that already uploaded successfully on a prior attempt —
+      // retrying a failed submission shouldn't re-send documents that are
+      // already 'done' (wastes the hourly upload-rate budget and creates
+      // duplicate pending KYCDocument rows on the backend).
+      if (frontFile.status !== 'done') await uploadSide(frontFile, 'front', true)
+      if (sel.sides === 2 && backFile && backFile.status !== 'done') {
         await uploadSide(backFile, 'back', false)
       }
-      if (isVendor && licenseFile) {
+      if (isVendor && licenseFile && licenseFile.status !== 'done') {
         await uploadSide(licenseFile, 'license', false)
       }
       // Show in-page confirmation instead of navigating away —
       // the account is now pending subadmin review, not yet usable.
       setSubmitted(true)
-    } catch {
-      setSubmitError('Upload failed. Please try again.')
+    } catch (err: any) {
+      setSubmitError(err?.message || 'Upload failed. Please try again.')
     } finally {
       setLoading(false)
     }
@@ -175,15 +185,18 @@ function KYCUploadContent() {
         {file ? (
           <div style={{display:'flex',alignItems:'center',gap:'12px',textAlign:'left'}}>
             <div style={{width:'40px',height:'40px',borderRadius:'10px',flexShrink:0,
-              background: file.status==='done'?'rgba(93,107,82,0.1)':'rgba(198,161,91,0.1)',
+              background: file.status==='done'?'rgba(93,107,82,0.1)':file.status==='error'?'rgba(220,38,38,0.1)':'rgba(198,161,91,0.1)',
               display:'flex',alignItems:'center',justifyContent:'center',fontSize:'20px'}}>
-              {file.status==='done'?'✅':file.status==='uploading'?'⏳':'📄'}
+              {file.status==='done'?'✅':file.status==='uploading'?'⏳':file.status==='error'?'❌':'📄'}
             </div>
             <div style={{flex:1,minWidth:0}}>
               <div style={{fontSize:'13px',fontWeight:500,color:'rgba(46,43,43,0.8)',
                 overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{file.name}</div>
-              <div style={{fontSize:'11px',color:'rgba(198,161,91,0.4)',marginTop:'2px'}}>
-                {file.size} · {file.status==='done'?'Uploaded':file.status==='uploading'?`Uploading… ${file.progress}%`:'Ready to submit'}
+              <div style={{fontSize:'11px',color: file.status==='error'?'#dc2626':'rgba(198,161,91,0.4)',marginTop:'2px'}}>
+                {file.status==='done' ? `${file.size} · Uploaded`
+                  : file.status==='uploading' ? `${file.size} · Uploading… ${file.progress}%`
+                  : file.status==='error' ? (file.errorMsg ? `${file.errorMsg} · click to retry` : 'Upload failed · click to retry')
+                  : `${file.size} · Ready to submit`}
               </div>
               {file.status==='uploading' && (
                 <div style={{height:'3px',borderRadius:'99px',background:'rgba(198,161,91,0.15)',marginTop:'6px',overflow:'hidden'}}>

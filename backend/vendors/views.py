@@ -144,7 +144,8 @@ class VendorRegisterView(APIView):
         business_name = (data.get('business_name') or '').strip()
         contact = (data.get('contact') or '').strip()
         description = (data.get('description') or '').strip()
-        category = (data.get('category') or '').strip()
+        category_names = [c.strip() for c in (data.get('category') or '').split(',') if c.strip()]
+        category = ', '.join(category_names)
 
         errors = {}
         if not business_name:
@@ -153,8 +154,16 @@ class VendorRegisterView(APIView):
             errors['contact'] = ['This field is required.']
         if not description:
             errors['description'] = ['This field is required.']
-        if category and not VendorCategory.objects.filter(name=category, is_active=True).exists():
-            errors['category'] = ['Not a recognised service category.']
+        if not category_names:
+            errors['category'] = ['Select at least one service category.']
+        else:
+            valid_names = set(
+                VendorCategory.objects.filter(name__in=category_names, is_active=True)
+                .values_list('name', flat=True)
+            )
+            invalid = [c for c in category_names if c not in valid_names]
+            if invalid:
+                errors['category'] = [f"Not a recognised service category: {', '.join(invalid)}."]
         if errors:
             return Response(errors, status=status.HTTP_400_BAD_REQUEST)
 

@@ -56,10 +56,10 @@ export default function VendorSidebar() {
 
   return (
     <div
-      className="w-72 h-screen text-[#2E2B2B] fixed left-0 top-0 flex flex-col justify-between shadow-2xl border-r"
+      className="w-72 h-screen text-[#2E2B2B] fixed left-0 top-0 flex flex-col shadow-2xl border-r overflow-hidden"
       style={{ background: "var(--bg-sidebar)", borderColor: "var(--border-gold)" }}
     >
-      <div>
+      <div className="flex-1 min-h-0 overflow-y-auto">
         {/* Logo */}
 
         <div className="p-8 border-b" style={{ borderColor: "var(--border-gold)" }}>
@@ -74,7 +74,7 @@ export default function VendorSidebar() {
 
         {/* Navigation */}
 
-        <div className="mt-8 px-4 space-y-3">
+        <div className="mt-8 px-4 space-y-3 pb-4">
           <Link href="/marketplace/vendor-dashboard">
             <div className={linkClass} onMouseEnter={(e)=>{e.currentTarget.style.background="var(--pink-strong)"; e.currentTarget.style.color="#ffffff";}} onMouseLeave={(e)=>{e.currentTarget.style.background="transparent"; e.currentTarget.style.color="#651D32";}}>
               <LayoutDashboard size={22} />
