@@ -112,10 +112,18 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
         if (me.data.service_mode === "matchmaking" || me.data.service_mode === "wedding_only") {
           setServiceMode(me.data.service_mode);
           window.localStorage.setItem(SERVICE_MODE_KEY, me.data.service_mode);
+        } else if (me.data.role === "seeker") {
+          // No picker — an account that reached the dashboard without going
+          // through either registration path (which both call
+          // chooseServiceMode explicitly) defaults to matchmaking rather
+          // than being asked, since that's the platform's primary flow.
+          setServiceMode("matchmaking");
+          window.localStorage.setItem(SERVICE_MODE_KEY, "matchmaking");
+          apiInstance.patch("/auth/service-mode/", { service_mode: "matchmaking" }).catch(() => {});
         }
       } catch {
         // Not logged in yet, or the call failed — fall back to whatever
-        // localStorage/the picker resolves.
+        // localStorage resolves.
       }
       setIsServiceModeReady(true);
     }

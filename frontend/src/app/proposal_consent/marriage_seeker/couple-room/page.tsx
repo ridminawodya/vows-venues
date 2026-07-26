@@ -53,7 +53,7 @@ import {
 } from "../lib/matchApi";
 
 // Confirmed couples land in the same shared Wedding Services area that
-// direct (non-matchmaking) signups use — see ServiceModeGate.tsx.
+// direct (non-matchmaking) signups use — see AppStateContext's serviceMode.
 const MAIN_DASHBOARD_ROUTE = "/proposal_consent/marriage_seeker/wedding-services";
 const STATUS_POLL_MS = 4000;
 const MESSAGE_POLL_MS = 5000;

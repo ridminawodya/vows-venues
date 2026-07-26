@@ -22,7 +22,6 @@ import {
 
 import FloatingParticles from "./FloatingParticles";
 import NotificationBell from "./NotificationBell";
-import ServiceModeGate from "./ServiceModeGate";
 import ConfirmDialog from "./ConfirmDialog";
 import { useAppState } from "./AppStateContext";
 import { ThemeProvider, useTheme } from "./ThemeContext";
@@ -284,8 +283,6 @@ function ShellInner({ children }: { children: React.ReactNode }) {
       </div>
 
       <ConfirmDialog />
-
-      <ServiceModeGate />
     </KycGate>
   );
 }
