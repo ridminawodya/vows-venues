@@ -9,6 +9,8 @@ import VendorSidebar from "../../VendorSidebar";
 import apiInstance from "@/lib/api";
 import { useMyVendor } from "../../useMyVendor";
 
+const MAX_REASON_LENGTH = 200;
+
 export default function Availability() {
   const { vendorId } = useMyVendor();
   const [date, setDate] = useState(new Date());
@@ -194,6 +196,10 @@ export default function Availability() {
       alert("Please enter a booking reason.");
       return;
     }
+    if (reason.length > MAX_REASON_LENGTH) {
+      alert(`Booking reason must be under ${MAX_REASON_LENGTH} characters.`);
+      return;
+    }
 
     const updated = [...cartBookings, { id: Date.now(), reason }];
 
@@ -214,13 +220,18 @@ export default function Availability() {
   };
 
   const saveEditCartBooking = () => {
-    if (editingCartValue.trim() === "") {
+    const trimmedValue = editingCartValue.trim();
+    if (trimmedValue === "") {
       alert("Booking reason can't be empty.");
+      return;
+    }
+    if (trimmedValue.length > MAX_REASON_LENGTH) {
+      alert(`Booking reason must be under ${MAX_REASON_LENGTH} characters.`);
       return;
     }
 
     const updated = cartBookings.map((b) =>
-      b.id === editingCartId ? { ...b, reason: editingCartValue.trim() } : b
+      b.id === editingCartId ? { ...b, reason: trimmedValue } : b
     );
 
     persistCart(updated, cartRecord?.is_blocked || false);
@@ -258,6 +269,10 @@ export default function Availability() {
 
     if (cartBookings.length === 0 && reason === "") {
       alert("Please enter a booking reason to quick block this date.");
+      return;
+    }
+    if (reason.length > MAX_REASON_LENGTH) {
+      alert(`Booking reason must be under ${MAX_REASON_LENGTH} characters.`);
       return;
     }
 

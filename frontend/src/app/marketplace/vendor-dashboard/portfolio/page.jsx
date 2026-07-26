@@ -42,6 +42,7 @@ export default function Portfolio() {
     if (files.length === 0) return;
 
     const allowedTypes = ["image/png", "image/jpeg", "image/jpg"];
+    const maxSizeBytes = 5 * 1024 * 1024; // 5MB
 
     const invalidFiles = files.filter(
       (file) => !allowedTypes.includes(file.type)
@@ -51,8 +52,16 @@ export default function Portfolio() {
       alert("Only PNG or JPG images are allowed");
     }
 
-    const validFiles = files.filter((file) =>
-      allowedTypes.includes(file.type)
+    const oversizedFiles = files.filter(
+      (file) => allowedTypes.includes(file.type) && file.size > maxSizeBytes
+    );
+
+    if (oversizedFiles.length > 0) {
+      alert("Each image must be smaller than 5MB");
+    }
+
+    const validFiles = files.filter(
+      (file) => allowedTypes.includes(file.type) && file.size <= maxSizeBytes
     );
 
     validFiles.forEach((file) => {

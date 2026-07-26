@@ -1,8 +1,9 @@
-'use client'
+﻿'use client'
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import AuthLayout from '@/components/layout/AuthLayout'
 import api from '@/lib/api'
+import { isValidEmail, isValidPhone } from '@/lib/vendorValidation'
 
 const FALLBACK_CATEGORIES = [
   'Photography', 'Catering', 'Decoration', 'Music', 'Makeup',
@@ -18,6 +19,7 @@ export default function VendorRegisterPage() {
   })
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
 
   useEffect(() => {
     api.get('/vendors/categories/').then((res) => {
@@ -59,10 +61,32 @@ export default function VendorRegisterPage() {
     setHighlightSelected(null)
   }
 
+  const validate = () => {
+    const errors: Record<string, string> = {}
+    if (!form.firstName.trim()) errors.firstName = 'First name is required'
+    if (!form.lastName.trim()) errors.lastName = 'Last name is required'
+    if (!form.email.trim()) errors.email = 'Email is required'
+    else if (!isValidEmail(form.email)) errors.email = 'Enter a valid email address'
+    if (!form.phone.trim()) errors.phone = 'Phone number is required'
+    else if (!isValidPhone(form.phone)) errors.phone = 'Enter a valid phone number'
+    if (!form.businessName.trim()) errors.businessName = 'Business name is required'
+    if (form.categories.length === 0) errors.categories = 'Select at least one category'
+    if (!form.description.trim()) errors.description = 'Please describe your business'
+    if (!form.password) errors.password = 'Password is required'
+    else if (form.password.length < 8) errors.password = 'Password must be at least 8 characters'
+    if (!form.confirm) errors.confirm = 'Please confirm your password'
+    else if (form.password !== form.confirm) errors.confirm = 'Passwords do not match'
+    return errors
+  }
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (form.password !== form.confirm) { setError('Passwords do not match'); return }
-    if (form.categories.length === 0) { setError('Select at least one category'); return }
+    const errors = validate()
+    setFieldErrors(errors)
+    if (Object.keys(errors).length > 0) {
+      setError('Please fix the highlighted fields')
+      return
+    }
     setLoading(true)
     setError('')
     try {
@@ -115,11 +139,13 @@ export default function VendorRegisterPage() {
             <label className="field-label">First name</label>
             <input className="vv-input" placeholder="Nimal" value={form.firstName}
               onChange={e => setForm({ ...form, firstName: e.target.value })} required />
+            {fieldErrors.firstName && <p className="field-error">{fieldErrors.firstName}</p>}
           </div>
           <div>
             <label className="field-label">Last name</label>
             <input className="vv-input" placeholder="Perera" value={form.lastName}
               onChange={e => setForm({ ...form, lastName: e.target.value })} required />
+            {fieldErrors.lastName && <p className="field-error">{fieldErrors.lastName}</p>}
           </div>
         </div>
 
@@ -127,18 +153,21 @@ export default function VendorRegisterPage() {
           <label className="field-label">Email address</label>
           <input type="email" className="vv-input" placeholder="nimal@business.com" value={form.email}
             onChange={e => setForm({ ...form, email: e.target.value })} required />
+          {fieldErrors.email && <p className="field-error">{fieldErrors.email}</p>}
         </div>
 
         <div className="mb-4 anim-fade-up-2">
           <label className="field-label">Phone / business contact number</label>
           <input type="tel" className="vv-input" placeholder="+94 77 123 4567" value={form.phone}
             onChange={e => setForm({ ...form, phone: e.target.value })} required />
+          {fieldErrors.phone && <p className="field-error">{fieldErrors.phone}</p>}
         </div>
 
         <div className="mb-4 anim-fade-up-2">
           <label className="field-label">Business name</label>
           <input className="vv-input" placeholder="Nimal Photography Studio" value={form.businessName}
             onChange={e => setForm({ ...form, businessName: e.target.value })} required />
+          {fieldErrors.businessName && <p className="field-error">{fieldErrors.businessName}</p>}
         </div>
 
         <div className="mb-4 anim-fade-up-2">
@@ -219,7 +248,7 @@ export default function VendorRegisterPage() {
                         color: highlightSelected === c ? '#fff' : '#2E2B2B',
                       }}>
                       <span>{c}</span>
-                      <span style={{ color: highlightSelected === c ? '#fff' : '#2f9e44' }}>✓</span>
+                      <span style={{ color: highlightSelected === c ? '#fff' : '#2f9e44' }}>âœ“</span>
                     </div>
                   ))
                 )}
@@ -228,14 +257,16 @@ export default function VendorRegisterPage() {
           </div>
 
           <p className="mt-2 text-xs" style={{ color: 'rgba(101,29,50,0.6)' }}>
-            Click an item to select it, then use the arrows — or double-click to move it instantly.
+            Click an item to select it, then use the arrows â€” or double-click to move it instantly.
           </p>
+          {fieldErrors.categories && <p className="field-error">{fieldErrors.categories}</p>}
         </div>
 
         <div className="mb-4 anim-fade-up-2">
           <label className="field-label">Describe your business</label>
-          <textarea className="vv-input" rows={3} placeholder="Tell couples what you offer…" value={form.description}
+          <textarea className="vv-input" rows={3} placeholder="Tell couples what you offerâ€¦" value={form.description}
             onChange={e => setForm({ ...form, description: e.target.value })} required />
+          {fieldErrors.description && <p className="field-error">{fieldErrors.description}</p>}
         </div>
 
         <div className="grid grid-cols-2 gap-3 mb-5 anim-fade-up-4">
@@ -243,11 +274,13 @@ export default function VendorRegisterPage() {
             <label className="field-label">Password</label>
             <input type="password" className="vv-input" placeholder="Min. 8 chars" value={form.password}
               onChange={e => setForm({ ...form, password: e.target.value })} required />
+            {fieldErrors.password && <p className="field-error">{fieldErrors.password}</p>}
           </div>
           <div>
             <label className="field-label">Confirm</label>
             <input type="password" className="vv-input" placeholder="Repeat" value={form.confirm}
               onChange={e => setForm({ ...form, confirm: e.target.value })} required />
+            {fieldErrors.confirm && <p className="field-error">{fieldErrors.confirm}</p>}
           </div>
         </div>
 
@@ -264,9 +297,9 @@ export default function VendorRegisterPage() {
               <span className="flex items-center justify-center gap-2">
                 <span className="w-4 h-4 border-2 border-maroon-900/40 border-t-maroon-900 rounded-full inline-block"
                   style={{ animation: 'rotateSlow 0.8s linear infinite' }} />
-                Creating account…
+                Creating accountâ€¦
               </span>
-            ) : 'Create Vendor Account →'}
+            ) : 'Create Vendor Account â†’'}
           </button>
         </div>
       </form>

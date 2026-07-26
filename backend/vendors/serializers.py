@@ -1,5 +1,10 @@
+import json
+import re
+
 from rest_framework import serializers
 from .models import ServiceAgent, ServicePackage, Availability, PortfolioImage, Review, Notification, VendorCategory
+
+PHONE_RE = re.compile(r'^[0-9+\-\s()]{7,20}$')
 
 
 class VendorCategorySerializer(serializers.ModelSerializer):
@@ -17,6 +22,26 @@ class ServiceAgentSerializer(serializers.ModelSerializer):
         # vendor's record by PATCHing this field to their own id.
         read_only_fields = ['user']
 
+    def validate_name(self, value):
+        if not value.strip():
+            raise serializers.ValidationError("Business name is required.")
+        return value.strip()
+
+    def validate_contact(self, value):
+        if not PHONE_RE.match(value.strip()):
+            raise serializers.ValidationError("Enter a valid phone number.")
+        return value.strip()
+
+    def validate_description(self, value):
+        if not value.strip():
+            raise serializers.ValidationError("Description is required.")
+        return value
+
+    def validate_account_number(self, value):
+        if value and not re.match(r'^[0-9]{4,20}$', value.strip()):
+            raise serializers.ValidationError("Account number should be 4-20 digits.")
+        return value
+
 
 class ServicePackageSerializer(serializers.ModelSerializer):
     # Read-only so the marketplace package cards (couple side) can show
@@ -31,6 +56,16 @@ class ServicePackageSerializer(serializers.ModelSerializer):
         # (see PackageListCreateView) — never client-writable.
         read_only_fields = ['agent']
 
+    def validate_name(self, value):
+        if not value.strip():
+            raise serializers.ValidationError("Package name is required.")
+        return value.strip()
+
+    def validate_price(self, value):
+        if value <= 0:
+            raise serializers.ValidationError("Price must be greater than 0.")
+        return value
+
 
 class AvailabilitySerializer(serializers.ModelSerializer):
     # Fixed: Changed null=True to allow_null=True
@@ -42,12 +77,25 @@ class AvailabilitySerializer(serializers.ModelSerializer):
         fields = '__all__'
         read_only_fields = ['agent']
 
+    def validate_bookings_json(self, value):
+        if value:
+            try:
+                json.loads(value)
+            except (TypeError, ValueError):
+                raise serializers.ValidationError("bookings_json must be valid JSON.")
+        return value
+
 
 class PortfolioImageSerializer(serializers.ModelSerializer):
     class Meta:
         model = PortfolioImage
         fields = '__all__'
         read_only_fields = ['agent']
+
+    def validate_image_url(self, value):
+        if not value or not value.strip():
+            raise serializers.ValidationError("Image is required.")
+        return value
 
 
 class ReviewSerializer(serializers.ModelSerializer):

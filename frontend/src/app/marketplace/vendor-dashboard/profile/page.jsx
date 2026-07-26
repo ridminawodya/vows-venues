@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import VendorSidebar from "../../VendorSidebar";
 import apiInstance from "@/lib/api";
 import { useMyVendor } from "../../useMyVendor";
+import { isValidPhone } from "@/lib/vendorValidation";
 
 export default function VendorProfile() {
   const { vendor: myVendor, loading: loadingVendor } = useMyVendor();
@@ -68,14 +69,40 @@ export default function VendorProfile() {
     }
   }, [myVendor]);
 
+  const [fieldErrors, setFieldErrors] = useState({});
+
+  const validate = () => {
+    const errors = {};
+    if (!vendor.name?.trim()) errors.name = "Business name is required";
+    if (!vendor.contact?.trim()) errors.contact = "Contact number is required";
+    else if (!isValidPhone(vendor.contact)) errors.contact = "Enter a valid phone number";
+    if (!vendor.description?.trim()) errors.description = "Please describe your business";
+    if (vendor.account_number && !/^[0-9]{4,20}$/.test(vendor.account_number.trim())) {
+      errors.account_number = "Account number should be 4-20 digits";
+    }
+    return errors;
+  };
+
   const handleSave = async () => {
     if (!myVendor) return;
+    const errors = validate();
+    setFieldErrors(errors);
+    if (Object.keys(errors).length > 0) {
+      alert("Please fix the highlighted fields before saving");
+      return;
+    }
     try {
       await apiInstance.put(`/vendors/${myVendor.id}/`, vendor);
       alert("Profile Updated Successfully");
     } catch (error) {
       console.error(error);
-      alert("Update Failed");
+      const data = error?.response?.data;
+      if (data) {
+        const firstError = Object.values(data)[0];
+        alert(Array.isArray(firstError) ? firstError[0] : String(firstError));
+      } else {
+        alert("Update Failed");
+      }
     }
   };
 
@@ -149,6 +176,7 @@ export default function VendorProfile() {
                 }
                 className="vv-input"
               />
+              {fieldErrors.name && <p className="field-error">{fieldErrors.name}</p>}
             </div>
 
             {/* ================= CATEGORIES TRANSFER LIST ================= */}
@@ -359,6 +387,7 @@ export default function VendorProfile() {
                 }
                 className="vv-input"
               />
+              {fieldErrors.contact && <p className="field-error">{fieldErrors.contact}</p>}
             </div>
 
             {/* Status */}
@@ -392,6 +421,7 @@ export default function VendorProfile() {
               }
               className="vv-input"
             />
+            {fieldErrors.description && <p className="field-error">{fieldErrors.description}</p>}
           </div>
 
           {/* ================= BANK DETAILS ================= */}
@@ -449,6 +479,7 @@ export default function VendorProfile() {
                   placeholder="1234567890"
                   className="vv-input"
                 />
+                {fieldErrors.account_number && <p className="field-error">{fieldErrors.account_number}</p>}
               </div>
 
               {/* Branch Name */}
