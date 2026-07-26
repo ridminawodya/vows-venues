@@ -1,3 +1,5 @@
+import re
+
 from rest_framework.generics import (
     ListAPIView,
     RetrieveUpdateDestroyAPIView,
@@ -152,6 +154,8 @@ class VendorRegisterView(APIView):
             errors['business_name'] = ['This field is required.']
         if not contact:
             errors['contact'] = ['This field is required.']
+        elif not re.match(r'^[0-9+\-\s()]{7,20}$', contact):
+            errors['contact'] = ['Enter a valid phone number.']
         if not description:
             errors['description'] = ['This field is required.']
         if not category_names:

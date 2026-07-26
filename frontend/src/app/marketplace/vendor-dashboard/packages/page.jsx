@@ -176,6 +176,13 @@ export default function PackagesPage() {
       return;
     }
 
+    const maxSizeBytes = 5 * 1024 * 1024; // 5MB
+    if (file.size > maxSizeBytes) {
+      alert("Image must be smaller than 5MB");
+      e.target.value = "";
+      return;
+    }
+
     const reader = new FileReader();
 
     reader.onload = () => {
@@ -261,12 +268,19 @@ export default function PackagesPage() {
   // Add or Update Package
   const savePackage = async () => {
 
-    if (
-      !newPackage.name ||
-      !newPackage.price ||
-      categoryEntries.length === 0
-    ) {
-      alert("Please fill required fields and add at least one category");
+    if (!newPackage.name.trim()) {
+      alert("Please enter a package name");
+      return;
+    }
+
+    const priceValue = Number(newPackage.price);
+    if (!newPackage.price || Number.isNaN(priceValue) || priceValue <= 0) {
+      alert("Please enter a valid price greater than 0");
+      return;
+    }
+
+    if (categoryEntries.length === 0) {
+      alert("Please add at least one category");
       return;
     }
 
@@ -517,6 +531,8 @@ export default function PackagesPage() {
               placeholder="Price"
               value={newPackage.price}
               onChange={handleChange}
+              min="1"
+              step="0.01"
               className="vv-input"
             />
 
