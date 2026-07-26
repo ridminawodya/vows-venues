@@ -24,6 +24,7 @@ urlpatterns = [
     path('users/<int:pk>/action/', views.user_action),
     path('users/<int:pk>/ban/',    views.ban_user),
     path('subadmin/stats/',        views.subadmin_stats),
+    path('subadmin/overview/',     views.subadmin_overview),
 
     # Reports
     path('report/',                views.submit_report),

@@ -2,9 +2,10 @@
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import api from '@/lib/api'
+import OverviewPanel from './OverviewPanel'
 
 type Status = 'pending'|'approved'|'rejected'
-type Section = 'kyc'|'reported'|'users'|'matches'
+type Section = 'overview'|'kyc'|'reported'|'users'|'matches'
 type ReportedTab = 'matchmaking'|'vendors'
 
 type ApiUser = {
@@ -17,6 +18,7 @@ type ApiUser = {
   is_active: boolean
   is_verified: boolean
   date_joined: string
+  suspended_until: string | null
 }
 
 const ADMIN = {
@@ -66,7 +68,7 @@ const initialsOf = (first: string, last: string) =>
 
 export default function SubAdminPage() {
   const router = useRouter()
-  const [section, setSection] = useState<Section>('kyc')
+  const [section, setSection] = useState<Section>('overview')
   const [kyc, setKyc]         = useState<any[]>([])
   const [loadingKyc, setLoadingKyc] = useState(true)
   const [reports, setReports] = useState<any[]>([])
@@ -88,6 +90,7 @@ export default function SubAdminPage() {
   const [userActionLoading, setUserActionLoading] = useState<number|null>(null)
   const [viewUser, setViewUser] = useState<ApiUser|null>(null)
   const [viewKyc, setViewKyc] = useState<any|null>(null)
+  const [suspendTarget, setSuspendTarget] = useState<ApiUser|null>(null)
 
   const fetchUsers = async () => {
     setLoadingUsers(true)
@@ -101,13 +104,17 @@ export default function SubAdminPage() {
     }
   }
 
-  const handleSuspendReinstate = async (user: ApiUser) => {
+  const handleSuspendReinstate = async (user: ApiUser, durationDays?: number|null) => {
     const action = user.is_active ? 'suspend' : 'reactivate'
     setUserActionLoading(user.id)
     try {
-      await api.patch(`/auth/users/${user.id}/action/`, { action })
-      setUsers(prev => prev.map(u => u.id === user.id ? { ...u, is_active: !u.is_active } : u))
-      if (viewUser?.id === user.id) setViewUser(prev => prev ? { ...prev, is_active: !prev.is_active } : prev)
+      const res = await api.patch(`/auth/users/${user.id}/action/`, {
+        action,
+        ...(action === 'suspend' ? { duration_days: durationDays ?? null } : {}),
+      })
+      const suspendedUntil = res.data?.suspended_until ?? null
+      setUsers(prev => prev.map(u => u.id === user.id ? { ...u, is_active: !u.is_active, suspended_until: suspendedUntil } : u))
+      if (viewUser?.id === user.id) setViewUser(prev => prev ? { ...prev, is_active: !prev.is_active, suspended_until: suspendedUntil } : prev)
     } catch (err) {
       console.error(err)
       alert(`Failed to ${action} user`)
@@ -220,6 +227,7 @@ export default function SubAdminPage() {
   }
 
   const nav = [
+    { id:'overview' as Section, icon:'📊', label:'Overview',      badge:0 },
     { id:'kyc'      as Section, icon:'🪪', label:'KYC Queue',    badge:counts.kyc },
     { id:'reported' as Section, icon:'🚩', label:'Reported Users', badge:counts.reported },
     { id:'users'    as Section, icon:'👥', label:'All Users',      badge:counts.users },
@@ -251,7 +259,7 @@ export default function SubAdminPage() {
   }
 
   return (
-    <div style={{minHeight:'100vh',background:'radial-gradient(circle at 14% 8%, rgba(198,161,91,0.10) 0%, transparent 30%), radial-gradient(circle at 88% 18%, rgba(101,29,50,0.05) 0%, transparent 36%), linear-gradient(165deg, #FEFDFB 0%, #FCFBF7 54%, #F4F1EA 100%)',display:'flex',fontFamily:"'Jost',sans-serif"}}>
+    <div className="vv-subadmin" style={{minHeight:'100vh',background:'radial-gradient(circle at 14% 8%, rgba(198,161,91,0.10) 0%, transparent 30%), radial-gradient(circle at 88% 18%, rgba(101,29,50,0.05) 0%, transparent 36%), linear-gradient(165deg, #FEFDFB 0%, #FCFBF7 54%, #F4F1EA 100%)',display:'flex',fontFamily:"'Jost',sans-serif"}}>
       <div className="pattern-overlay"/>
       
       {/* ── SIDEBAR ── */}
@@ -279,23 +287,27 @@ export default function SubAdminPage() {
             style={{border:'none',width:'100%',textAlign:'left',display:'flex',alignItems:'center',
               gap:'11px',padding:'10px 12px',borderRadius:'11px',cursor:'pointer',
               fontSize:'13.5px',fontWeight:active?600:500,fontFamily:"'Jost',sans-serif",
-              position:'relative',transition:'background 0.2s, color 0.2s',
+              position:'relative',transition:'background 0.25s var(--ease-standard), color 0.25s var(--ease-standard), transform 0.15s var(--ease-standard)',
               background:active?'rgba(255,255,255,0.95)':'transparent',
               color:active?'#651D32':'#5C554D',
               boxShadow:active?'0 4px 14px rgba(101,29,50,0.1)':'none'}}
-            onMouseEnter={e=>{ if(!active) e.currentTarget.style.background='rgba(255,255,255,0.55)' }}
-            onMouseLeave={e=>{ if(!active) e.currentTarget.style.background='transparent' }}>
+            onMouseEnter={e=>{ if(!active) e.currentTarget.style.background='rgba(255,255,255,0.55)'; e.currentTarget.style.transform='translateX(2px)' }}
+            onMouseLeave={e=>{ if(!active) e.currentTarget.style.background='transparent'; e.currentTarget.style.transform='translateX(0)' }}>
             {active && (
-              <span style={{position:'absolute',left:0,top:'18%',bottom:'18%',width:'3px',
-                borderRadius:'0 3px 3px 0',background:'linear-gradient(180deg,#651D32,#C6A15B)'}}/>
+              <span className="scale-in" style={{position:'absolute',left:0,top:'18%',bottom:'18%',width:'3px',
+                borderRadius:'0 3px 3px 0',background:'linear-gradient(180deg,#651D32,#C6A15B)',transformOrigin:'center'}}/>
             )}
             <span style={{width:'28px',height:'28px',borderRadius:'8px',flexShrink:0,
               display:'flex',alignItems:'center',justifyContent:'center',fontSize:'14px',
+              transition:'background 0.25s var(--ease-standard), transform 0.25s var(--ease-spring)',
+              transform:active?'scale(1.06)':'scale(1)',
               background:active?'rgba(198,161,91,0.18)':'rgba(101,29,50,0.06)'}}>{item.icon}</span>
             <span style={{flex:1}}>{item.label}</span>
             {item.badge>0&&(
               <span style={{fontSize:'10px',fontWeight:700,padding:'1px 7px',borderRadius:'99px',
-                background:'rgba(220,38,38,0.85)',color:'#fff'}}>{item.badge}</span>
+                background:'rgba(220,38,38,0.85)',color:'#fff',
+                animation:'bell-pulse-ring 2.4s ease-out infinite',
+                ['--bell-pulse-color' as any]:'rgba(220,38,38,0.45)'}}>{item.badge}</span>
             )}
           </button>
           )
@@ -343,10 +355,10 @@ export default function SubAdminPage() {
           </button>
 
           {showProfile&&(
-            <div style={{position:'absolute',bottom:'90px',left:'12px',right:'12px',
+            <div className="scale-in" style={{position:'absolute',bottom:'90px',left:'12px',right:'12px',
               background:'linear-gradient(145deg, rgba(255,255,255,0.98) 0%, rgba(244,241,234,0.98) 100%)',backdropFilter:'blur(20px)',
               border:'1px solid rgba(101,29,50,0.2)',borderRadius:'14px',padding:'16px',zIndex:100,
-              boxShadow:'0 20px 60px rgba(101,29,50,0.2)'}}>
+              boxShadow:'0 20px 60px rgba(101,29,50,0.2)',transformOrigin:'bottom center'}}>
               <div style={{textAlign:'center',marginBottom:'14px'}}>
                 <div style={{width:'56px',height:'56px',borderRadius:'50%',margin:'0 auto 8px',
                   background:'linear-gradient(135deg,#7A2740,#651D32)',
@@ -398,12 +410,14 @@ export default function SubAdminPage() {
             <h1 style={{fontFamily:"'Cormorant Garamond',serif",fontSize:'26px',fontWeight:400,
               background:'linear-gradient(135deg,#651D32,#4E1626)',WebkitBackgroundClip:'text',
               WebkitTextFillColor:'transparent',backgroundClip:'text',lineHeight:1.2}}>
+              {section==='overview'&&'System Overview'}
               {section==='kyc'&&'KYC Review Queue'}
               {section==='reported'&&'Reported Users'}
               {section==='users'&&'All Users'}
               {section==='matches'&&'Match Review'}
             </h1>
             <p style={{fontSize:'12px',color:'#5C554D',marginTop:'2px',fontWeight:300}}>
+              {section==='overview'&&'What’s happening across the platform, at a glance'}
               {section==='kyc'&&'Review and verify identity documents'}
               {section==='reported'&&'Investigate flagged profiles and incidents'}
               {section==='users'&&'Manage all registered users and their roles'}
@@ -464,13 +478,17 @@ export default function SubAdminPage() {
           )}
         </header>
 
-        <div style={{flex:1,overflow:'auto',padding:'20px 28px'}}>
+        <div key={section} className="vv-subadmin-section" style={{flex:1,overflow:'auto',padding:'20px 28px'}}>
+          {/* ════ OVERVIEW SECTION ════ */}
+          {section==='overview'&&<OverviewPanel/>}
+
           {/* ════ KYC SECTION ════ */}
           {section==='kyc'&&(<>
             <div style={{display:'grid',gridTemplateColumns:'repeat(4,1fr)',gap:'12px',marginBottom:'20px'}}>
               {[['All',kycCounts.all,'rgba(101,29,50,0.8)'],['Pending',kycCounts.pending,'rgba(234,88,12,0.8)'],
-                ['Approved',kycCounts.approved,'rgba(34,197,94,0.7)'],['Rejected',kycCounts.rejected,'rgba(220,38,38,0.7)']].map(([l,v,c])=>(
-                <div key={String(l)} style={{background:'rgba(255,255,255,0.7)',border:'1px solid rgba(101,29,50,0.15)',
+                ['Approved',kycCounts.approved,'rgba(34,197,94,0.7)'],['Rejected',kycCounts.rejected,'rgba(220,38,38,0.7)']].map(([l,v,c],idx)=>(
+                <div key={String(l)} className="stagger-item hover-lift" style={{animationDelay:`${idx*50}ms`,
+                  background:'rgba(255,255,255,0.7)',border:'1px solid rgba(101,29,50,0.15)',
                   borderRadius:'12px',padding:'14px 16px',display:'flex',alignItems:'center',justifyContent:'space-between'}}>
                   <span style={{fontSize:'12px',color:'#5C554D',fontWeight:400}}>{l}</span>
                   <span style={{fontFamily:"'Cormorant Garamond',serif",fontSize:'26px',color:String(c),fontWeight:300}}>{v}</span>
@@ -498,11 +516,15 @@ export default function SubAdminPage() {
               <div style={{padding:'40px',textAlign:'center',color:'#5C554D',fontSize:'13px'}}>No documents found</div>
             ) : (
             <div style={{display:'flex',flexDirection:'column',gap:'10px'}}>
-              {visibleKyc.map(entry=>(
+              {visibleKyc.map((entry,idx)=>(
                 <div key={entry.id} onClick={()=>setExpanded(expanded===entry.id?null:entry.id)}
-                  style={{background:'rgba(255,255,255,0.72)',border:`1px solid ${expanded===entry.id?'rgba(101,29,50,0.3)':'rgba(101,29,50,0.12)'}`,
-                    borderRadius:'14px',overflow:'hidden',cursor:'pointer',transition:'all 0.2s',
-                    boxShadow:expanded===entry.id?'0 0 24px rgba(101,29,50,0.12)':'none'}}>
+                  className="stagger-item" style={{animationDelay:`${Math.min(idx,10)*35}ms`,
+                    background:'rgba(255,255,255,0.72)',border:`1px solid ${expanded===entry.id?'rgba(101,29,50,0.3)':'rgba(101,29,50,0.12)'}`,
+                    borderRadius:'14px',overflow:'hidden',cursor:'pointer',
+                    transition:'border-color 0.25s var(--ease-standard), box-shadow 0.25s var(--ease-standard), transform 0.2s var(--ease-standard)',
+                    boxShadow:expanded===entry.id?'0 0 24px rgba(101,29,50,0.12)':'none'}}
+                  onMouseEnter={e=>{ if(expanded!==entry.id) e.currentTarget.style.transform='translateY(-1px)' }}
+                  onMouseLeave={e=>{ e.currentTarget.style.transform='translateY(0)' }}>
                   <div style={{padding:'14px 18px',display:'flex',alignItems:'center',gap:'12px'}}>
                     <div style={{width:'40px',height:'40px',borderRadius:'50%',flexShrink:0,
                       display:'flex',alignItems:'center',justifyContent:'center',
@@ -530,7 +552,7 @@ export default function SubAdminPage() {
                   </div>
 
                   {expanded===entry.id&&(
-                    <div style={{padding:'0 18px 16px',borderTop:'1px solid rgba(101,29,50,0.1)'}}>
+                    <div className="fade-in-up" style={{padding:'0 18px 16px',borderTop:'1px solid rgba(101,29,50,0.1)'}}>
                       <p style={{fontSize:'11px',color:'#5C554D',marginBottom:'10px',marginTop:'12px',letterSpacing:'0.1em',textTransform:'uppercase'}}>Documents submitted</p>
                       <div style={{display:'flex',flexWrap:'wrap',gap:'8px',marginBottom:'14px'}}>
                         {entry.documentUrl ? (
@@ -609,10 +631,11 @@ export default function SubAdminPage() {
               <div style={{padding:'40px',textAlign:'center',color:'#5C554D',fontSize:'13px'}}>No reports found</div>
             ) : (
             <div style={{display:'flex',flexDirection:'column',gap:'10px'}}>
-              {visibleReports.map(r=>{
+              {visibleReports.map((r,idx)=>{
                 const busy = reportActionLoading === r.id
                 return (
-                <div key={r.id} style={{background:'rgba(255,255,255,0.72)',border:'1px solid rgba(101,29,50,0.12)',borderRadius:'14px',padding:'18px 20px'}}>
+                <div key={r.id} className="stagger-item hover-lift" style={{animationDelay:`${Math.min(idx,10)*35}ms`,
+                  background:'rgba(255,255,255,0.72)',border:'1px solid rgba(101,29,50,0.12)',borderRadius:'14px',padding:'18px 20px'}}>
                   <div style={{display:'flex',alignItems:'flex-start',gap:'12px'}}>
                     <div style={{width:'38px',height:'38px',borderRadius:'50%',flexShrink:0,
                       background:reportStatusBg[r.status] ?? reportStatusBg.open,border:`1px solid ${(reportStatusColor[r.status] ?? reportStatusColor.open)}40`,
@@ -676,8 +699,12 @@ export default function SubAdminPage() {
                     const fullName = `${u.first_name} ${u.last_name}`.trim() || u.email
                     const busy = userActionLoading === u.id
                     return (
-                    <tr key={u.id} style={{borderBottom:'1px solid rgba(101,29,50,0.08)',
-                      background:i%2===0?'transparent':'rgba(244,241,234,0.55)'}}>
+                    <tr key={u.id} className="stagger-item" style={{animationDelay:`${Math.min(i,12)*30}ms`,
+                      borderBottom:'1px solid rgba(101,29,50,0.08)',
+                      transition:'background 0.15s var(--ease-standard)',
+                      background:i%2===0?'transparent':'rgba(244,241,234,0.55)'}}
+                      onMouseEnter={e=>{ e.currentTarget.style.background='rgba(198,161,91,0.08)' }}
+                      onMouseLeave={e=>{ e.currentTarget.style.background=i%2===0?'transparent':'rgba(244,241,234,0.55)' }}>
                       <td style={{padding:'12px 16px'}}>
                         <div style={{display:'flex',alignItems:'center',gap:'10px'}}>
                           <div style={{width:'32px',height:'32px',borderRadius:'50%',flexShrink:0,
@@ -709,7 +736,7 @@ export default function SubAdminPage() {
                           <button onClick={()=>setViewUser(u)}
                             style={{padding:'4px 10px',borderRadius:'6px',fontSize:'10px',cursor:'pointer',fontFamily:"'Jost',sans-serif",
                             background:'rgba(255,255,255,0.86)',border:'1px solid rgba(101,29,50,0.2)',color:'#5C554D'}}>View</button>
-                          <button disabled={busy} onClick={()=>handleSuspendReinstate(u)}
+                          <button disabled={busy} onClick={()=>u.is_active ? setSuspendTarget(u) : handleSuspendReinstate(u)}
                             style={{padding:'4px 10px',borderRadius:'6px',fontSize:'10px',cursor:busy?'wait':'pointer',fontFamily:"'Jost',sans-serif",
                             opacity:busy?0.5:1,
                             background:u.is_active?'rgba(220,38,38,0.08)':'rgba(34,197,94,0.08)',
@@ -748,53 +775,86 @@ export default function SubAdminPage() {
               const inCoupleRoom = filteredMatches.filter(m => m.couple_status !== 'confirmed')
               const alreadyMatched = filteredMatches.filter(m => m.couple_status === 'confirmed')
 
-              const renderRow = (m: any) => (
-                <div key={m.id} style={{ background: 'rgba(255,255,255,0.72)', border: '1px solid rgba(101,29,50,0.12)', borderRadius: '14px', padding: '18px 20px' }}>
-                  <div style={{ flex: 1, minWidth: '220px' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '4px', flexWrap: 'wrap' }}>
-                      <span style={{ fontSize: '14px', fontWeight: 500, color: '#2E2B2B' }}>
-                        {m.seeker_name || 'User'} ➔ {m.matched_partner_name || 'Matched Profile'}
+              const statusPill = (m: any) => {
+                if (m.couple_status === 'confirmed') return <Pill label="Confirmed Couple" color="rgba(101,29,50,0.9)" bg="rgba(101,29,50,0.08)" />
+                if (m.couple_status === 'pending')   return <Pill label="Awaiting Confirmation" color="rgba(198,161,91,0.9)" bg="rgba(198,161,91,0.12)" />
+                return <Pill label="Not in Couple Room" color="rgba(148,163,184,0.9)" bg="rgba(148,163,184,0.08)" />
+              }
+
+              const renderCard = (m: any, idx: number) => (
+                <div key={m.id} className="stagger-item hover-lift" style={{ animationDelay: `${idx * 40}ms`,
+                  background: 'rgba(255,255,255,0.78)', border: '1px solid rgba(101,29,50,0.12)', borderRadius: '16px',
+                  padding: '18px', display: 'flex', flexDirection: 'column', gap: '14px' }}>
+
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '10px' }}>
+                    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '6px', flex: 1, minWidth: 0 }}>
+                      <div style={{ width: '42px', height: '42px', borderRadius: '50%', flexShrink: 0,
+                        background: 'linear-gradient(135deg,rgba(122,39,64,0.9),rgba(101,29,50,0.95))',
+                        display: 'flex', alignItems: 'center', justifyContent: 'center',
+                        fontSize: '14px', fontWeight: 600, color: '#fff' }}>
+                        {initialsOf(m.seeker_name || 'U', '')}
+                      </div>
+                      <span style={{ fontSize: '12px', fontWeight: 500, color: '#2E2B2B', textAlign: 'center',
+                        overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: '100%' }}>
+                        {m.seeker_name || 'User'}
                       </span>
-                      <Pill label="Paid" color="rgba(34,197,94,0.8)" bg="rgba(34,197,94,0.08)" />
-                      {m.couple_status === 'confirmed' && (
-                        <Pill label="Confirmed Couple" color="rgba(101,29,50,0.9)" bg="rgba(101,29,50,0.08)" />
-                      )}
-                      {m.couple_status === 'pending' && (
-                        <Pill label="Awaiting Confirmation" color="rgba(198,161,91,0.9)" bg="rgba(198,161,91,0.12)" />
-                      )}
-                      {m.couple_status === 'none' && (
-                        <Pill label="Not in Couple Room" color="rgba(148,163,184,0.9)" bg="rgba(148,163,184,0.08)" />
-                      )}
                     </div>
-                    <div style={{ fontSize: '11px', color: '#5C554D' }}>
-                      Amount: LKR {m.amount || '0.00'} · Ref: {m.transaction_reference || 'N/A'}
+
+                    <span style={{ fontSize: '16px', color: '#C6A15B', flexShrink: 0, marginTop: '-18px' }}>➔</span>
+
+                    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '6px', flex: 1, minWidth: 0 }}>
+                      <div style={{ width: '42px', height: '42px', borderRadius: '50%', flexShrink: 0,
+                        background: 'linear-gradient(135deg,rgba(198,161,91,0.9),rgba(155,125,63,0.95))',
+                        display: 'flex', alignItems: 'center', justifyContent: 'center',
+                        fontSize: '14px', fontWeight: 600, color: '#fff' }}>
+                        {initialsOf(m.matched_partner_name || 'M', '')}
+                      </div>
+                      <span style={{ fontSize: '12px', fontWeight: 500, color: '#2E2B2B', textAlign: 'center',
+                        overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: '100%' }}>
+                        {m.matched_partner_name || 'Matched Profile'}
+                      </span>
                     </div>
                   </div>
+
+                  <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', justifyContent: 'center' }}>
+                    <Pill label="Paid" color="rgba(34,197,94,0.8)" bg="rgba(34,197,94,0.08)" />
+                    {statusPill(m)}
+                  </div>
+
+                  <div style={{ borderTop: '1px solid rgba(101,29,50,0.1)', paddingTop: '10px',
+                    display: 'flex', justifyContent: 'space-between', fontSize: '11px', color: '#5C554D' }}>
+                    <span>LKR {m.amount || '0.00'}</span>
+                    <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: '55%' }}>
+                      Ref: {m.transaction_reference || 'N/A'}
+                    </span>
+                  </div>
+                </div>
+              )
+
+              const cardGrid = (rows: any[]) => (
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: '14px' }}>
+                  {rows.map(renderCard)}
                 </div>
               )
 
               return (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '28px' }}>
                   <div>
-                    <h3 style={{ fontSize: '13px', fontWeight: 600, color: '#651D32', marginBottom: '10px', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+                    <h3 style={{ fontSize: '13px', fontWeight: 600, color: '#651D32', marginBottom: '12px', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
                       🏠 In Couple Room ({inCoupleRoom.length})
                     </h3>
                     {inCoupleRoom.length === 0 ? (
                       <div style={{ padding: '20px', textAlign: 'center', color: '#5C554D', fontSize: '12px' }}>Nobody currently in the Couple Room.</div>
-                    ) : (
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>{inCoupleRoom.map(renderRow)}</div>
-                    )}
+                    ) : cardGrid(inCoupleRoom)}
                   </div>
 
                   <div>
-                    <h3 style={{ fontSize: '13px', fontWeight: 600, color: '#651D32', marginBottom: '10px', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+                    <h3 style={{ fontSize: '13px', fontWeight: 600, color: '#651D32', marginBottom: '12px', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
                       💍 Already Matched ({alreadyMatched.length})
                     </h3>
                     {alreadyMatched.length === 0 ? (
                       <div style={{ padding: '20px', textAlign: 'center', color: '#5C554D', fontSize: '12px' }}>No confirmed couples yet.</div>
-                    ) : (
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>{alreadyMatched.map(renderRow)}</div>
-                    )}
+                    ) : cardGrid(alreadyMatched)}
                   </div>
                 </div>
               )
@@ -805,9 +865,9 @@ export default function SubAdminPage() {
 
       {/* ── VIEW USER MODAL ── */}
       {viewUser && (
-        <div onClick={()=>setViewUser(null)} style={{position:'fixed',inset:0,background:'rgba(46,43,43,0.45)',
+        <div onClick={()=>setViewUser(null)} className="fade-in" style={{position:'fixed',inset:0,background:'rgba(46,43,43,0.45)',
           backdropFilter:'blur(4px)',display:'flex',alignItems:'center',justifyContent:'center',zIndex:200}}>
-          <div onClick={e=>e.stopPropagation()} style={{width:'420px',maxWidth:'90vw',
+          <div onClick={e=>e.stopPropagation()} className="scale-in" style={{width:'420px',maxWidth:'90vw',
             background:'linear-gradient(145deg, rgba(255,255,255,0.98) 0%, rgba(244,241,234,0.98) 100%)',border:'1px solid rgba(101,29,50,0.2)',
             borderRadius:'16px',padding:'24px',boxShadow:'0 24px 70px rgba(101,29,50,0.22)'}}>
             <div style={{display:'flex',alignItems:'center',gap:'14px',marginBottom:'18px'}}>
@@ -831,6 +891,10 @@ export default function SubAdminPage() {
                 ['Phone', viewUser.phone || '—'],
                 ['Joined', formatDate(viewUser.date_joined)],
                 ['Account status', viewUser.is_active ? 'Active' : 'Suspended'],
+                ...(!viewUser.is_active ? [[
+                  'Suspended until',
+                  viewUser.suspended_until ? formatDate(viewUser.suspended_until) : 'Permanent',
+                ]] : []),
               ].map(([label, val])=>(
                 <div key={label} style={{display:'flex',justifyContent:'space-between',fontSize:'13px'}}>
                   <span style={{color:'#5C554D'}}>{label}</span>
@@ -842,11 +906,64 @@ export default function SubAdminPage() {
         </div>
       )}
 
+      {/* ── SUSPEND DURATION MODAL ── */}
+      {suspendTarget && (
+        <div onClick={()=>setSuspendTarget(null)} className="fade-in" style={{position:'fixed',inset:0,background:'rgba(46,43,43,0.45)',
+          backdropFilter:'blur(4px)',display:'flex',alignItems:'center',justifyContent:'center',zIndex:200}}>
+          <div onClick={e=>e.stopPropagation()} className="scale-in" style={{width:'380px',maxWidth:'90vw',
+            background:'linear-gradient(145deg, rgba(255,255,255,0.98) 0%, rgba(244,241,234,0.98) 100%)',border:'1px solid rgba(101,29,50,0.2)',
+            borderRadius:'16px',padding:'24px',boxShadow:'0 24px 70px rgba(101,29,50,0.22)'}}>
+            <div style={{fontFamily:"'Cormorant Garamond',serif",fontSize:'20px',color:'#651D32',marginBottom:'4px'}}>
+              Suspend user
+            </div>
+            <div style={{fontSize:'12px',color:'#5C554D',marginBottom:'16px'}}>
+              {`${suspendTarget.first_name} ${suspendTarget.last_name}`.trim() || suspendTarget.email} · {suspendTarget.email}
+            </div>
+            <div className="gold-rule" style={{marginBottom:'16px'}}/>
+            <p style={{fontSize:'11px',color:'#5C554D',marginBottom:'10px',letterSpacing:'0.1em',textTransform:'uppercase'}}>
+              Choose duration
+            </p>
+            <div style={{display:'flex',flexDirection:'column',gap:'8px',marginBottom:'20px'}}>
+              {([
+                ['1 day', 1],
+                ['7 days', 7],
+                ['30 days', 30],
+                ['Permanent', null],
+              ] as const).map(([label, days], idx)=>(
+                <button key={label}
+                  disabled={userActionLoading===suspendTarget.id}
+                  className="stagger-item"
+                  style={{animationDelay:`${idx*45}ms`,
+                    width:'100%',textAlign:'left',padding:'10px 14px',borderRadius:'10px',cursor:'pointer',
+                    fontFamily:"'Jost',sans-serif",fontSize:'13px',color:'#2E2B2B',
+                    background:'rgba(255,255,255,0.86)',border:'1px solid rgba(101,29,50,0.18)',
+                    transition:'background 0.15s, transform 0.15s var(--ease-standard)'}}
+                  onClick={async ()=>{
+                    const target = suspendTarget
+                    setSuspendTarget(null)
+                    await handleSuspendReinstate(target, days)
+                  }}
+                  onMouseEnter={e=>{ e.currentTarget.style.background='rgba(220,38,38,0.06)'; e.currentTarget.style.transform='translateX(2px)' }}
+                  onMouseLeave={e=>{ e.currentTarget.style.background='rgba(255,255,255,0.86)'; e.currentTarget.style.transform='translateX(0)' }}>
+                  {label}
+                </button>
+              ))}
+            </div>
+            <button onClick={()=>setSuspendTarget(null)} style={{width:'100%',
+              padding:'9px',borderRadius:'9px',background:'rgba(101,29,50,0.06)',
+              border:'1px solid rgba(101,29,50,0.2)',color:'#5C554D',
+              fontSize:'12px',cursor:'pointer',fontFamily:"'Jost',sans-serif"}}>
+              Cancel
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* ── VIEW KYC SUBMISSION MODAL ── */}
       {viewKyc && (
-        <div onClick={()=>setViewKyc(null)} style={{position:'fixed',inset:0,background:'rgba(46,43,43,0.45)',
+        <div onClick={()=>setViewKyc(null)} className="fade-in" style={{position:'fixed',inset:0,background:'rgba(46,43,43,0.45)',
           backdropFilter:'blur(4px)',display:'flex',alignItems:'center',justifyContent:'center',zIndex:200,padding:'20px'}}>
-          <div onClick={e=>e.stopPropagation()} style={{width:'480px',maxWidth:'90vw',maxHeight:'85vh',overflowY:'auto',
+          <div onClick={e=>e.stopPropagation()} className="scale-in" style={{width:'480px',maxWidth:'90vw',maxHeight:'85vh',overflowY:'auto',
             background:'linear-gradient(145deg, rgba(255,255,255,0.98) 0%, rgba(244,241,234,0.98) 100%)',border:'1px solid rgba(101,29,50,0.2)',
             borderRadius:'16px',padding:'24px',boxShadow:'0 24px 70px rgba(101,29,50,0.22)'}}>
             <div style={{display:'flex',alignItems:'center',gap:'14px',marginBottom:'18px'}}>
