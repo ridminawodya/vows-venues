@@ -219,19 +219,19 @@ class MatchCardSerializer(serializers.ModelSerializer):
         if not request or not hasattr(request.user, 'profile'):
             return 0
         me = request.user.profile
-        mr = MatchResult.objects.filter(profile_a=me, profile_b=obj).first()
-        if mr:
-            return float(mr.overall_score)
 
-        # Prefer the richer matchmaking-trial algorithm when both sides
-        # have a linked trial record (profiles.Profile.source_personal_info
-        # — set for anyone who came through the trial flow, which is
-        # everyone in the current seed data). This is the same weighted
-        # partial-credit algorithm matchmaking/dashboard shows during the
-        # anonymous pre-registration trial, so a registered user's real
-        # compatibility score is computed with real preference data
-        # instead of the mostly-empty HardConstraint/SoftPreference tables
-        # below (which most profiles never configure).
+        # Prefer the richer matchmaking-trial algorithm when both sides have
+        # a linked trial record (profiles.Profile.source_personal_info — set
+        # for anyone who came through the trial flow, which is everyone in
+        # the current seed data). This is checked FIRST, ahead of the
+        # MatchResult cache below: that cache is never populated in normal
+        # operation (recompute_matches_for_user is an async task nobody
+        # actually triggers in this environment — see matching/tasks.py), so
+        # a stale row left over from a one-off manual /recompute/ call could
+        # otherwise show a different, out-of-date percentage than the one
+        # this same pair would get computed fresh right now — the exact
+        # "two different numbers for the same person" inconsistency this
+        # ordering avoids.
         my_trial = getattr(me, 'source_personal_info', None)
         candidate_trial = getattr(obj, 'source_personal_info', None)
         if my_trial and candidate_trial:
@@ -243,10 +243,13 @@ class MatchCardSerializer(serializers.ModelSerializer):
             except Exception:
                 pass
 
-        # No cached MatchResult yet — recompute_matches_for_user is an async
-        # task nobody actually triggers in this environment, so the cache
-        # table is effectively always empty and every card would otherwise
-        # show a misleading 0% match. Compute live instead as a fallback.
+        mr = MatchResult.objects.filter(profile_a=me, profile_b=obj).first()
+        if mr:
+            return float(mr.overall_score)
+
+        # No trial data on one/both sides and no cached MatchResult — compute
+        # live via MatchEngine (profile/constraint based) as a last resort,
+        # rather than showing a misleading 0% match.
         try:
             from matching.engine import MatchEngine
             result = MatchEngine().score_pair(me, obj)
