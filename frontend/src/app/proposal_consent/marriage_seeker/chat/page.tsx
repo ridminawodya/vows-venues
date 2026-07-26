@@ -131,9 +131,6 @@ export default function ChatPage() {
               <p className="text-sm font-bold truncate">
                 {c.other_user ? `${c.other_user.first_name} ${c.other_user.last_name}` : "Unknown"}
               </p>
-              {c.last_message && (
-                <p className="text-xs opacity-70 truncate mt-0.5">{c.last_message.content}</p>
-              )}
               {c.unread_count > 0 && (
                 <span className="inline-block mt-1 text-[10px] font-black px-2 py-0.5 rounded-full bg-red-500 text-white">
                   {c.unread_count}
