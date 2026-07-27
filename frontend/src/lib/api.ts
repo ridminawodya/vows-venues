@@ -39,6 +39,15 @@ const PUBLIC_ENDPOINTS = [
   '/token/refresh/',
 ]
 
+// Set true the first time this session actually attaches a token to a
+// request. Distinct from checking the per-request Authorization header at
+// error time: if an earlier 401 in the same burst already cleared
+// access_token from localStorage, later requests in that burst would have
+// gone out with no header and look "anonymous" even though this was a real,
+// now-expired session — this flag remembers that a token was seen so the
+// login redirect still fires for the rest of the burst.
+let hadStoredTokenThisSession = false
+
 // Access tokens are short-lived (60 min) — this silently exchanges the
 // stored refresh_token for a new access token so a long-idle tab doesn't
 // just die with 401s. Shared across concurrent 401s via `inflight` so a
@@ -76,7 +85,7 @@ function clearSessionAndRedirect(hadAuthHeader: boolean) {
   if (typeof window === 'undefined') return
   localStorage.removeItem('access_token')
   localStorage.removeItem('refresh_token')
-  if (hadAuthHeader && !window.location.pathname.startsWith('/registration/login')) {
+  if ((hadAuthHeader || hadStoredTokenThisSession) && !window.location.pathname.startsWith('/registration/login')) {
     window.location.href = '/registration/login'
   }
 }
@@ -88,7 +97,10 @@ axiosClient.interceptors.request.use(config => {
     const token = typeof window !== 'undefined'
       ? localStorage.getItem('access_token')
       : null
-    if (token) config.headers.Authorization = `Bearer ${token}`
+    if (token) {
+      config.headers.Authorization = `Bearer ${token}`
+      hadStoredTokenThisSession = true
+    }
   }
   return config
 })
@@ -118,18 +130,15 @@ axiosClient.interceptors.response.use(
     }
 
     if (err.response?.status === 401 && typeof window !== 'undefined') {
-      // Only treat this as "your session expired" if THIS request actually
-      // carried a token. A 401 with no Authorization header just means an
+      // Only treat this as "your session expired" if a token was involved:
+      // either THIS request carried one, or an earlier request this session
+      // did (hadStoredTokenThisSession) — covers the case where an earlier
+      // 401 in the same burst already cleared access_token, which would
+      // otherwise make this request look anonymous and swallow the redirect.
+      // A 401 with no token anywhere in the session just means an
       // anonymous/public page hit a protected endpoint — not something to
       // redirect for (that would infinite-loop: hard reload remounts the
       // app, which re-fires the same anonymous call).
-      //
-      // Deliberately checked on the *request*, not by re-reading
-      // localStorage here — by this point the token may already have been
-      // cleared by an earlier failed request in the same polling burst,
-      // which would make every later 401 in that burst look "anonymous"
-      // and silently swallow the redirect instead of sending the user
-      // back to login.
       const hadAuthHeader = !!(original?.headers as Record<string, unknown> | undefined)?.Authorization
       clearSessionAndRedirect(hadAuthHeader)
     }
