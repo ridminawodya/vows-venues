@@ -6,6 +6,7 @@ from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.parsers import MultiPartParser, FormParser
+from rest_framework.exceptions import NotFound
 from django.db.models import Q
 from django.utils import timezone
 from profiles.models import Profile, HardConstraint, SoftPreference, Horoscope, MatchResult, MatchInterest
@@ -13,6 +14,19 @@ from profiles.serializers import (ProfileSerializer, HardConstraintSerializer, S
 from matching.engine import MatchEngine
 from matching.tasks import recompute_matches_for_user
 from payments.models import Payment
+
+
+def _get_profile_or_404(user):
+    """
+    request.user.profile raises RelatedObjectDoesNotExist (uncaught -> 500)
+    for accounts that haven't completed matchmaking registration yet (e.g.
+    wedding-only signups, or mid-registration). Every view below needs the
+    caller to have a Profile row, so surface that as a clean 404 instead.
+    """
+    try:
+        return user.profile
+    except Profile.DoesNotExist:
+        raise NotFound('Complete your matchmaking profile before accessing this.')
 
 # Mirrors MatchInterest.contact_unlocked (a Python property, so not
 # filterable directly) as a DB-level Q so "is this profile currently
@@ -39,7 +53,7 @@ class ProfileDetailView(generics.RetrieveUpdateAPIView):
     permission_classes = [IsAuthenticated]
 
     def get_object(self):
-        return self.request.user.profile
+        return _get_profile_or_404(self.request.user)
 
     def perform_update(self, serializer):
         serializer.save()
@@ -73,10 +87,10 @@ class HardConstraintViewSet(viewsets.ModelViewSet):
     permission_classes = [IsAuthenticated]
 
     def get_queryset(self):
-        return HardConstraint.objects.filter(profile=self.request.user.profile)
+        return HardConstraint.objects.filter(profile=_get_profile_or_404(self.request.user))
 
     def perform_create(self, serializer):
-        serializer.save(profile=self.request.user.profile)
+        serializer.save(profile=_get_profile_or_404(self.request.user))
 
 
 class SoftPreferenceViewSet(viewsets.ModelViewSet):
@@ -84,10 +98,10 @@ class SoftPreferenceViewSet(viewsets.ModelViewSet):
     permission_classes = [IsAuthenticated]
 
     def get_queryset(self):
-        return SoftPreference.objects.filter(profile=self.request.user.profile)
+        return SoftPreference.objects.filter(profile=_get_profile_or_404(self.request.user))
 
     def perform_create(self, serializer):
-        serializer.save(profile=self.request.user.profile)
+        serializer.save(profile=_get_profile_or_404(self.request.user))
 
 
 class HoroscopeView(generics.RetrieveUpdateAPIView):
@@ -96,7 +110,7 @@ class HoroscopeView(generics.RetrieveUpdateAPIView):
     parser_classes = [MultiPartParser, FormParser]  # needed to accept file uploads
 
     def get_object(self):
-        obj, _ = Horoscope.objects.get_or_create(profile=self.request.user.profile)
+        obj, _ = Horoscope.objects.get_or_create(profile=_get_profile_or_404(self.request.user))
         return obj
 
     def perform_update(self, serializer):
@@ -117,7 +131,7 @@ class MatchListView(generics.ListAPIView):
     permission_classes = [IsAuthenticated]
 
     def get_queryset(self):
-        profile = self.request.user.profile
+        profile = _get_profile_or_404(self.request.user)
         min_score = float(self.request.query_params.get('min_score', 0))
         return MatchResult.objects.filter(
             profile_a=profile, overall_score__gte=min_score
@@ -133,7 +147,7 @@ class MatchRecomputeView(APIView):
     permission_classes = [IsAuthenticated]
 
     def post(self, request):
-        recompute_matches_for_user.delay(request.user.profile.id)
+        recompute_matches_for_user.delay(_get_profile_or_404(request.user).id)
         return Response({'status': 'queued'}, status=status.HTTP_202_ACCEPTED)
 
 
@@ -150,7 +164,7 @@ class PoolSizeEstimateView(APIView):
     permission_classes = [IsAuthenticated]
 
     def post(self, request):
-        user = request.user.profile
+        user = _get_profile_or_404(request.user)
         draft = request.data.get('constraints', [])
         must_only = [c for c in draft if c.get('constraint_type') == 'must' and c.get('value')]
 
@@ -189,7 +203,7 @@ class TeaserCountView(APIView):
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
-        user = request.user.profile
+        user = _get_profile_or_404(request.user)
         opposite_gender = 'female' if user.gender == 'male' else 'male'
         count = Profile.objects.filter(gender=opposite_gender, is_verified=True).count()
         # Floor at a small minimum so a near-empty dev DB doesn't show "0 matches" and look broken.
@@ -240,7 +254,7 @@ class MatchCardFeedView(generics.ListAPIView):
     permission_classes = [IsAuthenticated]
  
     def get_queryset(self):
-        me = self.request.user.profile
+        me = _get_profile_or_404(self.request.user)
         paired_ids = _exclusively_paired_profile_ids()
         # Already exclusively paired (Couple Room, unconfirmed) with
         # someone — no one else should show up until that resolves.
@@ -318,6 +332,8 @@ class MatchInterestViewSet(viewsets.ModelViewSet):
         if str(target_id) == str(me.id):
             return Response({'error': 'Cannot express interest in yourself'}, status=400)
         target = get_object_or_404(Profile, pk=target_id)
+        if target.gender == me.gender:
+            return Response({'error': 'Matchmaking only supports opposite-gender interests'}, status=400)
 
         from wedding.models import CoupleProfile
         if CoupleProfile.objects.filter(
@@ -349,7 +365,7 @@ class MatchInterestViewSet(viewsets.ModelViewSet):
     @action(detail=True, methods=['patch'])
     def respond(self, request, pk=None):
         interest = self.get_object()
-        me = request.user.profile
+        me = _get_profile_or_404(request.user)
         if interest.target_id != me.id:
             return Response({'error': 'Only the recipient can respond to this request'}, status=403)
         action_value = request.data.get('action')
@@ -375,7 +391,7 @@ class MatchInterestViewSet(viewsets.ModelViewSet):
     @action(detail=True, methods=['post'])
     def withdraw(self, request, pk=None):
         interest = self.get_object()
-        me = request.user.profile
+        me = _get_profile_or_404(request.user)
         if interest.initiator_id != me.id:
             return Response({'error': 'Only the initiator can withdraw this request'}, status=403)
         interest.status = 'withdrawn'
@@ -393,7 +409,7 @@ class MatchInterestViewSet(viewsets.ModelViewSet):
         has walked away.
         """
         interest = self.get_object()
-        me = request.user.profile
+        me = _get_profile_or_404(request.user)
         if me.id not in (interest.initiator_id, interest.target_id):
             return Response({'error': 'Not part of this match'}, status=403)
         interest.status = 'withdrawn'
@@ -422,7 +438,7 @@ class MatchInterestViewSet(viewsets.ModelViewSet):
         call site to swap for a verified-callback flow.
         """
         interest = self.get_object()
-        me = request.user.profile
+        me = _get_profile_or_404(request.user)
         if interest.initiator_id != me.id:
             return Response({'error': 'Only the initiator can unlock this photo'}, status=403)
         if interest.status in ('declined', 'withdrawn'):

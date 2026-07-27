@@ -931,6 +931,7 @@ interface SoloRequestRecord {
 }
 
 export default function WeddingServicesPage() {
+  const router = useRouter();
   const { serviceMode } = useAppState();
   const isWeddingOnly = serviceMode === "wedding_only";
 
@@ -948,6 +949,17 @@ export default function WeddingServicesPage() {
     setLoading(true);
     try {
       const [cats, unlock] = await Promise.all([getServiceCategories(), getUnlockStatus()]);
+
+      // This page is reachable directly (bookmark, stale tab, back button),
+      // bypassing the dashboard router page's redirect logic. Matchmaking
+      // seekers without a confirmed couple don't belong here — send them to
+      // Couple Room, same rule the router page applies. Wedding-only
+      // signups never pair into a couple this way, so they're exempt.
+      if (!isWeddingOnly && !unlock.has_couple) {
+        router.replace("/proposal_consent/marriage_seeker/couple-room");
+        return;
+      }
+
       setCategories(cats);
       setStatus(unlock);
 
@@ -969,7 +981,7 @@ export default function WeddingServicesPage() {
     } finally {
       setLoading(false);
     }
-  }, [isWeddingOnly]);
+  }, [isWeddingOnly, router]);
 
   useEffect(() => {
     loadData();

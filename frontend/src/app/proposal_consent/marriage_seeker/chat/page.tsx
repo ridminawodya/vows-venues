@@ -19,10 +19,18 @@ import {
   ConversationSummary,
   ChatMessage,
 } from "../lib/matchApi";
+import apiInstance from "@/lib/api";
 
 export default function ChatPage() {
   const searchParams = useSearchParams();
   const preselectedId = searchParams.get("conversation");
+  // Not read from useAuthStore: /auth/login/ never actually returns a
+  // `user` object (issue_tokens() returns flat {access, refresh, role,
+  // name, email, profile_complete}), so setAuth's `user` argument is
+  // always undefined and the store's user.id is never populated. /auth/me/
+  // is the same source of truth other pages in this app already use
+  // (AppStateContext, marriage_seeker/page.tsx) for this reason.
+  const [myUserId, setMyUserId] = useState<number | null>(null);
 
   const [conversations, setConversations] = useState<ConversationSummary[]>([]);
   const [activeId, setActiveId] = useState<string | null>(preselectedId);
@@ -31,6 +39,13 @@ export default function ChatPage() {
   const [loading, setLoading] = useState(true);
   const [sending, setSending] = useState(false);
   const bottomRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    apiInstance
+      .get("/auth/me/")
+      .then((res) => setMyUserId(res.data.id))
+      .catch(() => setMyUserId(null));
+  }, []);
 
   useEffect(() => {
     async function load() {
@@ -148,12 +163,25 @@ export default function ChatPage() {
             </p>
           </div>
 
-          <div className="flex-1 overflow-y-auto p-4 space-y-3 min-h-[320px] max-h-[480px]">
-            {messages.map((m) => (
-              <div key={m.id} className="max-w-[75%] p-3 rounded-xl text-sm" style={{ background: "var(--bg-card)", color: "var(--text-primary)" }}>
-                {m.content}
-              </div>
-            ))}
+          <div className="flex-1 overflow-y-auto p-4 space-y-2 min-h-[320px] max-h-[480px]">
+            {messages.map((m) => {
+              const mine = myUserId != null && String(m.sender_id) === String(myUserId);
+              return (
+                <div key={m.id} className={`flex ${mine ? "justify-end" : "justify-start"}`}>
+                  <div
+                    className="max-w-[75%] p-3 rounded-xl text-sm"
+                    style={{
+                      background: mine ? "var(--purple)" : "var(--bg-card)",
+                      color: mine ? "white" : "var(--text-primary)",
+                      borderTopRightRadius: mine ? 4 : undefined,
+                      borderTopLeftRadius: mine ? undefined : 4,
+                    }}
+                  >
+                    {m.content}
+                  </div>
+                </div>
+              );
+            })}
             <div ref={bottomRef} />
           </div>
 
