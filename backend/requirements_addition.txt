@@ -6,11 +6,32 @@
 # calculation cross-checked against an independent Swiss Ephemeris call.
 pyswisseph
 
-# NOT installable on Python 3.12 as of 2026-07-28: lightfm's setup.py
-# (last released 2020) hits `AttributeError: 'dict' object has no
-# attribute '__LIGHTFM_SETUP__'` under modern setuptools, and no
-# prebuilt wheel exists for any platform. collaborative.py's LightFM
-# usage was reviewed by hand and follows the correct API shape, but has
-# not been execution-tested. Needs either an older Python/setuptools
-# environment or a patched build to verify for real.
+# DO NOT INSTALL as of 2026-07-28 -- tried both options, both are broken:
+#
+# 1. `lightfm` (original, lyst/lightfm, last released 2020): fails to
+#    even build on Python 3.12. Its setup.py throws
+#    `AttributeError: 'dict' object has no attribute '__LIGHTFM_SETUP__'`
+#    under modern setuptools, and no prebuilt wheel exists for any platform.
+#
+# 2. `lightfm-next` (community fork, PyPI, explicitly advertised as
+#    Python 3.12-compatible, same `from lightfm import LightFM` API):
+#    installs and imports fine, but model.fit(..., loss='warp') --
+#    exactly what collaborative.py calls -- SEGFAULTS reliably (100%
+#    reproduction across repeated runs, small and larger datasets alike).
+#    Isolated the cause to loss='warp' specifically (loss='logistic'
+#    with the same data/features does not crash). This matches a
+#    long-standing, well-documented upstream WARP-loss segfault class
+#    in lyst/lightfm (e.g. github.com/lyst/lightfm/issues/117,
+#    duplicate-COO-entry crashes) that lightfm-next appears to have
+#    inherited rather than fixed. A segfault cannot be caught by
+#    Python's try/except, so this would crash the whole worker process
+#    running the nightly retrain Celery task, not just fail one request.
+#
+# collaborative.py's LightFM usage was reviewed by hand and follows the
+# correct API shape, but the actual training path (WARP loss) is
+# unsafe to run against either package as of this date. Options going
+# forward: wait for an upstream fix, patch the Cython source directly,
+# or switch collaborative.py to a different loss function / different
+# maintained library (e.g. `implicit`) -- not a matter of just installing
+# something.
 lightfm
