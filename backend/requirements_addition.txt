@@ -1,5 +1,16 @@
 # Optional dependencies for backend/matching/astrology.py and collaborative.py.
 # Both modules degrade to neutral fallbacks when these are missing, so they
 # are not in requirements.txt. Install to enable real horoscope/CF scoring.
+
+# Verified installable and correct on Python 3.12 (2026-07-28): Nakshatra
+# calculation cross-checked against an independent Swiss Ephemeris call.
 pyswisseph
+
+# NOT installable on Python 3.12 as of 2026-07-28: lightfm's setup.py
+# (last released 2020) hits `AttributeError: 'dict' object has no
+# attribute '__LIGHTFM_SETUP__'` under modern setuptools, and no
+# prebuilt wheel exists for any platform. collaborative.py's LightFM
+# usage was reviewed by hand and follows the correct API shape, but has
+# not been execution-tested. Needs either an older Python/setuptools
+# environment or a patched build to verify for real.
 lightfm
