@@ -1,7 +1,7 @@
 from django.db import models
 from django.core.validators import MinValueValidator, MaxValueValidator
 
-class PersonalInfo(models.fields.Model):
+class PersonalInfo(models.Model):
     GENDER_CHOICES = [('M', 'Male'), ('F', 'Female')]
     ROLE_CHOICES = [('G', 'Groom'), ('B', 'Bride')]
 
