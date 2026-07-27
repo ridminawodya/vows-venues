@@ -11,7 +11,7 @@ from django.db.models import Q
 from django.utils import timezone
 from profiles.models import Profile, HardConstraint, SoftPreference, Horoscope, MatchResult, MatchInterest
 from profiles.serializers import (ProfileSerializer, HardConstraintSerializer, SoftPreferenceSerializer,HoroscopeSerializer, MatchResultSerializer, UserActionSerializer,MatchInterestSerializer, MatchCardSerializer)
-from matching.engine import MatchEngine
+from matching.legacy_engine import MatchEngine
 from matching.tasks import recompute_matches_for_user
 from payments.models import Payment
 
