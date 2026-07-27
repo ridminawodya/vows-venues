@@ -1,37 +1,19 @@
-# Optional dependencies for backend/matching/astrology.py and collaborative.py.
-# Both modules degrade to neutral fallbacks when these are missing, so they
-# are not in requirements.txt. Install to enable real horoscope/CF scoring.
+# Optional dependency for backend/matching/astrology.py. Degrades to a
+# neutral fallback when missing, so it's not in requirements.txt.
+# Install to enable real horoscope (Swiss Ephemeris) scoring.
 
 # Verified installable and correct on Python 3.12 (2026-07-28): Nakshatra
 # calculation cross-checked against an independent Swiss Ephemeris call.
 pyswisseph
 
-# DO NOT INSTALL as of 2026-07-28 -- tried both options, both are broken:
-#
-# 1. `lightfm` (original, lyst/lightfm, last released 2020): fails to
-#    even build on Python 3.12. Its setup.py throws
-#    `AttributeError: 'dict' object has no attribute '__LIGHTFM_SETUP__'`
-#    under modern setuptools, and no prebuilt wheel exists for any platform.
-#
-# 2. `lightfm-next` (community fork, PyPI, explicitly advertised as
-#    Python 3.12-compatible, same `from lightfm import LightFM` API):
-#    installs and imports fine, but model.fit(..., loss='warp') --
-#    exactly what collaborative.py calls -- SEGFAULTS reliably (100%
-#    reproduction across repeated runs, small and larger datasets alike).
-#    Isolated the cause to loss='warp' specifically (loss='logistic'
-#    with the same data/features does not crash). This matches a
-#    long-standing, well-documented upstream WARP-loss segfault class
-#    in lyst/lightfm (e.g. github.com/lyst/lightfm/issues/117,
-#    duplicate-COO-entry crashes) that lightfm-next appears to have
-#    inherited rather than fixed. A segfault cannot be caught by
-#    Python's try/except, so this would crash the whole worker process
-#    running the nightly retrain Celery task, not just fail one request.
-#
-# collaborative.py's LightFM usage was reviewed by hand and follows the
-# correct API shape, but the actual training path (WARP loss) is
-# unsafe to run against either package as of this date. Options going
-# forward: wait for an upstream fix, patch the Cython source directly,
-# or switch collaborative.py to a different loss function / different
-# maintained library (e.g. `implicit`) -- not a matter of just installing
-# something.
-lightfm
+# --- Collaborative filtering history (2026-07-28) ---
+# collaborative.py originally used lightfm. Both lightfm (fails to build
+# on Python 3.12 -- unmaintained setup.py breaks under modern setuptools)
+# and its community fork lightfm-next (installs fine, but
+# model.fit(loss='warp') segfaults 100% reproducibly, a known unfixed
+# upstream WARP-loss bug) turned out to be unusable here. Rewrote
+# collaborative.py against `implicit` (BayesianPersonalizedRanking)
+# instead -- actively maintained, ships prebuilt Python 3.12 wheels, and
+# covers the same "rank candidates from implicit interest/skip signals"
+# use case. `implicit` is a hard dependency now, so it's in
+# requirements.txt, not here.

@@ -1,21 +1,25 @@
 # matching/collaborative.py
-
 import os
 import logging
 import joblib
 import numpy as np
+import scipy.sparse as sp
 from django.conf import settings
 
-# Optional LightFM import
+# Optional CF backend. lightfm cannot be used here: the original package
+# fails to build on Python 3.12 (unmaintained since 2020, setup.py breaks
+# under modern setuptools), and the community fork lightfm-next segfaults
+# reliably on loss='warp' (the loss this module needs for implicit-feedback
+# ranking) -- see requirements_addition.txt for the full investigation.
+# implicit's BPR model covers the same "rank candidates from implicit
+# positive/negative signals" use case without either problem.
 try:
-    from lightfm import LightFM
-    from lightfm.data import Dataset
-    LIGHTFM_AVAILABLE = True
+    from implicit.bpr import BayesianPersonalizedRanking
+    IMPLICIT_AVAILABLE = True
 except ImportError:
-    LightFM = None
-    Dataset = None
-    LIGHTFM_AVAILABLE = False
-    logging.warning("LightFM not installed. Collaborative filtering disabled.")
+    BayesianPersonalizedRanking = None
+    IMPLICIT_AVAILABLE = False
+    logging.warning("implicit not installed. Collaborative filtering disabled.")
 
 from matchmaking.models import TrialInterest, TrialSkip, PersonalInfo
 
@@ -25,253 +29,98 @@ MODEL_PATH = os.path.join(
     settings.BASE_DIR,
     'matching',
     'models',
-    'lightfm_model.joblib'
+    'cf_model.joblib'
 )
 
 
-def extract_features(profile):
-    features = [
-        f"gender_{profile.gender}",
-        f"religion_{profile.religion}",
-        f"caste_{profile.caste}",
-        f"district_{profile.district}",
-        f"occupation_{profile.occupation}"
-    ]
+def build_interaction_matrix():
+    """
+    Builds a user-item sparse matrix from TrialInterest (+1) and TrialSkip
+    (-1) rows, plus the PersonalInfo id <-> contiguous matrix index mapping
+    BPR needs (profile ids are arbitrary DB primary keys, not 0-based).
 
-    for qual in (profile.highest_qualifications or []):
-        features.append(f"edu_{qual}")
-
-    return features
-
-
-def build_hybrid_dataset():
-
-    if not LIGHTFM_AVAILABLE:
+    Returns (matrix, id_to_index) or None if there's no interaction data yet.
+    """
+    profile_ids = list(PersonalInfo.objects.values_list('id', flat=True))
+    if not profile_ids:
         return None
 
-    profiles = list(PersonalInfo.objects.all())
+    id_to_index = {profile_id: idx for idx, profile_id in enumerate(profile_ids)}
+    n = len(profile_ids)
 
-    user_ids = [p.id for p in profiles]
-    item_ids = [p.id for p in profiles]
-
-    all_features = set()
-
-    for profile in profiles:
-        all_features.update(extract_features(profile))
-
-    dataset = Dataset()
-
-    dataset.fit(
-        users=user_ids,
-        items=item_ids,
-        user_features=list(all_features),
-        item_features=list(all_features)
-    )
-
-    interactions_data = []
-
+    rows, cols, data = [], [], []
     for interest in TrialInterest.objects.all():
-        interactions_data.append(
-            (
-                interest.viewer_id,
-                interest.candidate_id,
-                1.0
-            )
-        )
+        if interest.viewer_id in id_to_index and interest.candidate_id in id_to_index:
+            rows.append(id_to_index[interest.viewer_id])
+            cols.append(id_to_index[interest.candidate_id])
+            data.append(1.0)
 
     for skip in TrialSkip.objects.all():
-        interactions_data.append(
-            (
-                skip.viewer_id,
-                skip.candidate_id,
-                -1.0
-            )
-        )
+        if skip.viewer_id in id_to_index and skip.candidate_id in id_to_index:
+            rows.append(id_to_index[skip.viewer_id])
+            cols.append(id_to_index[skip.candidate_id])
+            data.append(-1.0)
 
-    if not interactions_data:
+    if not data:
         return None
 
-    interactions_matrix, weights_matrix = dataset.build_interactions(
-        interactions_data
-    )
-
-    feature_tuples = [
-        (
-            profile.id,
-            extract_features(profile)
-        )
-        for profile in profiles
-    ]
-
-    user_features_matrix = dataset.build_user_features(
-        feature_tuples
-    )
-
-    item_features_matrix = dataset.build_item_features(
-        feature_tuples
-    )
-
-    return (
-        dataset,
-        interactions_matrix,
-        weights_matrix,
-        user_features_matrix,
-        item_features_matrix
-    )
+    matrix = sp.coo_matrix((data, (rows, cols)), shape=(n, n)).tocsr()
+    return matrix, id_to_index
 
 
 class CollaborativeRecommender:
 
     def __init__(self):
-
-        self.dataset = None
-        self.user_features = None
-        self.item_features = None
-
-        if LIGHTFM_AVAILABLE:
-            self.model = LightFM(loss='warp')
-        else:
-            self.model = None
-
+        self.id_to_index = None
+        self.model = BayesianPersonalizedRanking(factors=32, iterations=30) if IMPLICIT_AVAILABLE else None
 
     def train(self):
-
-        if not LIGHTFM_AVAILABLE:
-            logger.warning(
-                "LightFM unavailable. Skipping collaborative training."
-            )
+        if not IMPLICIT_AVAILABLE:
+            logger.warning("implicit unavailable. Skipping collaborative training.")
             return False
 
-        data = build_hybrid_dataset()
-
+        data = build_interaction_matrix()
         if not data:
             return False
 
-        (
-            self.dataset,
-            interactions,
-            weights,
-            self.user_features,
-            self.item_features
-        ) = data
-
-
-        self.model.fit(
-            interactions,
-            sample_weight=weights,
-            user_features=self.user_features,
-            item_features=self.item_features,
-            epochs=30,
-            num_threads=2
-        )
-
+        matrix, self.id_to_index = data
+        self.model.fit(matrix, show_progress=False)
         return True
 
-
-    def predict_score(
-        self,
-        viewer_profile,
-        candidate_profile
-    ):
-
-        # fallback when LightFM is unavailable
-        if not LIGHTFM_AVAILABLE:
+    def predict_score(self, viewer_profile, candidate_profile):
+        # fallback when implicit is unavailable, no trained model yet, or
+        # either profile wasn't present at training time (cold start)
+        if not IMPLICIT_AVAILABLE or not self.id_to_index:
             return 50.0
 
-
-        if not self.dataset:
+        viewer_idx = self.id_to_index.get(viewer_profile.id)
+        candidate_idx = self.id_to_index.get(candidate_profile.id)
+        if viewer_idx is None or candidate_idx is None:
             return 50.0
 
-
-        user_mapping = self.dataset.mapping()[0]
-        item_mapping = self.dataset.mapping()[2]
-
-
-        try:
-            user_index = user_mapping[viewer_profile.id]
-
-        except KeyError:
-            return 50.0
-
-
-        try:
-            item_index = item_mapping[candidate_profile.id]
-
-        except KeyError:
-            return 50.0
-
-
-        raw_score = self.model.predict(
-            user_index,
-            [item_index],
-            user_features=self.user_features,
-            item_features=self.item_features
-        )[0]
-
-
-        return (
-            1 /
-            (1 + np.exp(-raw_score))
-        ) * 100
-
-
+        raw_score = float(self.model.user_factors[viewer_idx] @ self.model.item_factors[candidate_idx])
+        return float((1 / (1 + np.exp(-raw_score))) * 100)
 
     def save_model(self):
-
-        if not LIGHTFM_AVAILABLE:
+        if not IMPLICIT_AVAILABLE:
             return False
 
-
-        os.makedirs(
-            os.path.dirname(MODEL_PATH),
-            exist_ok=True
-        )
-
-
-        joblib.dump(
-            {
-                'model': self.model,
-                'dataset': self.dataset,
-                'user_features': self.user_features,
-                'item_features': self.item_features
-            },
-            MODEL_PATH
-        )
-
+        os.makedirs(os.path.dirname(MODEL_PATH), exist_ok=True)
+        joblib.dump({'model': self.model, 'id_to_index': self.id_to_index}, MODEL_PATH)
         return True
 
-
-
     def load_model(self):
-
-        if not LIGHTFM_AVAILABLE:
+        if not IMPLICIT_AVAILABLE:
             return False
-
 
         if not os.path.exists(MODEL_PATH):
             return False
 
-
         try:
-
-            payload = joblib.load(
-                MODEL_PATH
-            )
-
-
+            payload = joblib.load(MODEL_PATH)
             self.model = payload['model']
-            self.dataset = payload['dataset']
-            self.user_features = payload['user_features']
-            self.item_features = payload['item_features']
-
-
+            self.id_to_index = payload['id_to_index']
             return True
-
-
         except Exception as e:
-
-            logger.error(
-                f"Failed to load LightFM model: {e}"
-            )
-
+            logger.error(f"Failed to load CF model: {e}")
             return False
