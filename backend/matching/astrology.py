@@ -47,11 +47,11 @@ class AdvancedHoroscopeEngine:
 
     def calculate_porondam_score(self, male_nak_idx, female_nak_idx):
         if male_nak_idx is None or female_nak_idx is None:
-            return 50.0 
+            return 50.0
 
         score = 0.0
-        max_score = 36.0 
-        
+        max_score = 36.0
+
         # 1. Dina Porondam
         distance = (male_nak_idx - female_nak_idx) % 27
         if distance % 9 in [2, 4, 6, 8, 0]: score += 3
@@ -63,7 +63,15 @@ class AdvancedHoroscopeEngine:
         rasi_distance = (male_rasi - female_rasi) % 12
         if rasi_distance in [1, 7, 9, 10, 11, 0]: score += 7
 
-        # 3. Yoni, Gana, Nadi (Simulated logic for remaining 26 points)
+        # 3. Yoni, Gana, Nadi (Simulated logic for remaining 26 points).
+        # NOT real Porondam matching: this is a distance parity check
+        # standing in for the actual Yoni/Gana/Nadi lookup tables, which
+        # need to be sourced from a verified astrology reference before
+        # this component can be considered accurate. See TODO.
+        # TODO: replace with real Yoni/Gana/Nadi compatibility tables from
+        # a verified reference (each of the 27 Nakshatras maps to a fixed
+        # Yoni animal, Gana temperament, and Nadi group; compatibility is
+        # table-driven, not a formula on Nakshatra distance).
         score += 18.0 if distance % 2 != 0 else 8.0
-        
+
         return min(100.0, (score / max_score) * 100.0)
