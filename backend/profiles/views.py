@@ -12,7 +12,7 @@ from django.utils import timezone
 from profiles.models import Profile, HardConstraint, SoftPreference, Horoscope, MatchResult, MatchInterest
 from profiles.serializers import (ProfileSerializer, HardConstraintSerializer, SoftPreferenceSerializer,HoroscopeSerializer, MatchResultSerializer, UserActionSerializer,MatchInterestSerializer, MatchCardSerializer)
 from matching.legacy_engine import MatchEngine
-from matching.tasks import recompute_matches_for_user
+from matching.tasks import recompute_profile_matches
 from payments.models import Payment
 
 
@@ -147,7 +147,7 @@ class MatchRecomputeView(APIView):
     permission_classes = [IsAuthenticated]
 
     def post(self, request):
-        recompute_matches_for_user.delay(_get_profile_or_404(request.user).id)
+        recompute_profile_matches.delay(_get_profile_or_404(request.user).id)
         return Response({'status': 'queued'}, status=status.HTTP_202_ACCEPTED)
 
 
