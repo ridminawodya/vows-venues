@@ -54,9 +54,9 @@ def _jaccard_fit(values_a, values_b):
     return len(a & b) / len(a | b)
 
 def _preference_fit_score(profile, prefs):
-    if not prefs: return 70.0 
-    location_pref = list(prefs.preferred_provinces) + list(prefs.preferred_districts)
-    location_value = profile.district if profile.district in prefs.preferred_districts else profile.province
+    if not prefs: return 70.0
+    location_pref = list(prefs.preferred_districts)
+    location_value = profile.district
     lifestyle_checks = []
     if prefs.smoking_acceptable:
         lifestyle_checks.append(1.0 if profile.smoking in prefs.smoking_acceptable else 0.0)
