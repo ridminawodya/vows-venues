@@ -45,6 +45,80 @@ class AdvancedHoroscopeEngine:
             logger.error(f"Swiss Ephemeris error: {e}")
             return None, None
 
+    # Yoni (animal symbol) per Nakshatra, in standard Nakshatra order
+    # (index 0 = Aswini ... 26 = Rewathi). Cross-checked identical across
+    # two independent sources (astrogiva.com Guna Milan table and
+    # astrosight.ai Master Yoni Lookup Table) for all 27 entries.
+    YONI = [
+        "Horse", "Elephant", "Goat", "Serpent", "Serpent", "Dog",
+        "Cat", "Goat", "Cat", "Rat", "Rat", "Cow",
+        "Buffalo", "Tiger", "Buffalo", "Tiger", "Deer", "Deer",
+        "Dog", "Monkey", "Mongoose", "Monkey", "Lion", "Horse",
+        "Lion", "Cow", "Elephant"
+    ]
+
+    # Yoni compatibility scoring, standard Ashtakoot Yoni Koota (max 4 pts):
+    # same animal = 4, sworn-enemy pair = 0, everything else = 2 (neutral).
+    # The "friendly" 3-point tier is the one place sources genuinely
+    # disagree (jagannathhora.com and astrosight.ai list different friend
+    # pairs), so it's deliberately left out here rather than guessed --
+    # only the enemy pairs that both sources agree on are applied.
+    _YONI_ENEMIES = {
+        frozenset(["Horse", "Buffalo"]), frozenset(["Elephant", "Lion"]),
+        frozenset(["Goat", "Monkey"]), frozenset(["Serpent", "Mongoose"]),
+        frozenset(["Dog", "Deer"]), frozenset(["Cat", "Rat"]),
+        frozenset(["Cow", "Tiger"]),
+    }
+
+    # Gana (temperament) per Nakshatra: Deva, Manushya, Rakshasa. Cross-
+    # checked identical across astrogiva.com and jagannathhora.com
+    # (Gana Koot guide) for all 27 entries.
+    GANA = [
+        "Deva", "Manushya", "Rakshasa", "Manushya", "Deva", "Manushya",
+        "Deva", "Deva", "Rakshasa", "Rakshasa", "Manushya", "Manushya",
+        "Deva", "Rakshasa", "Deva", "Rakshasa", "Deva", "Rakshasa",
+        "Rakshasa", "Manushya", "Manushya", "Deva", "Rakshasa", "Rakshasa",
+        "Manushya", "Manushya", "Deva"
+    ]
+    # Standard Gana Koota scoring matrix (max 6 pts), confirmed on
+    # jagannathhora.com's Gana Koot guide: same Gana = 6, Deva-Manushya =
+    # 5, Manushya-Rakshasa = 1, Deva-Rakshasa = 0 (worst pairing).
+    _GANA_SCORE = {
+        frozenset(["Deva"]): 6, frozenset(["Manushya"]): 6, frozenset(["Rakshasa"]): 6,
+        frozenset(["Deva", "Manushya"]): 5,
+        frozenset(["Manushya", "Rakshasa"]): 1,
+        frozenset(["Deva", "Rakshasa"]): 0,
+    }
+
+    # Nadi (biological/humor grouping) per Nakshatra: Aadi (Vata), Madhya
+    # (Pitta), Antya (Kapha). Cross-checked identical across astrogiva.com
+    # and jagannathhora.com's Nadi Dosha guide for all 27 entries.
+    NADI = [
+        "Aadi", "Madhya", "Antya", "Antya", "Madhya", "Aadi",
+        "Aadi", "Madhya", "Antya", "Antya", "Madhya", "Aadi",
+        "Aadi", "Madhya", "Antya", "Antya", "Madhya", "Aadi",
+        "Aadi", "Madhya", "Antya", "Antya", "Madhya", "Aadi",
+        "Aadi", "Madhya", "Antya"
+    ]
+
+    def _yoni_score(self, idx_a, idx_b):
+        """Points out of 4 (Yoni Koota)."""
+        animal_a, animal_b = self.YONI[idx_a], self.YONI[idx_b]
+        if animal_a == animal_b:
+            return 4.0
+        if frozenset([animal_a, animal_b]) in self._YONI_ENEMIES:
+            return 0.0
+        return 2.0  # neutral — the friend/enemy middle tier isn't reliably sourced
+
+    def _gana_score(self, idx_a, idx_b):
+        """Points out of 6 (Gana Koota)."""
+        key = frozenset([self.GANA[idx_a], self.GANA[idx_b]])
+        return float(self._GANA_SCORE.get(key, 3))
+
+    def _nadi_score(self, idx_a, idx_b):
+        """Points out of 8 (Nadi Koota). Same Nadi is Nadi Dosha (incompatible)."""
+        return 0.0 if self.NADI[idx_a] == self.NADI[idx_b] else 8.0
+
     def calculate_porondam_score(self, male_nak_idx, female_nak_idx):
         if male_nak_idx is None or female_nak_idx is None:
             return 50.0
@@ -63,15 +137,13 @@ class AdvancedHoroscopeEngine:
         rasi_distance = (male_rasi - female_rasi) % 12
         if rasi_distance in [1, 7, 9, 10, 11, 0]: score += 7
 
-        # 3. Yoni, Gana, Nadi (Simulated logic for remaining 26 points).
-        # NOT real Porondam matching: this is a distance parity check
-        # standing in for the actual Yoni/Gana/Nadi lookup tables, which
-        # need to be sourced from a verified astrology reference before
-        # this component can be considered accurate. See TODO.
-        # TODO: replace with real Yoni/Gana/Nadi compatibility tables from
-        # a verified reference (each of the 27 Nakshatras maps to a fixed
-        # Yoni animal, Gana temperament, and Nadi group; compatibility is
-        # table-driven, not a formula on Nakshatra distance).
-        score += 18.0 if distance % 2 != 0 else 8.0
+        # 3. Yoni Porondam (out of 4)
+        score += self._yoni_score(male_nak_idx, female_nak_idx)
+
+        # 4. Gana Porondam (out of 6)
+        score += self._gana_score(male_nak_idx, female_nak_idx)
+
+        # 5. Nadi Porondam (out of 8)
+        score += self._nadi_score(male_nak_idx, female_nak_idx)
 
         return min(100.0, (score / max_score) * 100.0)
