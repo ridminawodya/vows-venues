@@ -1,3 +1,5 @@
-# Add these to your existing requirements.txt if not already present
-djangorestframework>=3.15
-django-cors-headers>=4.3
+# Optional dependencies for backend/matching/astrology.py and collaborative.py.
+# Both modules degrade to neutral fallbacks when these are missing, so they
+# are not in requirements.txt. Install to enable real horoscope/CF scoring.
+pyswisseph
+lightfm
