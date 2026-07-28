@@ -335,6 +335,16 @@ export default function MultiStepProfileForm() {
   const inputCls = (name: string) =>
     `vv-input${fieldError(name) ? " vv-input-error" : ""}`;
 
+  // Marks a label as compulsory. Applied only to fields that are actually
+  // enforced (see STEP_FIELDS / validateField / profilePicError above) so
+  // the asterisk never promises validation that isn't really there.
+  const RequiredLabel = ({ children }: { children: React.ReactNode }) => (
+    <label className="field-label">
+      {children} <span aria-hidden="true" style={{ color: "#B3261E" }}>*</span>
+      <span className="sr-only"> (required)</span>
+    </label>
+  );
+
   return (
     <div className="min-h-screen py-16 px-4 md:px-8" style={{ background: "var(--mm-bg-main)", color: "#2E2B2B" }}>
       <div
@@ -351,6 +361,11 @@ export default function MultiStepProfileForm() {
           <div className="w-full h-[2px] mt-3" style={{ background: "rgba(198,161,91,0.25)" }}>
             <div className="h-[2px] transition-all duration-500" style={{ width: `${step * 25}%`, background: "#651D32" }}></div>
           </div>
+          {step < 4 && (
+            <p className="mt-3 text-[11px]" style={{ color: "#8a7a6d" }}>
+              <span aria-hidden="true" style={{ color: "#B3261E" }}>*</span> Compulsory field
+            </p>
+          )}
         </div>
 
         {/* STEP 1: Personal Profile */}
@@ -359,12 +374,12 @@ export default function MultiStepProfileForm() {
             <h3 className="font-cormorant text-3xl font-light" style={{ color: "#651D32" }}>Personal Base Setup</h3>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div>
-                <label className="field-label">Email Identity</label>
+                <RequiredLabel>Email Identity</RequiredLabel>
                 <input type="email" name="email" value={profileData.email} onChange={handleProfileChange} onBlur={handleProfileBlur} className={inputCls("email")} />
                 {fieldError("email") && <p className="vv-field-error">{fieldError("email")}</p>}
               </div>
               <div>
-                <label className="field-label">Preferred Name</label>
+                <RequiredLabel>Preferred Name</RequiredLabel>
                 <input type="text" name="preferred_name" value={profileData.preferred_name} onChange={handleProfileChange} onBlur={handleProfileBlur} className={inputCls("preferred_name")} />
                 {fieldError("preferred_name") && <p className="vv-field-error">{fieldError("preferred_name")}</p>}
               </div>
@@ -376,7 +391,7 @@ export default function MultiStepProfileForm() {
                 </select>
               </div>
               <div>
-                <label className="field-label">Date of Birth</label>
+                <RequiredLabel>Date of Birth</RequiredLabel>
                 <input type="date" name="date_of_birth" min={minDob} max={maxDob} value={profileData.date_of_birth} onChange={handleProfileChange} onBlur={handleProfileBlur} className={inputCls("date_of_birth")} />
                 {fieldError("date_of_birth") && <p className="vv-field-error">{fieldError("date_of_birth")}</p>}
               </div>
@@ -385,17 +400,17 @@ export default function MultiStepProfileForm() {
                 <input type="text" disabled value={`${profileData.age} Years Old`} className="vv-input" style={{ background: "rgba(198,161,91,0.12)", color: "#651D32", cursor: "not-allowed" }} />
               </div>
               <div>
-                <label className="field-label">NIC Number</label>
+                <RequiredLabel>NIC Number</RequiredLabel>
                 <input type="text" name="nic" placeholder="e.g. 991234567V" value={profileData.nic} onChange={handleProfileChange} onBlur={handleProfileBlur} className={inputCls("nic")} />
                 {fieldError("nic") && <p className="vv-field-error">{fieldError("nic")}</p>}
               </div>
               <div>
-                <label className="field-label">Height (cm)</label>
+                <RequiredLabel>Height (cm)</RequiredLabel>
                 <input type="number" name="height" min={120} max={230} value={profileData.height} onChange={handleProfileChange} onBlur={handleProfileBlur} className={inputCls("height")} />
                 {fieldError("height") && <p className="vv-field-error">{fieldError("height")}</p>}
               </div>
               <div>
-                <label className="field-label">Weight (kg)</label>
+                <RequiredLabel>Weight (kg)</RequiredLabel>
                 <input type="number" name="weight" min={30} max={250} value={profileData.weight} onChange={handleProfileChange} onBlur={handleProfileBlur} className={inputCls("weight")} />
                 {fieldError("weight") && <p className="vv-field-error">{fieldError("weight")}</p>}
               </div>
@@ -412,12 +427,12 @@ export default function MultiStepProfileForm() {
                 </select>
               </div>
               <div>
-                <label className="field-label">Phone Number</label>
+                <label className="field-label">Phone Number (Optional)</label>
                 <input type="tel" name="phone" placeholder="0771234567" value={profileData.phone} onChange={handleProfileChange} onBlur={handleProfileBlur} className={inputCls("phone")} />
                 {fieldError("phone") && <p className="vv-field-error">{fieldError("phone")}</p>}
               </div>
               <div>
-                <label className="field-label">Profile Picture</label>
+                <RequiredLabel>Profile Picture</RequiredLabel>
                 <input type="file" accept="image/jpeg,image/jpg,image/png" onChange={handleProfilePicChange} className="vv-input" style={{ padding: "10px 16px", height: "auto" }} />
                 {profilePicError && <p className="vv-field-error">{profilePicError}</p>}
               </div>
@@ -431,12 +446,12 @@ export default function MultiStepProfileForm() {
             <h3 className="font-cormorant text-3xl font-light" style={{ color: "#651D32" }}>Career & Education Pipeline</h3>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div>
-                <label className="field-label">Current Occupation</label>
+                <RequiredLabel>Current Occupation</RequiredLabel>
                 <input type="text" name="occupation" value={profileData.occupation} onChange={handleProfileChange} onBlur={handleProfileBlur} className={inputCls("occupation")} />
                 {fieldError("occupation") && <p className="vv-field-error">{fieldError("occupation")}</p>}
               </div>
               <div>
-                <label className="field-label">Monthly Basic Revenue (LKR)</label>
+                <RequiredLabel>Monthly Basic Revenue (LKR)</RequiredLabel>
                 <input type="number" name="monthly_income" min={0} value={profileData.monthly_income} onChange={handleProfileChange} onBlur={handleProfileBlur} className={inputCls("monthly_income")} />
                 {fieldError("monthly_income") && <p className="vv-field-error">{fieldError("monthly_income")}</p>}
               </div>
