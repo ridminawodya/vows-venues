@@ -30,11 +30,10 @@ def promote_personal_info_to_profile(user, personal_info):
     )
     profile.recompute_completion()
 
-    # Link the trial record so it's marked claimed (matchmaking.PersonalInfo.user
-    # is already a nullable FK for exactly this purpose) and won't be offered
-    # again by the "is this you?" claim check.
-    personal_info.user = user
-    personal_info.save(update_fields=['user'])
+    # NOTE: matchmaking.PersonalInfo no longer has a `user` FK (removed from
+    # the model at some point without a migration cleaning up this caller) —
+    # there's nothing to link/save here anymore. profiles.Profile already
+    # carries the relationship via source_personal_info above.
 
     # Carry over partner preferences as HardConstraint rows, where a
     # sensible mapping exists. Age range becomes a dealbreaker ('must');
