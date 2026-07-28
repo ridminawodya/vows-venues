@@ -21,7 +21,6 @@ import {
   getInterestStatus,
   withdrawInterest,
   unlockPhoto,
-  logUserAction,
   MatchCard,
   MatchInterestDTO,
 } from "../marriage_seeker/lib/matchApi";
@@ -53,6 +52,7 @@ export interface MatrimonialProfile {
   religion: string;
   interests: string[];
   compatibility: number;
+  compatibilityBreakdown: Record<string, number> | { dealbreaker_failed: true } | null;
   isKycVerified: boolean;
   biography: string;
   familyBackground: string;
@@ -78,6 +78,7 @@ const fallbackProfile: MatrimonialProfile = {
   religion: "",
   interests: [],
   compatibility: 0,
+  compatibilityBreakdown: null,
   isKycVerified: false,
   biography: "",
   familyBackground: "",
@@ -104,6 +105,7 @@ function cardToProfile(c: MatchCard): MatrimonialProfile {
     religion: c.religion,
     interests: c.interests || [],
     compatibility: c.compatibility,
+    compatibilityBreakdown: c.compatibility_breakdown,
     isKycVerified: c.is_kyc_verified,
     biography: c.biography,
     familyBackground: c.family_background,
@@ -212,51 +214,23 @@ export function useMatchInterface(onChatUnlocked?: () => void) {
 
   const queueValidatedAction = (actionType: string) => {
     switch (actionType) {
-      case "NOT_INTERESTED":
-        setDialog({
-          isOpen: true,
-          title: "Skip Match",
-          message: "Are you sure you are not interested in this profile? This profile will be removed from your match list.",
-          confirmLabel: "Not Interested",
-          onConfirm: async () => {
-            setDialog((prev) => ({ ...prev, isOpen: false }));
-            if (card) {
-              try {
-                await logUserAction(card.id, "skipped");
-              } catch (err) {
-                console.error("Failed to log skip action", err);
-              }
-            }
-            setIsProfileHidden(true);
-            triggerNotification("Match Removed", "You skipped this profile.");
-          },
-        });
-        break;
-
-      case "IM_INTERESTED":
-        setDialog({
-          isOpen: true,
-          title: "Send Interest",
-          message: "Would you like to send a profile view request to this match?",
-          confirmLabel: "Send Request",
-          onConfirm: async () => {
-            setDialog((prev) => ({ ...prev, isOpen: false }));
-            if (!card) return;
-            try {
-              const created = await sendInterest(card.id);
-              setInterest(created);
-              triggerNotification(
-                "Interest Sent",
-                "Unlock their photo to reveal contact details and start chatting.",
-                "proposal"
-              );
-              startPolling(created.id);
-            } catch (err) {
-              console.error("Failed to send interest", err);
-              triggerNotification("Error", "Could not send your request. Please try again.");
-            }
-          },
-        });
+      case "UNLOCK_PROFILE":
+        // Sends interest immediately (no confirm dialog — the card's own
+        // copy already explains what this does) and, once sent, opens the
+        // paid photo/chat unlock modal right away so the person continues
+        // straight through the flow instead of landing on a second screen.
+        (async () => {
+          if (!card) return;
+          try {
+            const created = await sendInterest(card.id);
+            setInterest(created);
+            startPolling(created.id);
+            setShowPhotoPayment(true);
+          } catch (err) {
+            console.error("Failed to send interest", err);
+            triggerNotification("Error", "Could not send your request. Please try again.");
+          }
+        })();
         break;
 
       case "WITHDRAW_PROPOSAL":
@@ -322,8 +296,7 @@ export function useMatchInterface(onChatUnlocked?: () => void) {
         photoUnlocked={photoUnlocked}
         contactUnlocked={contactUnlocked}
         chatUnlocked={chatUnlocked}
-        onNotInterested={() => queueValidatedAction("NOT_INTERESTED")}
-        onInterested={() => queueValidatedAction("IM_INTERESTED")}
+        onUnlockProfile={() => queueValidatedAction("UNLOCK_PROFILE")}
         onWithdraw={() => queueValidatedAction("WITHDRAW_PROPOSAL")}
         onUnlockPhoto={() => setShowPhotoPayment(true)}
         onStartChat={() => (onChatUnlocked ? onChatUnlocked() : router.push(COUPLE_ROOM_ROUTE))}

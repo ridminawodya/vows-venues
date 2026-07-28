@@ -1,6 +1,5 @@
 'use client'
 import Image from 'next/image'
-import { useState } from 'react'
 
 interface AuthLayoutProps {
   children: React.ReactNode
@@ -8,25 +7,8 @@ interface AuthLayoutProps {
   quote?: string
 }
 
-const steps = ['Create account', 'Complete Profile', 'KYC docs']
-
-const LANGS: Record<string, Record<string, string>> = {
-  EN: {
-    step1: 'Create account', step2: 'Verify email', step3: 'KYC docs',
-    trusted: 'Trusted by Sri Lankan Families',
-    matches: '2,400+ Matches', services: '11 Services', kyc: 'KYC Verified',
-  },
-  SI: {
-    step1: 'ගිණුම සාදන්න', step2: 'විද්‍යුත් තැපෑල', step3: 'KYC ලේඛන',
-    trusted: 'ශ්‍රී ලාංකිකයන් විශ්වාස කරයි',
-    matches: '2,400+ ගැළපීම්', services: 'සේවා 11', kyc: 'KYC සත්‍යාපිත',
-  },
-  TA: {
-    step1: 'கணக்கு உருவாக்கு', step2: 'மின்னஞ்சல்', step3: 'KYC ஆவணம்',
-    trusted: 'இலங்கை குடும்பங்கள் நம்புகின்றனர்',
-    matches: '2,400+ பொருத்தங்கள்', services: '11 சேவைகள்', kyc: 'KYC சரிபார்க்கப்பட்டது',
-  },
-}
+const STEP_LABELS = ['Create account', 'Verify email', 'KYC docs']
+const TRUSTED_LABEL = 'Trusted by Sri Lankan Families'
 
 const AUTH_PETALS = [
   { left: 3, size: 16, duration: 12.5, delay: 0.2, blur: 0.3, sway: 3.6, opacity: 0.78 },
@@ -78,9 +60,7 @@ function DreamyLayeredPetals() {
 }
 
 export default function AuthLayout({ children, step, quote }: AuthLayoutProps) {
-  const [lang, setLang] = useState<'EN'|'SI'|'TA'>('EN')
-  const t = LANGS[lang]
-  const stepLabels = [t.step1, t.step2, t.step3]
+  const stepLabels = STEP_LABELS
 
   return (
     <div
@@ -175,14 +155,7 @@ export default function AuthLayout({ children, step, quote }: AuthLayoutProps) {
             {/* Stats */}
             <div className="relative z-10 w-full">
               <div className="gold-rule mb-5"/>
-              <div className="grid grid-cols-3 gap-1 text-center">
-                {[[t.matches,''],[ t.services,''],[ t.kyc,'']].map(([n],i)=>(
-                  <div key={i}>
-                    
-                  </div>
-                ))}
-              </div>
-              <p className="text-center mt-3" style={{fontSize:'12px',letterSpacing:'0.12em',color:'rgba(216,190,132,0.9)',textTransform:'uppercase'}}>{t.trusted}</p>
+              <p className="text-center mt-3" style={{fontSize:'12px',letterSpacing:'0.12em',color:'rgba(216,190,132,0.9)',textTransform:'uppercase'}}>{TRUSTED_LABEL}</p>
             </div>
           </div>
 
@@ -231,19 +204,6 @@ export default function AuthLayout({ children, step, quote }: AuthLayoutProps) {
                   ))}
                 </div>
               ):<div/>}
-
-              {/* Language switcher */}
-              <div className="flex gap-0.5 p-1 rounded-full" style={{background:'#F4F1EA',border:'1px solid rgba(198,161,91,0.3)'}}>
-                {(['EN','SI','TA'] as const).map((l,i)=>(
-                  <button key={l} onClick={()=>setLang(l)}
-                    className="px-3 py-1 rounded-full text-xs transition-all font-body"
-                    style={lang===l
-                      ? {background:'linear-gradient(135deg,#7A2740,#651D32)',color:'#fff',fontWeight:600}
-                      : {color:'rgba(101,29,50,0.82)',cursor:'pointer'}}>
-                    {l==='SI'?'සි':l==='TA'?'த':l}
-                  </button>
-                ))}
-              </div>
             </div>
 
             {/* Form */}

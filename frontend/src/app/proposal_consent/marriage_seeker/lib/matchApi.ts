@@ -18,6 +18,10 @@ export interface MatchCard {
   profession_category: string;
   interests: string[];
   compatibility: number;
+  // Per-category sub-scores (0-100) behind the blended compatibility
+  // number — null when the pair isn't scored via the trial algorithm
+  // (e.g. no linked trial record on one/both sides).
+  compatibility_breakdown: Record<string, number> | { dealbreaker_failed: true } | null;
   is_kyc_verified: boolean;
   biography: string;
   family_background: string;

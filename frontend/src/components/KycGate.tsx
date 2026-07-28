@@ -79,13 +79,19 @@ function PendingReviewScreen({ status }: { status: KycStatus }) {
         <p className="text-sm leading-relaxed mb-6" style={{ color: "var(--text-muted)" }}>
           {copy.body}
         </p>
-        <button
-          onClick={() => router.push(`/registration/kyc/upload?next=${encodeURIComponent(pathname || "/")}`)}
-          className="w-full py-3 rounded-xl text-xs font-bold tracking-widest uppercase text-white transition hover:brightness-110"
-          style={{ background: "linear-gradient(135deg,#8A4258,#651D32)" }}
-        >
-          {status === "rejected" ? "Resubmit Documents →" : status === "not_submitted" ? "Verify Identity →" : "View Submission →"}
-        </button>
+        {status === "pending" ? (
+          <p className="text-xs font-medium tracking-wide" style={{ color: "var(--text-muted)" }}>
+            We'll unlock your dashboard automatically once a decision is made — feel free to leave this page open.
+          </p>
+        ) : (
+          <button
+            onClick={() => router.push(`/registration/kyc/upload?next=${encodeURIComponent(pathname || "/")}`)}
+            className="w-full py-3 rounded-xl text-xs font-bold tracking-widest uppercase text-white transition hover:brightness-110"
+            style={{ background: "linear-gradient(135deg,#8A4258,#651D32)" }}
+          >
+            {status === "rejected" ? "Resubmit Documents →" : "Verify Identity →"}
+          </button>
+        )}
       </div>
     </div>
   );

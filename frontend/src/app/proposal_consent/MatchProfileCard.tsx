@@ -40,10 +40,22 @@ export interface MatchProfile {
   heightRange: string;
   interests: string[];
   compatibility: number;
+  compatibilityBreakdown: Record<string, number> | { dealbreaker_failed: true } | null;
   isKycVerified: boolean;
   phone: string;
   email: string;
 }
+
+// Labels + display order for the compatibility breakdown — only the
+// categories most people intuitively weigh get surfaced, so the card reads
+// as "here's why" rather than an intimidating stat dump.
+const BREAKDOWN_LABELS: [key: string, label: string][] = [
+  ["religion", "Religion"],
+  ["location", "Location"],
+  ["age", "Age"],
+  ["education", "Education"],
+  ["lifestyle", "Lifestyle"],
+];
 
 interface MatchProfileCardProps {
   profile: MatchProfile;
@@ -51,8 +63,7 @@ interface MatchProfileCardProps {
   photoUnlocked: boolean;
   contactUnlocked: boolean;
   chatUnlocked: boolean;
-  onNotInterested: () => void;
-  onInterested: () => void;
+  onUnlockProfile: () => void;
   onWithdraw: () => void;
   onUnlockPhoto: () => void;
   onStartChat: () => void;
@@ -182,8 +193,7 @@ export default function MatchProfileCard({
   photoUnlocked,
   contactUnlocked,
   chatUnlocked,
-  onNotInterested,
-  onInterested,
+  onUnlockProfile,
   onWithdraw,
   onUnlockPhoto,
   onStartChat,
@@ -294,6 +304,35 @@ export default function MatchProfileCard({
               <AttrChip icon={Ruler} label="Height Range" value={profile.heightRange} tone={TONE.height} />
             </div>
 
+            {/* Compatibility breakdown — shows WHY the % is what it is,
+                instead of just the bare number, so it reads as a reason
+                to unlock rather than an unexplained score. */}
+            {profile.compatibilityBreakdown && !("dealbreaker_failed" in profile.compatibilityBreakdown) && (
+              <div>
+                <p className="text-[10px] font-black uppercase tracking-wider text-zinc-400 mb-2">Why this match</p>
+                <div className="space-y-1.5">
+                  {BREAKDOWN_LABELS.filter(([key]) => key in (profile.compatibilityBreakdown as Record<string, number>)).map(([key, label]) => {
+                    const value = (profile.compatibilityBreakdown as Record<string, number>)[key];
+                    const barColor = value >= 70 ? "#3fae6a" : value >= 40 ? "#C6A15B" : "#B3303F";
+                    return (
+                      <div key={key} className="flex items-center gap-2.5">
+                        <span className="text-[11px] font-semibold text-zinc-500 w-20 flex-shrink-0">{label}</span>
+                        <div className="flex-1 h-1.5 rounded-full bg-zinc-100 overflow-hidden">
+                          <div className="h-full rounded-full" style={{ width: `${value}%`, background: barColor }} />
+                        </div>
+                        <span className="text-[11px] font-bold w-8 text-right flex-shrink-0" style={{ color: barColor }}>{value}%</span>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+            {profile.compatibilityBreakdown && "dealbreaker_failed" in profile.compatibilityBreakdown && (
+              <div className="flex items-center gap-2 text-[11px] text-red-500 font-semibold">
+                <X className="w-3.5 h-3.5 flex-shrink-0" /> Outside one of your dealbreaker preferences
+              </div>
+            )}
+
             {/* Interests */}
             {profile.interests && profile.interests.length > 0 && (
               <div>
@@ -313,23 +352,24 @@ export default function MatchProfileCard({
 
             <div className="h-px bg-zinc-100" />
 
+            {proposalStatus === "pending" && (
+              <div className="flex items-center gap-3 bg-[#fdeef5] border border-[#f1c6da] rounded-xl px-4 py-3">
+                <Heart className="w-4 h-4 text-[#651D32] flex-shrink-0" />
+                <p className="text-xs text-[#4E1626] font-medium">
+                  Unlock this profile's photo to reveal their details and start chatting — one-time Rs. 500 fee.
+                </p>
+              </div>
+            )}
+
             {/* Actions */}
             <div className="flex flex-wrap items-center gap-3">
               {proposalStatus === "pending" && (
-                <>
-                  <button
-                    onClick={onNotInterested}
-                    className="px-5 py-2.5 bg-white border-2 border-zinc-200 text-zinc-500 rounded-xl font-bold text-sm hover:border-red-300 hover:text-red-600 hover:bg-red-50 transition-all"
-                  >
-                    Not Interested
-                  </button>
-                  <button
-                    onClick={onInterested}
-                    className="px-6 py-2.5 bg-gradient-to-r from-[#8A4258] to-[#651D32] text-white rounded-xl font-bold text-sm shadow-md hover:shadow-[#651D32]/30 hover:shadow-lg transition-all flex items-center gap-2"
-                  >
-                    <Heart className="w-4 h-4 fill-current" /> I'm Interested
-                  </button>
-                </>
+                <button
+                  onClick={onUnlockProfile}
+                  className="px-6 py-2.5 bg-gradient-to-r from-[#8A4258] to-[#651D32] text-white rounded-xl font-bold text-sm shadow-md hover:shadow-[#651D32]/30 hover:shadow-lg transition-all flex items-center gap-2"
+                >
+                  <Camera className="w-4 h-4" /> Unlock Profile & Chat — Rs. 500
+                </button>
               )}
               {proposalStatus === "request_sent" && !photoUnlocked && (
                 <>

@@ -85,7 +85,15 @@ class PartnerPreference(models.Model):
     preferred_educations = models.JSONField(default=list, blank=True)
     preferred_occupations = models.JSONField(default=list, blank=True)
     preferred_family_backgrounds = models.JSONField(default=list, blank=True)
-    
+    preferred_hobbies = models.JSONField(default=list, blank=True)
+
+    # When True, a candidate outside preferred_religions / preferred_castes
+    # is filtered out entirely rather than merely scored lower — lets
+    # someone mark a category as non-negotiable instead of every soft
+    # preference being an equally-weighted nice-to-have.
+    religion_dealbreaker = models.BooleanField(default=False)
+    caste_dealbreaker = models.BooleanField(default=False)
+
     # Lifestyle tolerances
     smoking_acceptable = models.JSONField(default=list, blank=True)
     drinking_acceptable = models.JSONField(default=list, blank=True)

@@ -183,6 +183,7 @@ class MatchCardSerializer(serializers.ModelSerializer):
     profession = serializers.CharField(source='profession_title')
     interests = serializers.ListField(source='lifestyle_tags')
     compatibility = serializers.SerializerMethodField()
+    compatibility_breakdown = serializers.SerializerMethodField()
     is_kyc_verified = serializers.BooleanField(source='is_verified')
     biography = serializers.CharField(source='bio')
     phone = serializers.SerializerMethodField()
@@ -198,7 +199,7 @@ class MatchCardSerializer(serializers.ModelSerializer):
         fields = [
             'id', 'full_name', 'age', 'age_range', 'province', 'district',
             'education_level', 'religion', 'height_range', 'profession',
-            'profession_category', 'interests', 'compatibility',
+            'profession_category', 'interests', 'compatibility', 'compatibility_breakdown',
             'is_kyc_verified', 'biography', 'family_background',
             'expectations', 'phone', 'email',
         ]
@@ -214,6 +215,24 @@ class MatchCardSerializer(serializers.ModelSerializer):
             return ""
         return f"{obj.height_cm - 3}cm - {obj.height_cm + 3}cm"
  
+    def _trial_pair(self, obj):
+        """Returns (candidate_trial, my_trial, my_prefs) when both this
+        viewer and the candidate came through the matchmaking trial flow
+        (profiles.Profile.source_personal_info), else None — shared by
+        get_compatibility and get_compatibility_breakdown so they agree on
+        which pair of records they're scoring."""
+        request = self.context.get('request')
+        if not request or not hasattr(request.user, 'profile'):
+            return None
+        me = request.user.profile
+        my_trial = getattr(me, 'source_personal_info', None)
+        candidate_trial = getattr(obj, 'source_personal_info', None)
+        if not (my_trial and candidate_trial):
+            return None
+        from matchmaking.models import PartnerPreference
+        my_prefs = PartnerPreference.objects.filter(personal_info=my_trial).first()
+        return candidate_trial, my_trial, my_prefs
+
     def get_compatibility(self, obj):
         request = self.context.get('request')
         if not request or not hasattr(request.user, 'profile'):
@@ -221,9 +240,7 @@ class MatchCardSerializer(serializers.ModelSerializer):
         me = request.user.profile
 
         # Prefer the richer matchmaking-trial algorithm when both sides have
-        # a linked trial record (profiles.Profile.source_personal_info — set
-        # for anyone who came through the trial flow, which is everyone in
-        # the current seed data). This is checked FIRST, ahead of the
+        # a linked trial record. This is checked FIRST, ahead of the
         # MatchResult cache below: that cache is never populated in normal
         # operation (recompute_matches_for_user is an async task nobody
         # actually triggers in this environment — see matching/tasks.py), so
@@ -232,13 +249,11 @@ class MatchCardSerializer(serializers.ModelSerializer):
         # this same pair would get computed fresh right now — the exact
         # "two different numbers for the same person" inconsistency this
         # ordering avoids.
-        my_trial = getattr(me, 'source_personal_info', None)
-        candidate_trial = getattr(obj, 'source_personal_info', None)
-        if my_trial and candidate_trial:
+        trial_pair = self._trial_pair(obj)
+        if trial_pair:
             try:
                 from matchmaking.views import compute_compatibility
-                from matchmaking.models import PartnerPreference
-                my_prefs = PartnerPreference.objects.filter(personal_info=my_trial).first()
+                candidate_trial, my_trial, my_prefs = trial_pair
                 return float(compute_compatibility(candidate_trial, my_trial, my_prefs))
             except Exception:
                 pass
@@ -256,7 +271,21 @@ class MatchCardSerializer(serializers.ModelSerializer):
             return float(result['overall_score']) if result else 0
         except Exception:
             return 0
- 
+
+    def get_compatibility_breakdown(self, obj):
+        # Only available via the trial-linked algorithm — the MatchResult
+        # cache and MatchEngine fallback don't compute per-category scores,
+        # so there's nothing meaningful to break down for those pairs.
+        trial_pair = self._trial_pair(obj)
+        if not trial_pair:
+            return None
+        try:
+            from matchmaking.views import compute_compatibility_breakdown
+            candidate_trial, my_trial, my_prefs = trial_pair
+            return compute_compatibility_breakdown(candidate_trial, my_trial, my_prefs)
+        except Exception:
+            return None
+
     def _my_interest(self, obj):
         request = self.context.get('request')
         if not request or not hasattr(request.user, 'profile'):

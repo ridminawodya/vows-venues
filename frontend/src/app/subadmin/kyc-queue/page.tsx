@@ -21,6 +21,51 @@ type ApiUser = {
   suspended_until: string | null
 }
 
+type UserProfileDetail = {
+  full_name: string
+  gender: string
+  date_of_birth: string | null
+  age: number
+  religion: string
+  caste: string
+  district: string
+  province: string
+  family_background: string
+  height_cm: number | null
+  education_level: string | null
+  profession_category: string
+  profession_title: string
+  civil_status: string
+  lifestyle_tags: string[]
+  bio: string
+  profile_completion_pct: number
+  is_verified: boolean
+}
+
+type UserKycDetail = {
+  status: string
+  doc_type: string
+  submitted_at: string
+  reviewed_at: string | null
+  document_count: number
+}
+
+type UserActivityDetail = {
+  reports_received: number
+  reports_made: number
+  interests_sent?: number
+  interests_received?: number
+  mutual_matches?: number
+  couple_status?: string
+  couple_id?: string
+}
+
+type ApiUserDetail = ApiUser & {
+  profile: UserProfileDetail | null
+  kyc: UserKycDetail | null
+  activity: UserActivityDetail
+}
+
 const ADMIN = {
   name: 'Min Admin',
   role: 'Sub Admin',
@@ -89,8 +134,24 @@ export default function SubAdminPage() {
   const [loadingUsers, setLoadingUsers] = useState(true)
   const [userActionLoading, setUserActionLoading] = useState<number|null>(null)
   const [viewUser, setViewUser] = useState<ApiUser|null>(null)
+  const [viewUserDetail, setViewUserDetail] = useState<ApiUserDetail|null>(null)
+  const [loadingViewUserDetail, setLoadingViewUserDetail] = useState(false)
   const [viewKyc, setViewKyc] = useState<any|null>(null)
   const [suspendTarget, setSuspendTarget] = useState<ApiUser|null>(null)
+
+  // Fetches the richer per-user payload (profile/KYC/activity) only when
+  // the view modal is actually opened for someone — keeping it off the
+  // list endpoint means the All Users table stays cheap for large lists.
+  useEffect(() => {
+    if (!viewUser) { setViewUserDetail(null); return }
+    let cancelled = false
+    setLoadingViewUserDetail(true)
+    api.get(`/auth/users/${viewUser.id}/`)
+      .then(res => { if (!cancelled) setViewUserDetail(res.data) })
+      .catch(err => console.error('Failed to fetch user detail', err))
+      .finally(() => { if (!cancelled) setLoadingViewUserDetail(false) })
+    return () => { cancelled = true }
+  }, [viewUser])
 
   const fetchUsers = async () => {
     setLoadingUsers(true)
@@ -867,7 +928,7 @@ export default function SubAdminPage() {
       {viewUser && (
         <div onClick={()=>setViewUser(null)} className="fade-in" style={{position:'fixed',inset:0,background:'rgba(46,43,43,0.45)',
           backdropFilter:'blur(4px)',display:'flex',alignItems:'center',justifyContent:'center',zIndex:200}}>
-          <div onClick={e=>e.stopPropagation()} className="scale-in" style={{width:'420px',maxWidth:'90vw',
+          <div onClick={e=>e.stopPropagation()} className="scale-in" style={{width:'460px',maxWidth:'90vw',maxHeight:'85vh',overflowY:'auto',
             background:'linear-gradient(145deg, rgba(255,255,255,0.98) 0%, rgba(244,241,234,0.98) 100%)',border:'1px solid rgba(101,29,50,0.2)',
             borderRadius:'16px',padding:'24px',boxShadow:'0 24px 70px rgba(101,29,50,0.22)'}}>
             <div style={{display:'flex',alignItems:'center',gap:'14px',marginBottom:'18px'}}>
@@ -885,6 +946,8 @@ export default function SubAdminPage() {
               </div>
             </div>
             <div className="gold-rule" style={{marginBottom:'16px'}}/>
+
+            {/* ── Account ── */}
             <div style={{display:'flex',flexDirection:'column',gap:'10px',marginBottom:'18px'}}>
               {[
                 ['Role', viewUser.role],
@@ -902,6 +965,97 @@ export default function SubAdminPage() {
                 </div>
               ))}
             </div>
+
+            {loadingViewUserDetail && (
+              <div style={{fontSize:'12px',color:'#5C554D',padding:'8px 0'}}>Loading more details…</div>
+            )}
+
+            {/* ── Matchmaking profile ── */}
+            {viewUserDetail?.profile && (
+              <>
+                <div style={{fontSize:'11px',letterSpacing:'0.1em',textTransform:'uppercase',color:'#9f7d3f',fontWeight:600,margin:'16px 0 10px'}}>
+                  Profile
+                </div>
+                <div style={{display:'flex',flexDirection:'column',gap:'10px',marginBottom:'18px'}}>
+                  {([
+                    ['Age', viewUserDetail.profile.age ? `${viewUserDetail.profile.age} yrs` : '—'],
+                    ['Gender', viewUserDetail.profile.gender || '—'],
+                    ['District', viewUserDetail.profile.district || '—'],
+                    ['Province', viewUserDetail.profile.province || '—'],
+                    ['Religion', viewUserDetail.profile.religion || '—'],
+                    ['Caste', viewUserDetail.profile.caste || '—'],
+                    ['Education', viewUserDetail.profile.education_level || '—'],
+                    ['Profession', viewUserDetail.profile.profession_title || '—'],
+                    ['Height', viewUserDetail.profile.height_cm ? `${viewUserDetail.profile.height_cm} cm` : '—'],
+                    ['Civil status', viewUserDetail.profile.civil_status || '—'],
+                    ['Family background', viewUserDetail.profile.family_background || '—'],
+                    ['Profile completion', `${viewUserDetail.profile.profile_completion_pct}%`],
+                  ] as const).map(([label, val])=>(
+                    <div key={label} style={{display:'flex',justifyContent:'space-between',fontSize:'13px'}}>
+                      <span style={{color:'#5C554D'}}>{label}</span>
+                      <span style={{color:'#2E2B2B',fontWeight:500}}>{val}</span>
+                    </div>
+                  ))}
+                  {viewUserDetail.profile.bio && (
+                    <div style={{fontSize:'12px',color:'#5C554D',fontStyle:'italic',marginTop:'4px'}}>
+                      "{viewUserDetail.profile.bio}"
+                    </div>
+                  )}
+                </div>
+              </>
+            )}
+
+            {/* ── KYC ── */}
+            {viewUserDetail?.kyc && (
+              <>
+                <div style={{fontSize:'11px',letterSpacing:'0.1em',textTransform:'uppercase',color:'#9f7d3f',fontWeight:600,margin:'16px 0 10px'}}>
+                  KYC Verification
+                </div>
+                <div style={{display:'flex',flexDirection:'column',gap:'10px',marginBottom:'18px'}}>
+                  {([
+                    ['Status', viewUserDetail.kyc.status],
+                    ['Document type', viewUserDetail.kyc.doc_type],
+                    ['Documents submitted', String(viewUserDetail.kyc.document_count)],
+                    ['Submitted', formatDate(viewUserDetail.kyc.submitted_at)],
+                    ['Reviewed', viewUserDetail.kyc.reviewed_at ? formatDate(viewUserDetail.kyc.reviewed_at) : 'Not yet reviewed'],
+                  ] as const).map(([label, val])=>(
+                    <div key={label} style={{display:'flex',justifyContent:'space-between',fontSize:'13px'}}>
+                      <span style={{color:'#5C554D'}}>{label}</span>
+                      <span style={{color:'#2E2B2B',fontWeight:500,textTransform:'capitalize'}}>{val}</span>
+                    </div>
+                  ))}
+                </div>
+              </>
+            )}
+
+            {/* ── Activity ── */}
+            {viewUserDetail?.activity && (
+              <>
+                <div style={{fontSize:'11px',letterSpacing:'0.1em',textTransform:'uppercase',color:'#9f7d3f',fontWeight:600,margin:'16px 0 10px'}}>
+                  Activity
+                </div>
+                <div style={{display:'flex',flexDirection:'column',gap:'10px'}}>
+                  {[
+                    ...(viewUserDetail.activity.interests_sent !== undefined ? [
+                      ['Interests sent', String(viewUserDetail.activity.interests_sent)],
+                      ['Interests received', String(viewUserDetail.activity.interests_received)],
+                      ['Mutual matches', String(viewUserDetail.activity.mutual_matches)],
+                    ] : []),
+                    ...(viewUserDetail.activity.couple_status ? [
+                      ['Couple status', viewUserDetail.activity.couple_status],
+                      ['Couple ID', viewUserDetail.activity.couple_id || '—'],
+                    ] : []),
+                    ['Reports received', String(viewUserDetail.activity.reports_received)],
+                    ['Reports made', String(viewUserDetail.activity.reports_made)],
+                  ].map(([label, val])=>(
+                    <div key={label} style={{display:'flex',justifyContent:'space-between',fontSize:'13px'}}>
+                      <span style={{color:'#5C554D'}}>{label}</span>
+                      <span style={{color:'#2E2B2B',fontWeight:500,textTransform:'capitalize'}}>{val}</span>
+                    </div>
+                  ))}
+                </div>
+              </>
+            )}
           </div>
         </div>
       )}

@@ -13,7 +13,6 @@ type Step = "register" | "claim_check" | "claim_preview";
 
 const COUPLE_ROOM_ROUTE = "/proposal_consent/marriage_seeker/couple-room";
 
-const PHONE_RE = /^0[0-9]{9}$/; // local 10-digit format, e.g. 0771234567
 const NIC_RE = /^([0-9]{9}[vVxX]|[0-9]{12})$/; // old 9-digit+letter or new 12-digit Sri Lankan NIC
 
 const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB
@@ -28,18 +27,6 @@ function validateDocFile(file: File): string {
   if (file.size === 0) return "File appears to be empty";
   return "";
 }
-
-// Max date = 18 years ago from today; min date = a sane lower bound.
-const maxDob = (() => {
-  const d = new Date();
-  d.setFullYear(d.getFullYear() - 18);
-  return d.toISOString().split("T")[0];
-})();
-const minDob = (() => {
-  const d = new Date();
-  d.setFullYear(d.getFullYear() - 120);
-  return d.toISOString().split("T")[0];
-})();
 
 interface TrialPreview {
   preferred_name: string;
@@ -79,7 +66,6 @@ export default function CompleteRegistrationPage() {
   const [form, setForm] = useState({
     first_name: "",
     last_name: "",
-    phone: "",
     password: "",
     confirm: "",
   });
@@ -90,7 +76,6 @@ export default function CompleteRegistrationPage() {
 
   // ── KYC fields, merged into this same form ──
   const [docType, setDocType] = useState<"nic" | "passport">("nic");
-  const [dob, setDob] = useState("");
   const [frontFile, setFrontFile] = useState<File | null>(null);
   const [backFile, setBackFile] = useState<File | null>(null);
   const frontRef = useRef<HTMLInputElement>(null);
@@ -100,8 +85,8 @@ export default function CompleteRegistrationPage() {
   const [preview, setPreview] = useState<TrialPreview | null>(null);
 
   const [fieldErrors, setFieldErrors] = useState<{
-    first_name?: string; last_name?: string; phone?: string; password?: string; confirm?: string;
-    nic?: string; dob?: string; front?: string; back?: string;
+    first_name?: string; last_name?: string; password?: string; confirm?: string;
+    nic?: string; front?: string; back?: string;
   }>({});
 
   const validateName = (value: string, label: string) => {
@@ -109,20 +94,8 @@ export default function CompleteRegistrationPage() {
     if (value.trim().length < 2) return `${label} must be at least 2 characters`;
     return "";
   };
-  const validatePhone = (value: string) => {
-    if (!value.trim()) return "Phone number is required";
-    return PHONE_RE.test(value.trim()) ? "" : "Enter a valid 10-digit phone number (e.g. 0771234567)";
-  };
   const validatePassword = (value: string) => (value.length < 8 ? "Password must be at least 8 characters" : "");
   const validateConfirm = (value: string, password: string) => (value !== password ? "Passwords do not match" : "");
-  const validateDob = (value: string) => {
-    if (!value) return "Date of birth is required";
-    const d = new Date(value);
-    if (isNaN(d.getTime())) return "Enter a valid date";
-    if (value > maxDob) return "You must be at least 18 years old";
-    if (value < minDob) return "Enter a valid date of birth";
-    return "";
-  };
 
   const handlePhotoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0] || null;
@@ -159,12 +132,11 @@ export default function CompleteRegistrationPage() {
     }
   };
 
-  const uploadKycSide = async (accessToken: string, file: File, side: "front" | "back", includeDob: boolean) => {
+  const uploadKycSide = async (accessToken: string, file: File, side: "front" | "back") => {
     const body = new FormData();
     body.append("doc_type", docType);
     body.append("side", side);
     body.append("document", file);
-    if (includeDob) body.append("date_of_birth", dob);
     await fetch("http://127.0.0.1:8000/api/auth/kyc/upload/", {
       method: "POST",
       headers: { Authorization: `Bearer ${accessToken}` },
@@ -198,19 +170,17 @@ export default function CompleteRegistrationPage() {
 
     const firstNameError = validateName(form.first_name, "First name");
     const lastNameError = validateName(form.last_name, "Last name");
-    const phoneError = validatePhone(form.phone);
     const passwordError = validatePassword(form.password);
     const confirmError = validateConfirm(form.confirm, form.password);
-    const dobError = validateDob(dob);
     const frontError = !frontFile ? `Please upload the front of your ${docType === "nic" ? "NIC" : "passport"}` : "";
     const backError = docType === "nic" && !backFile ? "Please upload the back of your NIC" : "";
 
     setFieldErrors({
       first_name: firstNameError, last_name: lastNameError,
-      phone: phoneError, password: passwordError, confirm: confirmError,
-      dob: dobError, front: frontError, back: backError,
+      password: passwordError, confirm: confirmError,
+      front: frontError, back: backError,
     });
-    if (firstNameError || lastNameError || phoneError || passwordError || confirmError || dobError || frontError || backError) {
+    if (firstNameError || lastNameError || passwordError || confirmError || frontError || backError) {
       return;
     }
 
@@ -223,7 +193,6 @@ export default function CompleteRegistrationPage() {
           first_name: form.first_name,
           last_name: form.last_name,
           email,
-          phone: form.phone,
           role: "seeker",
           password: form.password,
           confirm: form.confirm,
@@ -253,8 +222,8 @@ export default function CompleteRegistrationPage() {
       // a "your account is under review" screen (auto-polling every 30s)
       // until it's approved, so no separate KYC page/step is needed.
       try {
-        if (frontFile) await uploadKycSide(data.access, frontFile, "front", true);
-        if (docType === "nic" && backFile) await uploadKycSide(data.access, backFile, "back", false);
+        if (frontFile) await uploadKycSide(data.access, frontFile, "front");
+        if (docType === "nic" && backFile) await uploadKycSide(data.access, backFile, "back");
       } catch (kycErr) {
         console.error("KYC upload failed", kycErr);
         // Non-fatal to the account itself, but the user will land on the
@@ -432,24 +401,6 @@ export default function CompleteRegistrationPage() {
             </p>
           </div>
 
-          <div>
-            <label className="field-label">Phone</label>
-            <input
-              type="tel"
-              placeholder="0771234567"
-              value={form.phone}
-              onChange={(e) => setForm({ ...form, phone: e.target.value })}
-              onBlur={(e) => setFieldErrors((prev) => ({ ...prev, phone: validatePhone(e.target.value) }))}
-              className={`vv-input${fieldErrors.phone ? " vv-input-error" : ""}`}
-              required
-            />
-            {fieldErrors.phone ? (
-              <p className="vv-field-error">{fieldErrors.phone}</p>
-            ) : (
-              <p className="field-hint">For account security and support — never shown to matches until contact unlocks.</p>
-            )}
-          </div>
-
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="field-label">Password</label>
@@ -513,25 +464,6 @@ export default function CompleteRegistrationPage() {
             <p className="field-hint" style={{ marginTop: "2px" }}>
               Required before you can enter Couple Room — our team reviews new submissions, usually within 24 hours.
             </p>
-          </div>
-
-          <div>
-            <label className="field-label">Date of Birth</label>
-            <input
-              type="date"
-              value={dob}
-              max={maxDob}
-              min={minDob}
-              onChange={(e) => setDob(e.target.value)}
-              onBlur={(e) => setFieldErrors((prev) => ({ ...prev, dob: validateDob(e.target.value) }))}
-              className={`vv-input${fieldErrors.dob ? " vv-input-error" : ""}`}
-              required
-            />
-            {fieldErrors.dob ? (
-              <p className="vv-field-error">{fieldErrors.dob}</p>
-            ) : (
-              <p className="field-hint">Must match your identity document — you must be 18 or older.</p>
-            )}
           </div>
 
           <div>
