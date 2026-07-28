@@ -4,7 +4,7 @@ import React, { useEffect, useMemo, useState, useCallback } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { Lock, CheckCircle2, Clock, Sparkles, ArrowRight, AlertTriangle, Heart, Send } from "lucide-react";
+import { Lock, CheckCircle2, Clock, Sparkles, ArrowRight, AlertTriangle, Heart, Send, FileText, ShieldAlert, CreditCard } from "lucide-react";
 
 import { useAppState } from "../../AppStateContext";
 import {
@@ -28,6 +28,7 @@ import { requestPackage, getHeldPackageIds } from "@/lib/engagementApi";
 import { WEDDING_ONLY_REQUEST_KEY } from "./WeddingServicesForm";
 import PartnerCard from "./PartnerCard";
 import { norm } from "@/lib/servicePreferenceFields";
+import PackagePaymentSimulator from "./PackagePaymentSimulator";
 
 type Field = CategoryPreferenceField;
 type Pref = ServicePreferenceEntry;
@@ -426,6 +427,7 @@ function PreferenceModal({ category, pref, onSave, onClose, error }: {
   const [submittingRequest, setSubmittingRequest] = useState(false);
   const [requestError, setRequestError] = useState<string | null>(null);
   const [hadUnfilteredMatches, setHadUnfilteredMatches] = useState(false);
+  const [showPayment, setShowPayment] = useState(false);
 
   const browseMatchedPackages = async () => {
     setBrowsingMatched(true);
@@ -899,14 +901,27 @@ function PreferenceModal({ category, pref, onSave, onClose, error }: {
                         </p>
                       )}
 
-                      <button onClick={handleSubmitRequest} disabled={submittingRequest}
-                        className="flex items-center justify-center w-full gap-2 px-4 py-2.5 text-sm font-bold text-white rounded-xl disabled:opacity-50"
-                        style={{ background: "var(--purple)" }}>
-                        <Send className="w-4 h-4" /> {submittingRequest ? "Sending…" : "Request This Package"}
+                      <button onClick={() => setShowPayment(true)}
+                        className="flex items-center justify-center w-full gap-2 px-4 py-2.5 text-sm font-bold text-white rounded-xl"
+                        style={{ background: "linear-gradient(135deg, #651D32, #8b2a47)" }}>
+                        <CreditCard className="w-4 h-4" /> Proceed to Payment
                       </button>
                     </div>
                   </div>
                 </div>
+              )}
+
+              {showPayment && selectedMatchedPackage && (
+                <PackagePaymentSimulator
+                  pkg={selectedMatchedPackage}
+                  categoryName={category.label}
+                  notes={requestNotes}
+                  onSuccess={async (_ref) => {
+                    setShowPayment(false);
+                    await handleSubmitRequest();
+                  }}
+                  onCancel={() => setShowPayment(false)}
+                />
               )}
             </div>
           )}
@@ -950,15 +965,7 @@ export default function WeddingServicesPage() {
     try {
       const [cats, unlock] = await Promise.all([getServiceCategories(), getUnlockStatus()]);
 
-      // This page is reachable directly (bookmark, stale tab, back button),
-      // bypassing the dashboard router page's redirect logic. Matchmaking
-      // seekers without a confirmed couple don't belong here — send them to
-      // Couple Room, same rule the router page applies. Wedding-only
-      // signups never pair into a couple this way, so they're exempt.
-      if (!isWeddingOnly && !unlock.has_couple) {
-        router.replace("/proposal_consent/marriage_seeker/couple-room");
-        return;
-      }
+      // Removed couple-room redirect — all users can access wedding services directly.
 
       setCategories(cats);
       setStatus(unlock);
@@ -1077,6 +1084,44 @@ export default function WeddingServicesPage() {
           {Array.from({ length: 8 }).map((_, i) => (
             <div key={i} className="h-28 rounded-2xl animate-pulse" style={{ background: "var(--bg-card)" }} />
           ))}
+        </div>
+      ) : !status?.has_submitted_request && !soloRequest ? (
+        /* ── Requirements gate ── */
+        <div className="relative rounded-3xl overflow-hidden">
+          {/* Blurred preview of categories */}
+          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 blur-sm pointer-events-none select-none opacity-60">
+            {categories.slice(0, 8).map((cat) => (
+              <div key={cat.id} className="relative flex flex-col items-center justify-center gap-2 p-5 text-center border rounded-2xl"
+                   style={{ background: "var(--bg-card)", borderColor: "rgba(255,255,255,0.08)" }}>
+                <Lock className="absolute top-3 right-3 w-3.5 h-3.5" style={{ color: "var(--text-faint)" }} />
+                <span className="text-3xl">{cat.icon}</span>
+                <span className="text-xs font-bold" style={{ color: "var(--text-primary)" }}>{cat.label}</span>
+              </div>
+            ))}
+          </div>
+          {/* Lock overlay */}
+          <div className="absolute inset-0 flex flex-col items-center justify-center gap-5 rounded-3xl px-6"
+               style={{ background: "rgba(0,0,0,0.55)", backdropFilter: "blur(2px)" }}>
+            <div className="flex items-center justify-center w-16 h-16 rounded-2xl"
+                 style={{ background: "rgba(198,161,91,0.15)", border: "1px solid rgba(198,161,91,0.3)" }}>
+              <ShieldAlert className="w-8 h-8" style={{ color: "var(--gold)" }} />
+            </div>
+            <div className="text-center max-w-sm">
+              <h3 className="text-xl font-black mb-2" style={{ color: "var(--text-primary)" }}>
+                Complete Requirements Form First
+              </h3>
+              <p className="text-sm leading-relaxed" style={{ color: "var(--text-muted)" }}>
+                All service categories and packages are locked until you submit your wedding requirements. This helps us personalise your experience.
+              </p>
+            </div>
+            <Link
+              href="/proposal_consent/marriage_seeker/wedding-services/request"
+              className="flex items-center gap-2 px-6 py-3 rounded-xl text-sm font-black text-white"
+              style={{ background: "linear-gradient(135deg, #651D32, #8b2a47)" }}
+            >
+              <FileText className="w-4 h-4" /> Fill Requirements Form
+            </Link>
+          </div>
         </div>
       ) : (
         <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4">

@@ -13,7 +13,7 @@ const dashboardMap: Record<string, string> = {
   admin: '/bookings_admin/dashboard',
   subadmin: '/subadmin/kyc-queue',
   seeker: '/proposal_consent/marriage_seeker',
-  couple: '/proposal_consent/wedding_seeker/home',
+  couple: '/proposal_consent/marriage_seeker',
   agent: '/marketplace/vendor-dashboard',
   family: '/proposal_consent/family_member',
 }
@@ -30,8 +30,7 @@ async function resolveTargetRoute(role: string, fallback: string): Promise<strin
     const pending = await listPendingCoupleProposals()
     if (pending.length > 0) return '/proposal_consent/marriage_seeker/wedding-services'
   } catch {
-    // If the check itself fails, don't block login over it — just fall
-    // back to the normal landing page.
+    // If the check itself fails, don't block login over it.
   }
   return fallback
 }
