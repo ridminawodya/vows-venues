@@ -3,6 +3,7 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { Eye, EyeOff } from "lucide-react";
 
 import { useAppState } from "@/app/proposal_consent/AppStateContext";
 
@@ -84,6 +85,8 @@ export default function CompleteRegistrationPage() {
   });
   const [photoFile, setPhotoFile] = useState<File | null>(null);
   const [photoPreviewUrl, setPhotoPreviewUrl] = useState<string | null>(null);
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirm, setShowConfirm] = useState(false);
 
   // ── KYC fields, merged into this same form ──
   const [docType, setDocType] = useState<"nic" | "passport">("nic");
@@ -450,28 +453,52 @@ export default function CompleteRegistrationPage() {
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="field-label">Password</label>
-              <input
-                type="password"
-                value={form.password}
-                onChange={(e) => setForm({ ...form, password: e.target.value })}
-                onBlur={(e) => setFieldErrors((prev) => ({ ...prev, password: validatePassword(e.target.value) }))}
-                className={`vv-input${fieldErrors.password ? " vv-input-error" : ""}`}
-                required
-                minLength={8}
-              />
+              <div className="relative">
+                <input
+                  type={showPassword ? "text" : "password"}
+                  value={form.password}
+                  onChange={(e) => setForm({ ...form, password: e.target.value })}
+                  onBlur={(e) => setFieldErrors((prev) => ({ ...prev, password: validatePassword(e.target.value) }))}
+                  className={`vv-input pr-10${fieldErrors.password ? " vv-input-error" : ""}`}
+                  required
+                  minLength={8}
+                />
+                <button
+                  type="button"
+                  tabIndex={-1}
+                  onClick={() => setShowPassword((v) => !v)}
+                  className="absolute -translate-y-1/2 right-3 top-1/2"
+                  style={{ color: "rgba(101,29,50,0.5)", background: "none", border: "none", cursor: "pointer" }}
+                  aria-label={showPassword ? "Hide password" : "Show password"}
+                >
+                  {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                </button>
+              </div>
               {fieldErrors.password && <p className="vv-field-error">{fieldErrors.password}</p>}
             </div>
             <div>
               <label className="field-label">Confirm</label>
-              <input
-                type="password"
-                value={form.confirm}
-                onChange={(e) => setForm({ ...form, confirm: e.target.value })}
-                onBlur={(e) => setFieldErrors((prev) => ({ ...prev, confirm: validateConfirm(e.target.value, form.password) }))}
-                className={`vv-input${fieldErrors.confirm ? " vv-input-error" : ""}`}
-                required
-                minLength={8}
-              />
+              <div className="relative">
+                <input
+                  type={showConfirm ? "text" : "password"}
+                  value={form.confirm}
+                  onChange={(e) => setForm({ ...form, confirm: e.target.value })}
+                  onBlur={(e) => setFieldErrors((prev) => ({ ...prev, confirm: validateConfirm(e.target.value, form.password) }))}
+                  className={`vv-input pr-10${fieldErrors.confirm ? " vv-input-error" : ""}`}
+                  required
+                  minLength={8}
+                />
+                <button
+                  type="button"
+                  tabIndex={-1}
+                  onClick={() => setShowConfirm((v) => !v)}
+                  className="absolute -translate-y-1/2 right-3 top-1/2"
+                  style={{ color: "rgba(101,29,50,0.5)", background: "none", border: "none", cursor: "pointer" }}
+                  aria-label={showConfirm ? "Hide password" : "Show password"}
+                >
+                  {showConfirm ? <EyeOff size={16} /> : <Eye size={16} />}
+                </button>
+              </div>
               {fieldErrors.confirm && <p className="vv-field-error">{fieldErrors.confirm}</p>}
             </div>
             <p className="field-hint" style={{ gridColumn: "1 / -1", marginTop: "-4px" }}>

@@ -977,7 +977,7 @@ def review_match_action(request, pk):
 @permission_classes([IsAuthenticated])
 def trial_claim_check(request):
     trial = PersonalInfo.objects.filter(
-        email__iexact=request.user.email, user__isnull=True
+        email__iexact=request.user.email, promoted_profile__isnull=True
     ).first()
     if not trial:
         return Response({'found': False})
@@ -1001,36 +1001,32 @@ def trial_claim_confirm(request):
         return Response({'error': 'trial_id is required'}, status=400)
  
     trial = PersonalInfo.objects.filter(
-        pk=trial_id, email__iexact=request.user.email, user__isnull=True
+        pk=trial_id, email__iexact=request.user.email, promoted_profile__isnull=True
     ).first()
     if not trial:
         return Response({'error': 'No matching unclaimed trial record found for your account.'}, status=404)
- 
+
     profile = promote_personal_info_to_profile(request.user, trial)
- 
+
     # ── Resolve any TrialInterest rows now that this person is real ──
     resolved = []
- 
+
     # 1. Interests I sent while still anonymous, toward candidates who
     #    have SINCE registered — create the real MatchInterest now.
-    for ti in TrialInterest.objects.filter(viewer=trial).select_related('candidate'):
-        candidate_user = ti.candidate.user
-        if candidate_user:
-            candidate_profile = getattr(candidate_user, 'profile', None)
-            if candidate_profile:
-                MatchInterest.objects.get_or_create(initiator=profile, target=candidate_profile)
-                resolved.append(candidate_profile.id)
- 
+    for ti in TrialInterest.objects.filter(viewer=trial).select_related('candidate__promoted_profile'):
+        candidate_profile = getattr(ti.candidate, 'promoted_profile', None)
+        if candidate_profile:
+            MatchInterest.objects.get_or_create(initiator=profile, target=candidate_profile)
+            resolved.append(candidate_profile.id)
+
     # 2. Interests OTHERS sent toward me while I was still anonymous,
     #    where THEY have already registered — create the real
     #    MatchInterest from their side now, retroactively.
-    for ti in TrialInterest.objects.filter(candidate=trial).select_related('viewer'):
-        viewer_user = ti.viewer.user
-        if viewer_user:
-            viewer_profile = getattr(viewer_user, 'profile', None)
-            if viewer_profile:
-                MatchInterest.objects.get_or_create(initiator=viewer_profile, target=profile)
-                resolved.append(viewer_profile.id)
+    for ti in TrialInterest.objects.filter(candidate=trial).select_related('viewer__promoted_profile'):
+        viewer_profile = getattr(ti.viewer, 'promoted_profile', None)
+        if viewer_profile:
+            MatchInterest.objects.get_or_create(initiator=viewer_profile, target=profile)
+            resolved.append(viewer_profile.id)
  
     return Response({
         'message': 'Trial profile linked successfully.',

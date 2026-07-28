@@ -130,6 +130,14 @@ export function useMatchInterface(onChatUnlocked?: () => void) {
   const [card, setCard] = useState<MatchCard | null>(null);
   const targetProfile: MatrimonialProfile = card ? cardToProfile(card) : fallbackProfile;
 
+  // Distinguishes "still fetching the feed" from "fetched it, there's
+  // nothing there" — without this, a genuinely empty feed (no Profile row
+  // yet, or no opposite-gender verified candidates) rendered the same
+  // fallback-data card as a real match, just with every field blank, and
+  // its buttons looked clickable but silently did nothing (sendInterest
+  // guards on `card` being non-null).
+  const [feedLoaded, setFeedLoaded] = useState(false);
+
   const [interest, setInterest] = useState<MatchInterestDTO | null>(null);
   const [isFullProfileModalOpen, setIsFullProfileModalOpen] = useState(false);
   const [isProfileHidden, setIsProfileHidden] = useState(false);

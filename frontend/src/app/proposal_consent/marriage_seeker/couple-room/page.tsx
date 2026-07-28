@@ -180,16 +180,11 @@ export default function CoupleRoomPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // ── Poll for a newly-unlocked match: browsing/paying happens inline on
-  // this same page now, so silently re-check until a mutual match shows up.
-  useEffect(() => {
-    if (mutualMatches.length > 0) return;
-    const iv = setInterval(() => load(true), STATUS_POLL_MS);
-    return () => clearInterval(iv);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [mutualMatches.length]);
-
-  // ── Poll couple status: flips "waiting" → reveal when they confirm ───
+  // ── Background poll: single timer covering both "waiting for a new
+  // mutual match" and "waiting on couple confirmation" — these used to be
+  // two independent setInterval loops at the same cadence, which meant
+  // every tick fired both loops' requests (5 DB-touching calls, several
+  // of them duplicates) at once. One loop, one tick, no duplicate calls.
   useEffect(() => {
     if (revealedCouple) return;
     const iv = setInterval(async () => {
@@ -204,9 +199,11 @@ export default function CoupleRoomPage() {
       } catch (err) {
         console.error("Failed to refresh couple status", err);
       }
+      if (mutualMatches.length === 0) await load(true);
     }, STATUS_POLL_MS);
     return () => clearInterval(iv);
-  }, [revealedCouple]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [revealedCouple, mutualMatches.length]);
 
   // ── Poll messages for the selected match ────────────────────────────
   useEffect(() => {

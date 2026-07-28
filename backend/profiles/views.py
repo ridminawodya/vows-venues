@@ -11,8 +11,8 @@ from django.db.models import Q
 from django.utils import timezone
 from profiles.models import Profile, HardConstraint, SoftPreference, Horoscope, MatchResult, MatchInterest
 from profiles.serializers import (ProfileSerializer, HardConstraintSerializer, SoftPreferenceSerializer,HoroscopeSerializer, MatchResultSerializer, UserActionSerializer,MatchInterestSerializer, MatchCardSerializer)
-from matching.engine import MatchEngine
-from matching.tasks import recompute_matches_for_user
+from matching.legacy_engine import MatchEngine
+from matching.tasks import recompute_profile_matches
 from payments.models import Payment
 
 
@@ -147,7 +147,7 @@ class MatchRecomputeView(APIView):
     permission_classes = [IsAuthenticated]
 
     def post(self, request):
-        recompute_matches_for_user.delay(_get_profile_or_404(request.user).id)
+        recompute_profile_matches.delay(_get_profile_or_404(request.user).id)
         return Response({'status': 'queued'}, status=status.HTTP_202_ACCEPTED)
 
 
@@ -245,16 +245,23 @@ def _ensure_conversation(user_a, user_b):
  
 class MatchCardFeedView(generics.ListAPIView):
     """
-    GET /api/profiles/cards/
+    GET /api/cards/
     The feed useMatchInterface.tsx's fetchProfile() actually wants —
     same candidate pool as MatchListView, but reshaped to the flat
     card contract instead of the {candidate, scores...} MatchResult shape.
     """
     serializer_class = MatchCardSerializer
     permission_classes = [IsAuthenticated]
- 
+
     def get_queryset(self):
-        me = _get_profile_or_404(self.request.user)
+        # Same "no Profile yet" case MatchInterestViewSet handles below —
+        # an account that hasn't completed matchmaking registration simply
+        # has no candidates to show, rather than a 404 that reads as a
+        # broken page (this is reached from Couple Room whenever there are
+        # no mutual matches yet, so it needs to degrade gracefully too).
+        me = getattr(self.request.user, 'profile', None)
+        if me is None:
+            return Profile.objects.none()
         paired_ids = _exclusively_paired_profile_ids()
         # Already exclusively paired (Couple Room, unconfirmed) with
         # someone — no one else should show up until that resolves.

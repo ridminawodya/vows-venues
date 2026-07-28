@@ -100,7 +100,7 @@ function ChipGrid({ options, selected, onToggle }: { options: string[]; selected
             type="button"
             onClick={() => onToggle(opt)}
             className="vv-chip-toggle"
-            style={isSelected ? { background: "#651D32", borderColor: "#651D32", color: "#fff" } : undefined}
+            style={isSelected ? { borderColor: "#651D32", background: "rgba(101,29,50,0.08)", color: "#651D32", fontWeight: 700 } : undefined}
           >
             {opt}
           </button>
@@ -209,7 +209,7 @@ export default function PartnerPreferenceQuiz({
                       autoAdvance();
                     }}
                     className="vv-chip-toggle"
-                    style={selected ? { background: "#651D32", borderColor: "#651D32", color: "#fff" } : undefined}
+                    style={selected ? { borderColor: "#651D32", background: "rgba(101,29,50,0.08)", color: "#651D32", fontWeight: 700 } : undefined}
                   >
                     {b.label}
                   </button>
@@ -267,14 +267,11 @@ export default function PartnerPreferenceQuiz({
                       setPreferenceData((p) => ({ ...p, family_background: fb.value }));
                       autoAdvance();
                     }}
-                    className="p-5 rounded-xl border text-center transition-all"
-                    style={selected
-                      ? { background: "#651D32", borderColor: "#651D32", color: "#fff" }
-                      : { background: "rgba(255,255,255,0.9)", borderColor: "rgba(198,161,91,0.3)", color: "#2E2B2B" }}
+                    className={`role-card${selected ? " selected" : ""}`}
                   >
                     <div className="text-2xl mb-2">{fb.emoji}</div>
-                    <div className="font-bold text-sm">{fb.value}</div>
-                    <div className="text-xs mt-1" style={{ color: selected ? "rgba(255,255,255,0.85)" : "#9ca3af" }}>{fb.desc}</div>
+                    <div className="font-bold text-sm" style={{ color: selected ? "#651D32" : "#2E2B2B" }}>{fb.value}</div>
+                    <div className="text-xs mt-1" style={{ color: "#9ca3af" }}>{fb.desc}</div>
                   </button>
                 );
               })}
@@ -309,10 +306,8 @@ export default function PartnerPreferenceQuiz({
                       setPreferenceData((p) => ({ ...p, accepts_children: opt }));
                       autoAdvance();
                     }}
-                    className="px-6 py-3 rounded-xl text-sm font-bold border transition-all"
-                    style={selected
-                      ? { background: "#651D32", borderColor: "#651D32", color: "#fff" }
-                      : { background: "rgba(255,255,255,0.9)", borderColor: "rgba(198,161,91,0.3)", color: "#2E2B2B" }}
+                    className="vv-chip-toggle"
+                    style={selected ? { borderColor: "#651D32", background: "rgba(101,29,50,0.08)", color: "#651D32", fontWeight: 700 } : undefined}
                   >
                     {opt}
                   </button>
@@ -336,10 +331,8 @@ export default function PartnerPreferenceQuiz({
                       setPreferenceData((p) => ({ ...p, horoscope_required: opt.value }));
                       autoAdvance();
                     }}
-                    className="px-6 py-3 rounded-xl text-sm font-bold border transition-all disabled:opacity-50"
-                    style={selected
-                      ? { background: "#651D32", borderColor: "#651D32", color: "#fff" }
-                      : { background: "rgba(255,255,255,0.9)", borderColor: "rgba(198,161,91,0.3)", color: "#2E2B2B" }}
+                    className="vv-chip-toggle"
+                    style={selected ? { borderColor: "#651D32", background: "rgba(101,29,50,0.08)", color: "#651D32", fontWeight: 700 } : undefined}
                   >
                     {opt.label}
                   </button>

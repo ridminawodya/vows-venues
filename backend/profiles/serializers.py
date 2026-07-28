@@ -251,7 +251,7 @@ class MatchCardSerializer(serializers.ModelSerializer):
         # live via MatchEngine (profile/constraint based) as a last resort,
         # rather than showing a misleading 0% match.
         try:
-            from matching.engine import MatchEngine
+            from matching.legacy_engine import MatchEngine
             result = MatchEngine().score_pair(me, obj)
             return float(result['overall_score']) if result else 0
         except Exception:

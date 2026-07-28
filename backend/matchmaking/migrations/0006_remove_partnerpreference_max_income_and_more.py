@@ -98,10 +98,31 @@ class Migration(migrations.Migration):
             name='updated_at',
             field=models.DateTimeField(auto_now=True),
         ),
-        migrations.AlterField(
-            model_name='partnerpreference',
-            name='drinking_acceptable',
-            field=models.JSONField(blank=True, default=list),
+        # The 8 array-to-JSONField changes below use RunSQL with an explicit
+        # to_jsonb() cast + state_operations, instead of a plain AlterField.
+        # Postgres can't implicitly cast varchar[] -> jsonb (no USING clause
+        # Django generates covers it), so a bare AlterField here fails with
+        # "cannot cast type character varying[] to jsonb" against a database
+        # that actually has rows (confirmed against the real DB, which had
+        # 40 PartnerPreference rows with populated array columns).
+        migrations.RunSQL(
+            sql=[
+                'ALTER TABLE matchmaking_partnerpreference ALTER COLUMN drinking_acceptable DROP DEFAULT;',
+                'ALTER TABLE matchmaking_partnerpreference ALTER COLUMN drinking_acceptable TYPE jsonb USING to_jsonb(drinking_acceptable);',
+                'ALTER TABLE matchmaking_partnerpreference ALTER COLUMN drinking_acceptable SET DEFAULT \'[]\'::jsonb;',
+            ],
+            reverse_sql=[
+                'ALTER TABLE matchmaking_partnerpreference ALTER COLUMN drinking_acceptable DROP DEFAULT;',
+                'ALTER TABLE matchmaking_partnerpreference ALTER COLUMN drinking_acceptable TYPE varchar(100)[] USING ARRAY(SELECT jsonb_array_elements_text(drinking_acceptable));',
+                'ALTER TABLE matchmaking_partnerpreference ALTER COLUMN drinking_acceptable SET DEFAULT ARRAY[]::varchar(100)[];',
+            ],
+            state_operations=[
+                migrations.AlterField(
+                    model_name='partnerpreference',
+                    name='drinking_acceptable',
+                    field=models.JSONField(blank=True, default=list),
+                ),
+            ],
         ),
         migrations.AlterField(
             model_name='partnerpreference',
@@ -133,40 +154,138 @@ class Migration(migrations.Migration):
             name='personal_info',
             field=models.OneToOneField(on_delete=django.db.models.deletion.CASCADE, related_name='preferences', to='matchmaking.personalinfo'),
         ),
-        migrations.AlterField(
-            model_name='partnerpreference',
-            name='preferred_castes',
-            field=models.JSONField(blank=True, default=list),
+        migrations.RunSQL(
+            sql=[
+                'ALTER TABLE matchmaking_partnerpreference ALTER COLUMN preferred_castes DROP DEFAULT;',
+                'ALTER TABLE matchmaking_partnerpreference ALTER COLUMN preferred_castes TYPE jsonb USING to_jsonb(preferred_castes);',
+                'ALTER TABLE matchmaking_partnerpreference ALTER COLUMN preferred_castes SET DEFAULT \'[]\'::jsonb;',
+            ],
+            reverse_sql=[
+                'ALTER TABLE matchmaking_partnerpreference ALTER COLUMN preferred_castes DROP DEFAULT;',
+                'ALTER TABLE matchmaking_partnerpreference ALTER COLUMN preferred_castes TYPE varchar(100)[] USING ARRAY(SELECT jsonb_array_elements_text(preferred_castes));',
+                'ALTER TABLE matchmaking_partnerpreference ALTER COLUMN preferred_castes SET DEFAULT ARRAY[]::varchar(100)[];',
+            ],
+            state_operations=[
+                migrations.AlterField(
+                    model_name='partnerpreference',
+                    name='preferred_castes',
+                    field=models.JSONField(blank=True, default=list),
+                ),
+            ],
         ),
-        migrations.AlterField(
-            model_name='partnerpreference',
-            name='preferred_districts',
-            field=models.JSONField(blank=True, default=list),
+        migrations.RunSQL(
+            sql=[
+                'ALTER TABLE matchmaking_partnerpreference ALTER COLUMN preferred_districts DROP DEFAULT;',
+                'ALTER TABLE matchmaking_partnerpreference ALTER COLUMN preferred_districts TYPE jsonb USING to_jsonb(preferred_districts);',
+                'ALTER TABLE matchmaking_partnerpreference ALTER COLUMN preferred_districts SET DEFAULT \'[]\'::jsonb;',
+            ],
+            reverse_sql=[
+                'ALTER TABLE matchmaking_partnerpreference ALTER COLUMN preferred_districts DROP DEFAULT;',
+                'ALTER TABLE matchmaking_partnerpreference ALTER COLUMN preferred_districts TYPE varchar(100)[] USING ARRAY(SELECT jsonb_array_elements_text(preferred_districts));',
+                'ALTER TABLE matchmaking_partnerpreference ALTER COLUMN preferred_districts SET DEFAULT ARRAY[]::varchar(100)[];',
+            ],
+            state_operations=[
+                migrations.AlterField(
+                    model_name='partnerpreference',
+                    name='preferred_districts',
+                    field=models.JSONField(blank=True, default=list),
+                ),
+            ],
         ),
-        migrations.AlterField(
-            model_name='partnerpreference',
-            name='preferred_educations',
-            field=models.JSONField(blank=True, default=list),
+        migrations.RunSQL(
+            sql=[
+                'ALTER TABLE matchmaking_partnerpreference ALTER COLUMN preferred_educations DROP DEFAULT;',
+                'ALTER TABLE matchmaking_partnerpreference ALTER COLUMN preferred_educations TYPE jsonb USING to_jsonb(preferred_educations);',
+                'ALTER TABLE matchmaking_partnerpreference ALTER COLUMN preferred_educations SET DEFAULT \'[]\'::jsonb;',
+            ],
+            reverse_sql=[
+                'ALTER TABLE matchmaking_partnerpreference ALTER COLUMN preferred_educations DROP DEFAULT;',
+                'ALTER TABLE matchmaking_partnerpreference ALTER COLUMN preferred_educations TYPE varchar(100)[] USING ARRAY(SELECT jsonb_array_elements_text(preferred_educations));',
+                'ALTER TABLE matchmaking_partnerpreference ALTER COLUMN preferred_educations SET DEFAULT ARRAY[]::varchar(100)[];',
+            ],
+            state_operations=[
+                migrations.AlterField(
+                    model_name='partnerpreference',
+                    name='preferred_educations',
+                    field=models.JSONField(blank=True, default=list),
+                ),
+            ],
         ),
-        migrations.AlterField(
-            model_name='partnerpreference',
-            name='preferred_family_backgrounds',
-            field=models.JSONField(blank=True, default=list),
+        migrations.RunSQL(
+            sql=[
+                'ALTER TABLE matchmaking_partnerpreference ALTER COLUMN preferred_family_backgrounds DROP DEFAULT;',
+                'ALTER TABLE matchmaking_partnerpreference ALTER COLUMN preferred_family_backgrounds TYPE jsonb USING to_jsonb(preferred_family_backgrounds);',
+                'ALTER TABLE matchmaking_partnerpreference ALTER COLUMN preferred_family_backgrounds SET DEFAULT \'[]\'::jsonb;',
+            ],
+            reverse_sql=[
+                'ALTER TABLE matchmaking_partnerpreference ALTER COLUMN preferred_family_backgrounds DROP DEFAULT;',
+                'ALTER TABLE matchmaking_partnerpreference ALTER COLUMN preferred_family_backgrounds TYPE varchar(100)[] USING ARRAY(SELECT jsonb_array_elements_text(preferred_family_backgrounds));',
+                'ALTER TABLE matchmaking_partnerpreference ALTER COLUMN preferred_family_backgrounds SET DEFAULT ARRAY[]::varchar(100)[];',
+            ],
+            state_operations=[
+                migrations.AlterField(
+                    model_name='partnerpreference',
+                    name='preferred_family_backgrounds',
+                    field=models.JSONField(blank=True, default=list),
+                ),
+            ],
         ),
-        migrations.AlterField(
-            model_name='partnerpreference',
-            name='preferred_occupations',
-            field=models.JSONField(blank=True, default=list),
+        migrations.RunSQL(
+            sql=[
+                'ALTER TABLE matchmaking_partnerpreference ALTER COLUMN preferred_occupations DROP DEFAULT;',
+                'ALTER TABLE matchmaking_partnerpreference ALTER COLUMN preferred_occupations TYPE jsonb USING to_jsonb(preferred_occupations);',
+                'ALTER TABLE matchmaking_partnerpreference ALTER COLUMN preferred_occupations SET DEFAULT \'[]\'::jsonb;',
+            ],
+            reverse_sql=[
+                'ALTER TABLE matchmaking_partnerpreference ALTER COLUMN preferred_occupations DROP DEFAULT;',
+                'ALTER TABLE matchmaking_partnerpreference ALTER COLUMN preferred_occupations TYPE varchar(100)[] USING ARRAY(SELECT jsonb_array_elements_text(preferred_occupations));',
+                'ALTER TABLE matchmaking_partnerpreference ALTER COLUMN preferred_occupations SET DEFAULT ARRAY[]::varchar(100)[];',
+            ],
+            state_operations=[
+                migrations.AlterField(
+                    model_name='partnerpreference',
+                    name='preferred_occupations',
+                    field=models.JSONField(blank=True, default=list),
+                ),
+            ],
         ),
-        migrations.AlterField(
-            model_name='partnerpreference',
-            name='preferred_religions',
-            field=models.JSONField(blank=True, default=list),
+        migrations.RunSQL(
+            sql=[
+                'ALTER TABLE matchmaking_partnerpreference ALTER COLUMN preferred_religions DROP DEFAULT;',
+                'ALTER TABLE matchmaking_partnerpreference ALTER COLUMN preferred_religions TYPE jsonb USING to_jsonb(preferred_religions);',
+                'ALTER TABLE matchmaking_partnerpreference ALTER COLUMN preferred_religions SET DEFAULT \'[]\'::jsonb;',
+            ],
+            reverse_sql=[
+                'ALTER TABLE matchmaking_partnerpreference ALTER COLUMN preferred_religions DROP DEFAULT;',
+                'ALTER TABLE matchmaking_partnerpreference ALTER COLUMN preferred_religions TYPE varchar(100)[] USING ARRAY(SELECT jsonb_array_elements_text(preferred_religions));',
+                'ALTER TABLE matchmaking_partnerpreference ALTER COLUMN preferred_religions SET DEFAULT ARRAY[]::varchar(100)[];',
+            ],
+            state_operations=[
+                migrations.AlterField(
+                    model_name='partnerpreference',
+                    name='preferred_religions',
+                    field=models.JSONField(blank=True, default=list),
+                ),
+            ],
         ),
-        migrations.AlterField(
-            model_name='partnerpreference',
-            name='smoking_acceptable',
-            field=models.JSONField(blank=True, default=list),
+        migrations.RunSQL(
+            sql=[
+                'ALTER TABLE matchmaking_partnerpreference ALTER COLUMN smoking_acceptable DROP DEFAULT;',
+                'ALTER TABLE matchmaking_partnerpreference ALTER COLUMN smoking_acceptable TYPE jsonb USING to_jsonb(smoking_acceptable);',
+                'ALTER TABLE matchmaking_partnerpreference ALTER COLUMN smoking_acceptable SET DEFAULT \'[]\'::jsonb;',
+            ],
+            reverse_sql=[
+                'ALTER TABLE matchmaking_partnerpreference ALTER COLUMN smoking_acceptable DROP DEFAULT;',
+                'ALTER TABLE matchmaking_partnerpreference ALTER COLUMN smoking_acceptable TYPE varchar(100)[] USING ARRAY(SELECT jsonb_array_elements_text(smoking_acceptable));',
+                'ALTER TABLE matchmaking_partnerpreference ALTER COLUMN smoking_acceptable SET DEFAULT ARRAY[]::varchar(100)[];',
+            ],
+            state_operations=[
+                migrations.AlterField(
+                    model_name='partnerpreference',
+                    name='smoking_acceptable',
+                    field=models.JSONField(blank=True, default=list),
+                ),
+            ],
         ),
         migrations.AlterField(
             model_name='personalinfo',
@@ -252,15 +371,43 @@ class Migration(migrations.Migration):
             name='height',
             field=models.IntegerField(default=170, help_text='Height in cm'),
         ),
-        migrations.AlterField(
-            model_name='personalinfo',
-            name='highest_qualifications',
-            field=models.JSONField(blank=True, default=list),
+        migrations.RunSQL(
+            sql=[
+                'ALTER TABLE matchmaking_personalinfo ALTER COLUMN highest_qualifications DROP DEFAULT;',
+                'ALTER TABLE matchmaking_personalinfo ALTER COLUMN highest_qualifications TYPE jsonb USING to_jsonb(highest_qualifications);',
+                'ALTER TABLE matchmaking_personalinfo ALTER COLUMN highest_qualifications SET DEFAULT \'[]\'::jsonb;',
+            ],
+            reverse_sql=[
+                'ALTER TABLE matchmaking_personalinfo ALTER COLUMN highest_qualifications DROP DEFAULT;',
+                'ALTER TABLE matchmaking_personalinfo ALTER COLUMN highest_qualifications TYPE varchar(100)[] USING ARRAY(SELECT jsonb_array_elements_text(highest_qualifications));',
+                'ALTER TABLE matchmaking_personalinfo ALTER COLUMN highest_qualifications SET DEFAULT ARRAY[]::varchar(100)[];',
+            ],
+            state_operations=[
+                migrations.AlterField(
+                    model_name='personalinfo',
+                    name='highest_qualifications',
+                    field=models.JSONField(blank=True, default=list),
+                ),
+            ],
         ),
-        migrations.AlterField(
-            model_name='personalinfo',
-            name='hobbies',
-            field=models.JSONField(blank=True, default=list),
+        migrations.RunSQL(
+            sql=[
+                'ALTER TABLE matchmaking_personalinfo ALTER COLUMN hobbies DROP DEFAULT;',
+                'ALTER TABLE matchmaking_personalinfo ALTER COLUMN hobbies TYPE jsonb USING to_jsonb(hobbies);',
+                'ALTER TABLE matchmaking_personalinfo ALTER COLUMN hobbies SET DEFAULT \'[]\'::jsonb;',
+            ],
+            reverse_sql=[
+                'ALTER TABLE matchmaking_personalinfo ALTER COLUMN hobbies DROP DEFAULT;',
+                'ALTER TABLE matchmaking_personalinfo ALTER COLUMN hobbies TYPE varchar(100)[] USING ARRAY(SELECT jsonb_array_elements_text(hobbies));',
+                'ALTER TABLE matchmaking_personalinfo ALTER COLUMN hobbies SET DEFAULT ARRAY[]::varchar(100)[];',
+            ],
+            state_operations=[
+                migrations.AlterField(
+                    model_name='personalinfo',
+                    name='hobbies',
+                    field=models.JSONField(blank=True, default=list),
+                ),
+            ],
         ),
         migrations.AlterField(
             model_name='personalinfo',
