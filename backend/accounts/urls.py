@@ -21,6 +21,7 @@ urlpatterns = [
 
     # Users
     path('all-users/',                 views.all_users),
+    path('users/<int:pk>/',        views.user_detail),
     path('users/<int:pk>/action/', views.user_action),
     path('users/<int:pk>/ban/',    views.ban_user),
     path('subadmin/stats/',        views.subadmin_stats),

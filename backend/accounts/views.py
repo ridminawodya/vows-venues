@@ -6,6 +6,7 @@ from django.contrib.auth import authenticate
 from django.core.mail import send_mail
 from django.utils import timezone
 from django.shortcuts import get_object_or_404
+from django.db.models import Q
 from wedding.serializers import CoupleProfileSerializer
 from django.views.decorators.cache import never_cache
 from django_ratelimit.decorators import ratelimit
@@ -671,7 +672,7 @@ def all_users(request):
         return Response({'error': 'Permission denied'}, status=403)
 
     role_filter = request.query_params.get('role')
-    users = User.objects.all().order_by('-date_joined')
+    users = User.objects.all().order_by('-date_joined').select_related('profile', 'profile__education_level')
 
     if role_filter and role_filter != 'all':
         users = users.filter(role=role_filter)
@@ -690,6 +691,94 @@ def all_users(request):
     } for u in users]
 
     return Response(data)
+
+
+# ── GET SINGLE USER DETAIL (Sub Admin / Admin) ──
+# Feeds the "view" modal on the All Users table with everything the list
+# endpoint above deliberately omits to stay light: matchmaking profile
+# fields, latest KYC submission, and an activity/relationship summary.
+# Kept as a separate on-demand endpoint rather than folded into all_users
+# so the list view (which can be dozens/hundreds of rows) doesn't pay for
+# joins and aggregates that only the single row someone clicks "view" on
+# actually needs.
+@api_view(['GET'])
+@permission_classes([IsAuthenticated])
+def user_detail(request, pk):
+    if request.user.role not in ('subadmin', 'admin'):
+        return Response({'error': 'Permission denied'}, status=403)
+
+    try:
+        user = User.objects.select_related('profile', 'profile__education_level').get(pk=pk)
+    except User.DoesNotExist:
+        return Response({'error': 'User not found'}, status=404)
+
+    profile_data = None
+    profile = getattr(user, 'profile', None)
+    if profile:
+        profile_data = {
+            'full_name':            profile.full_name,
+            'gender':                profile.gender,
+            'date_of_birth':         profile.date_of_birth.isoformat() if profile.date_of_birth else None,
+            'age':                   profile.age,
+            'religion':              profile.religion,
+            'caste':                 profile.caste,
+            'district':              profile.district,
+            'province':              profile.province,
+            'family_background':     profile.family_background,
+            'height_cm':             profile.height_cm,
+            'education_level':       profile.education_level.label if profile.education_level else None,
+            'profession_category':   profile.profession_category,
+            'profession_title':      profile.profession_title,
+            'civil_status':          profile.civil_status,
+            'lifestyle_tags':        profile.lifestyle_tags,
+            'bio':                   profile.bio,
+            'profile_completion_pct': profile.profile_completion_pct,
+            'is_verified':           profile.is_verified,
+        }
+
+    latest_kyc = KYCDocument.objects.filter(user=user).order_by('-submitted_at').first()
+    kyc_data = None
+    if latest_kyc:
+        kyc_data = {
+            'status':        latest_kyc.status,
+            'doc_type':      latest_kyc.doc_type,
+            'submitted_at':  latest_kyc.submitted_at.isoformat(),
+            'reviewed_at':   latest_kyc.reviewed_at.isoformat() if latest_kyc.reviewed_at else None,
+            'document_count': KYCDocument.objects.filter(user=user).count(),
+        }
+
+    activity = {
+        'reports_received': Report.objects.filter(reported_user=user).count(),
+        'reports_made':     Report.objects.filter(reporter=user).count(),
+    }
+    if profile:
+        activity['interests_sent'] = MatchInterest.objects.filter(initiator=profile).count()
+        activity['interests_received'] = MatchInterest.objects.filter(target=profile).count()
+        activity['mutual_matches'] = MatchInterest.objects.filter(
+            initiator=profile, status='accepted'
+        ).count() + MatchInterest.objects.filter(target=profile, status='accepted').count()
+    couple = CoupleProfile.objects.filter(
+        Q(user=user) | Q(partner_user=user)
+    ).order_by('-created_at').first()
+    if couple:
+        activity['couple_status'] = couple.status
+        activity['couple_id'] = couple.couple_id
+
+    return Response({
+        'id':          user.id,
+        'first_name':  user.first_name,
+        'last_name':   user.last_name,
+        'email':       user.email,
+        'phone':       user.phone,
+        'role':        user.role,
+        'is_active':   user.is_active,
+        'is_verified': user.is_verified,
+        'date_joined': user.date_joined.isoformat(),
+        'suspended_until': user.suspended_until.isoformat() if user.suspended_until else None,
+        'profile':  profile_data,
+        'kyc':      kyc_data,
+        'activity': activity,
+    })
 
 
 # ── USER ACTION (suspend/reactivate) ──
