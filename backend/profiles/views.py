@@ -47,6 +47,19 @@ def _exclusively_paired_profile_ids():
     return ids
 
 
+def _actively_connected_profile_ids():
+    """Profile ids with ANY live MatchInterest thread — pending, accepted,
+    or unlocked, as either initiator or target — with anyone at all.
+    Broader than _exclusively_paired_profile_ids (which only covers
+    contact_unlocked): once someone has a request out or in flight, whether
+    or not it's been answered or paid for, they're no longer offered to
+    other people in the general feed. Only declined/withdrawn interests
+    release a profile back into circulation."""
+    active = MatchInterest.objects.exclude(status__in=['declined', 'withdrawn'])
+    ids = set(active.values_list('initiator_id', flat=True)) | set(active.values_list('target_id', flat=True))
+    return ids
+
+
 class ProfileDetailView(generics.RetrieveUpdateAPIView):
     """GET/PATCH the logged-in user's own profile. Drives Profile & completion banner."""
     serializer_class = ProfileSerializer
@@ -268,12 +281,22 @@ class MatchCardFeedView(generics.ListAPIView):
         if me.id in paired_ids:
             return Profile.objects.none()
 
+        # Anyone with a live interest thread going with someone ELSE
+        # (pending, accepted, or unlocked) shouldn't be offered here either
+        # — only fully declined/withdrawn threads release a profile back
+        # into the general pool. `me`'s own outgoing connections are
+        # already covered by already_actioned below, so this only ever
+        # removes OTHER people's candidates from view.
+        connected_ids = _actively_connected_profile_ids() - {me.id}
+
         opposite_gender = 'female' if me.gender == 'male' else 'male'
         already_actioned = MatchInterest.objects.filter(initiator=me).values_list('target_id', flat=True)
         return Profile.objects.filter(
             gender=opposite_gender, is_verified=True
         ).exclude(id__in=already_actioned).exclude(id=me.id).exclude(
             id__in=paired_ids
+        ).exclude(
+            id__in=connected_ids
         ).exclude(
             user__couple_profile__status='confirmed'
         ).exclude(

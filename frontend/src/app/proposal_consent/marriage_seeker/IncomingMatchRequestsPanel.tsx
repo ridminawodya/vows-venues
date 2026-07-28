@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import axios from "axios";
 import { Inbox, CheckCircle2, XCircle, Send, Camera } from "lucide-react";
 import { useAppState } from "../AppStateContext";
 import PaymentGatewayModal from "../PaymentGatewayModal";
@@ -61,7 +62,10 @@ export default function IncomingMatchRequestsPanel() {
       refresh();
     } catch (err) {
       console.error("Failed to unlock photo", err);
-      triggerNotification("Payment Failed", "Could not unlock the photo. Please try again.");
+      const message =
+        (axios.isAxiosError(err) && (err.response?.data as { error?: string } | undefined)?.error) ||
+        "Could not unlock the photo. Please try again.";
+      triggerNotification("Payment Failed", message);
     } finally {
       setPayingId(null);
     }
