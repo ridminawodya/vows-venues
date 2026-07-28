@@ -17,6 +17,7 @@ import {
   Lock,
   CalendarDays,
   ClipboardList,
+  Mail,
 } from "lucide-react";
 
 import FloatingParticles from "./FloatingParticles";
@@ -50,9 +51,10 @@ const navItems: NavItem[] = [
   {
   key: "availability-date",
   href: "/proposal_consent/marriage_seeker/availability_date",
-  label: "Availability Date",
+  label: "Wedding Calendar",
   icon: CalendarDays,
   },
+  { key: "wedding-card", href: "/proposal_consent/marriage_seeker/wedding-card", label: "Wedding Card", icon: Mail },
   { key: "profile", href: "/proposal_consent/marriage_seeker/profile", label: "Profile", icon: User },
   { key: "family-members", href: "/proposal_consent/marriage_seeker/family-members", label: "Family Members", icon: Users },
   { key: "chat", href: "/proposal_consent/marriage_seeker/chat", label: "Chat", icon: MessageCircle },

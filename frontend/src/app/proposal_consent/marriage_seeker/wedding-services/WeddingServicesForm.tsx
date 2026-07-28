@@ -6,6 +6,7 @@ import {
   getServiceCategories,
   submitWeddingServiceRequest,
   suggestWeddingPackage,
+  createWeddingEvent,
   ServiceCategory,
   SuggestedPackage,
 } from "../lib/weddingApi";
@@ -131,6 +132,17 @@ export default function WeddingServicesForm({ onComplete }: WeddingServicesFormP
         // flow on that, just log it.
         console.warn("submitWeddingServiceRequest failed, continuing locally", err);
       });
+
+      // Auto-save wedding date to the calendar if provided
+      if (formData.weddingDate) {
+        createWeddingEvent({
+          title: "Wedding Day",
+          event_date: formData.weddingDate,
+          event_type: "wedding",
+          description: formData.location ? `Wedding at ${formData.location}` : "My Wedding Day",
+          is_completed: false,
+        }).catch(() => {/* non-critical */});
+      }
 
       if (isWeddingOnly) {
         const pkg = suggestWeddingPackage({

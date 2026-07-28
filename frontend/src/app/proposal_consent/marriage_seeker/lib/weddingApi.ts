@@ -254,6 +254,138 @@ export async function deleteAvailabilityDate(date: string): Promise<void> {
   await apiInstance.delete(`/wedding-services/availability-dates/${date}/`);
 }
 
+/* ─────────────────────────── Wedding Event Calendar ─────────────────────── */
+
+export type WeddingEventType =
+  | "wedding" | "pre_shoot" | "engagement" | "registration"
+  | "venue_booking" | "dress_fitting" | "vendor_meeting" | "custom";
+
+export interface WeddingEvent {
+  id: number;
+  title: string;
+  description: string;
+  event_date: string; // "YYYY-MM-DD"
+  event_type: WeddingEventType;
+  is_completed: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export async function listWeddingEvents(): Promise<WeddingEvent[]> {
+  const res = await apiInstance.get("/wedding-services/wedding-events/");
+  return res.data?.results ?? res.data;
+}
+
+export async function createWeddingEvent(data: {
+  title: string;
+  event_date: string;
+  event_type: WeddingEventType;
+  description?: string;
+  is_completed?: boolean;
+}): Promise<WeddingEvent> {
+  const res = await apiInstance.post("/wedding-services/wedding-events/", data);
+  return res.data;
+}
+
+export async function updateWeddingEvent(id: number, data: Partial<WeddingEvent>): Promise<WeddingEvent> {
+  const res = await apiInstance.patch(`/wedding-services/wedding-events/${id}/`, data);
+  return res.data;
+}
+
+export async function deleteWeddingEvent(id: number): Promise<void> {
+  await apiInstance.delete(`/wedding-services/wedding-events/${id}/`);
+}
+
+/* ─────────────────────────── Package Payment Transactions ───────────────── */
+
+export interface PackagePaymentTransaction {
+  id: number;
+  package_id: number;
+  package_name: string;
+  category_name: string;
+  amount: string;
+  transaction_ref: string;
+  card_last_four: string;
+  card_type: "visa" | "mastercard" | "amex";
+  card_holder_name: string;
+  status: "pending" | "completed" | "failed" | "refunded";
+  failure_reason: string;
+  notes: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface CreatePaymentPayload {
+  package_id: number;
+  package_name: string;
+  category_name: string;
+  amount: number;
+  card_last_four: string;
+  card_type: "visa" | "mastercard" | "amex";
+  card_holder_name: string;
+  status: "completed" | "failed";
+  failure_reason?: string;
+  notes?: string;
+}
+
+export async function createPackagePayment(data: CreatePaymentPayload): Promise<PackagePaymentTransaction> {
+  const res = await apiInstance.post("/wedding-services/package-payments/", data);
+  return res.data;
+}
+
+export async function listPackagePayments(): Promise<PackagePaymentTransaction[]> {
+  const res = await apiInstance.get("/wedding-services/package-payments/");
+  return res.data?.results ?? res.data;
+}
+
+/* ─────────────────────────── Digital Wedding Cards ──────────────────────── */
+
+export interface DigitalWeddingCard {
+  id: number;
+  title: string;
+  template: string;
+  bride_name: string;
+  groom_name: string;
+  wedding_date: string | null;
+  wedding_time: string;
+  venue: string;
+  venue_address: string;
+  message: string;
+  rsvp_email: string;
+  rsvp_phone: string;
+  primary_color: string;
+  accent_color: string;
+  card_data: Record<string, unknown>;
+  share_token: string;
+  is_published: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export async function listWeddingCards(): Promise<DigitalWeddingCard[]> {
+  const res = await apiInstance.get("/wedding-services/wedding-cards/");
+  return res.data?.results ?? res.data;
+}
+
+export async function createWeddingCard(data: Omit<DigitalWeddingCard, "id" | "share_token" | "created_at" | "updated_at">): Promise<DigitalWeddingCard> {
+  const res = await apiInstance.post("/wedding-services/wedding-cards/", data);
+  return res.data;
+}
+
+export async function updateWeddingCard(id: number, data: Partial<DigitalWeddingCard>): Promise<DigitalWeddingCard> {
+  const res = await apiInstance.patch(`/wedding-services/wedding-cards/${id}/`, data);
+  return res.data;
+}
+
+export async function deleteWeddingCard(id: number): Promise<void> {
+  await apiInstance.delete(`/wedding-services/wedding-cards/${id}/`);
+}
+
+export async function getPublicWeddingCard(token: string): Promise<Partial<DigitalWeddingCard>> {
+  const res = await apiInstance.get(`/wedding-services/wedding-cards/share/${token}/`);
+  return res.data;
+}
+
 /* ─────────────────────────── Vendor packages (conflict-resolution search) ─────────────────────────── */
 
 export interface VendorPackage {
