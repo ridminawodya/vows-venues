@@ -8,6 +8,7 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import axios from "axios";
 import { Eye, Heart, Mail, Phone, X, Sparkles } from "lucide-react";
 
 import MatchProfileCard from "../MatchProfileCard";
@@ -334,7 +335,37 @@ export function useMatchInterface(onChatUnlocked?: () => void) {
           } catch (err) {
             console.error("Failed to unlock photo", err);
             setShowPhotoPayment(false);
-            triggerNotification("Payment Failed", "Could not unlock the photo. Please try again.");
+            const message =
+              (axios.isAxiosError(err) && (err.response?.data as { error?: string } | undefined)?.error) ||
+              "Could not unlock the photo. Please try again.";
+
+            if (message === "One of you is already exclusively matched with someone else") {
+              // The target paired up with someone else after we sent this
+              // interest — it's a dead end, so withdraw it automatically and
+              // pull a fresh candidate instead of leaving a pay button that
+              // will 403 forever.
+              stopPolling();
+              try {
+                await withdrawInterest(interest.id);
+              } catch (withdrawErr) {
+                console.error("Failed to auto-withdraw stale interest", withdrawErr);
+              }
+              setInterest(null);
+              setCard(null);
+              triggerNotification(
+                "Match No Longer Available",
+                "This member has matched with someone else. Here's a new candidate."
+              );
+              try {
+                const cards = await fetchCards();
+                if (cards.length > 0) setCard(cards[0]);
+              } catch (fetchErr) {
+                console.warn("Failed to load next candidate:", fetchErr);
+              }
+              return;
+            }
+
+            triggerNotification("Payment Failed", message);
           }
         }}
       />
