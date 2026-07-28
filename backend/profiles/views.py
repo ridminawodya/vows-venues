@@ -283,6 +283,28 @@ class MatchCardFeedView(generics.ListAPIView):
     def get_serializer_context(self):
         return {'request': self.request}
 
+    def list(self, request, *args, **kwargs):
+        # Base ListAPIView leaves the queryset in arbitrary DB order — that
+        # meant a 12%-fit candidate and a 95%-fit candidate could show up in
+        # either order, with no relationship to how well they actually
+        # match. Compatibility itself is already computed correctly (see
+        # MatchCardSerializer.get_compatibility), just never used to order
+        # the feed — this sorts by that same score, highest first, before
+        # pagination slices the page.
+        queryset = self.filter_queryset(self.get_queryset())
+        serializer_context = self.get_serializer_context()
+        ranker = MatchCardSerializer(context=serializer_context)
+        candidates = list(queryset)
+        candidates.sort(key=ranker.get_compatibility, reverse=True)
+
+        page = self.paginate_queryset(candidates)
+        if page is not None:
+            serializer = self.get_serializer(page, many=True)
+            return self.get_paginated_response(serializer.data)
+
+        serializer = self.get_serializer(candidates, many=True)
+        return Response(serializer.data)
+
 
 class MatchCardDetailView(generics.RetrieveAPIView):
     """

@@ -41,7 +41,6 @@ export default function MultiStepProfileForm() {
   // Field Options Lists
   const qualificationOptions = ["GCE O/L", "GCE A/L", "Diploma", "Bachelors", "Masters", "PhD", "Professional"];
   const bodyTypeOptions = ["Slim", "Average", "Athletic", "Heavy"];
-  const skinToneOptions = ["Fair", "Wheatish", "Tan", "Dark"];
   const religionOptions = ["Buddhist", "Hindu", "Christian", "Muslim", "Other"];
   const casteOptions = ["Govi", "Karava", "Durava", "Salagama", "Rada", "Other", "Any"];
   const nakathaOptions = ["Aswida", "Berana", "Kethi", "Rohini", "Muwasira", "Ada", "Punasal", "Pusha", "Aslesha"];
@@ -63,7 +62,6 @@ export default function MultiStepProfileForm() {
     height: "170",
     weight: "65",
     body_type: "Average",
-    skin_tone: "Tan",
     occupation: "Software Engineer",
     monthly_income: "150000",
     religion: "Buddhist",
@@ -88,6 +86,8 @@ export default function MultiStepProfileForm() {
     family_background: "Moderate",
     accepts_children: "Doesn't Matter",
     horoscope_required: false,
+    religion_dealbreaker: false,
+    caste_dealbreaker: false,
   });
 
   // Dynamic Array trackers
@@ -102,12 +102,11 @@ export default function MultiStepProfileForm() {
   const [targetCastes, setTargetCastes] = useState<string[]>([]);
   const [targetEducations, setTargetEducations] = useState<string[]>([]);
   const [targetOccupations, setTargetOccupations] = useState<string[]>([]);
+  const [targetHobbies, setTargetHobbies] = useState<string[]>([]);
   const [smokingAcceptable, setSmokingAcceptable] = useState<string[]>([]);
   const [drinkingAcceptable, setDrinkingAcceptable] = useState<string[]>([]);
 
   // Raw Binary File Hooks
-  const [profilePic, setProfilePic] = useState<File | null>(null);
-  const [profilePicError, setProfilePicError] = useState("");
   const [horoscopeImage, setHoroscopeImage] = useState<File | null>(null);
   const [horoscopeImageError, setHoroscopeImageError] = useState("");
 
@@ -216,7 +215,6 @@ export default function MultiStepProfileForm() {
       const ok = validateField(name, (profileData as Record<string, string>)[name]);
       if (!ok) allValid = false;
     });
-    if (stepNumber === 1 && profilePicError) allValid = false;
     if (stepNumber === 3 && horoscopeImageError) allValid = false;
     return allValid;
   };
@@ -232,15 +230,6 @@ export default function MultiStepProfileForm() {
 
   const removeTag = (itemToRemove: string, currentTags: string[], setTags: React.Dispatch<React.SetStateAction<string[]>>) => {
     setTags(currentTags.filter(t => t !== itemToRemove));
-  };
-
-  const handleProfilePicChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    const err = validateImageFile(file);
-    setProfilePicError(err);
-    setProfilePic(err ? null : file);
-    if (err) e.target.value = "";
   };
 
   const handleHoroscopeImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -281,6 +270,8 @@ export default function MultiStepProfileForm() {
     dataHub.append("pref_family_background", preferenceData.family_background);
     dataHub.append("pref_accepts_children", preferenceData.accepts_children);
     dataHub.append("pref_horoscope_required", String(preferenceData.horoscope_required));
+    dataHub.append("pref_religion_dealbreaker", String(preferenceData.religion_dealbreaker));
+    dataHub.append("pref_caste_dealbreaker", String(preferenceData.caste_dealbreaker));
 
     // Handle role calculations implicitly based on selected gender configurations
     dataHub.append("role", profileData.gender === "Male" ? "Groom" : "Bride");
@@ -293,11 +284,11 @@ export default function MultiStepProfileForm() {
     targetCastes.forEach(c => dataHub.append("pref_castes[]", c));
     targetEducations.forEach(e => dataHub.append("pref_educations[]", e));
     targetOccupations.forEach(o => dataHub.append("pref_occupations[]", o));
+    targetHobbies.forEach(h => dataHub.append("pref_hobbies[]", h));
     smokingAcceptable.forEach(s => dataHub.append("pref_smoking[]", s));
     drinkingAcceptable.forEach(d => dataHub.append("pref_drinking[]", d));
 
     // Append direct binary uploads if present
-    if (profilePic) dataHub.append("profile_picture", profilePic);
     if (horoscopeImage) dataHub.append("horoscope_image", horoscopeImage);
 
     try {
@@ -336,8 +327,8 @@ export default function MultiStepProfileForm() {
     `vv-input${fieldError(name) ? " vv-input-error" : ""}`;
 
   // Marks a label as compulsory. Applied only to fields that are actually
-  // enforced (see STEP_FIELDS / validateField / profilePicError above) so
-  // the asterisk never promises validation that isn't really there.
+  // enforced (see STEP_FIELDS / validateField above) so the asterisk never
+  // promises validation that isn't really there.
   const RequiredLabel = ({ children }: { children: React.ReactNode }) => (
     <label className="field-label">
       {children} <span aria-hidden="true" style={{ color: "#B3261E" }}>*</span>
@@ -421,20 +412,9 @@ export default function MultiStepProfileForm() {
                 </select>
               </div>
               <div>
-                <label className="field-label">Skin Tone</label>
-                <select name="skin_tone" value={profileData.skin_tone} onChange={handleProfileChange} className="vv-input">
-                  {skinToneOptions.map(opt => <option key={opt} value={opt}>{opt}</option>)}
-                </select>
-              </div>
-              <div>
                 <label className="field-label">Phone Number (Optional)</label>
                 <input type="tel" name="phone" placeholder="0771234567" value={profileData.phone} onChange={handleProfileChange} onBlur={handleProfileBlur} className={inputCls("phone")} />
                 {fieldError("phone") && <p className="vv-field-error">{fieldError("phone")}</p>}
-              </div>
-              <div>
-                <RequiredLabel>Profile Picture</RequiredLabel>
-                <input type="file" accept="image/jpeg,image/jpg,image/png" onChange={handleProfilePicChange} className="vv-input" style={{ padding: "10px 16px", height: "auto" }} />
-                {profilePicError && <p className="vv-field-error">{profilePicError}</p>}
               </div>
             </div>
           </div>
@@ -575,11 +555,13 @@ export default function MultiStepProfileForm() {
             education={{ values: targetEducations, setValues: setTargetEducations }}
             occupation={{ values: targetOccupations, setValues: setTargetOccupations }}
             district={{ values: targetDistricts, setValues: setTargetDistricts }}
+            hobbies={{ values: targetHobbies, setValues: setTargetHobbies }}
             smoking={{ values: smokingAcceptable, setValues: setSmokingAcceptable }}
             drinking={{ values: drinkingAcceptable, setValues: setDrinkingAcceptable }}
             religionOptions={religionOptions}
             casteOptions={casteOptions}
             educationOptions={qualificationOptions}
+            hobbyOptions={suggestedHobbies}
             onExitToPreviousStep={() => setStep(3)}
             onFinish={handleSubmit}
             isLoading={isLoading}

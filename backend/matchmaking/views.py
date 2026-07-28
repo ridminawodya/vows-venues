@@ -53,8 +53,24 @@ def _jaccard_fit(values_a, values_b):
     if not a or not b: return 0.5
     return len(a & b) / len(a | b)
 
+def _dealbreaker_violated(profile, prefs):
+    """
+    True when profile fails a preference the viewer marked non-negotiable —
+    used to zero out the whole score rather than let a strong match
+    elsewhere in the weighted average paper over a rejected religion/caste.
+    """
+    if not prefs: return False
+    if prefs.religion_dealbreaker and prefs.preferred_religions and profile.religion not in prefs.preferred_religions:
+        return True
+    if prefs.caste_dealbreaker and prefs.preferred_castes and profile.caste not in prefs.preferred_castes:
+        return True
+    return False
+
 def _preference_fit_score(profile, prefs):
-    if not prefs: return 70.0
+    """Returns (0-100 weighted score, {category: 0-100 sub-score}) for a
+    single profile against a single prefs row — the breakdown lets callers
+    show which categories drove (or hurt) the final compatibility number."""
+    if not prefs: return 70.0, {}
     location_pref = list(prefs.preferred_districts)
     location_value = profile.district
     lifestyle_checks = []
@@ -65,23 +81,41 @@ def _preference_fit_score(profile, prefs):
     lifestyle_score = sum(lifestyle_checks) / len(lifestyle_checks) if lifestyle_checks else 1.0
     horoscope_score = 1.0 if (not prefs.horoscope_required or profile.horoscope_available) else 0.0
 
+    sub_scores = {
+        'age':               _range_fit(profile.age, prefs.min_age, prefs.max_age, 8),
+        'height':            _range_fit(profile.height, prefs.min_height, prefs.max_height, 15),
+        'income':            _income_fit(profile.monthly_income, prefs.min_income),
+        'religion':          _list_fit(prefs.preferred_religions, profile.religion),
+        'caste':             _list_fit(prefs.preferred_castes, profile.caste),
+        'location':          _list_fit(location_pref, location_value),
+        'education':         _overlap_fit(prefs.preferred_educations, profile.highest_qualifications),
+        'occupation':        _list_fit(prefs.preferred_occupations, profile.occupation),
+        'family_background': _list_fit(prefs.preferred_family_backgrounds, profile.family_background),
+        'lifestyle':         lifestyle_score,
+        'horoscope':         horoscope_score,
+    }
     weighted_score = (
-        WEIGHT_AGE * _range_fit(profile.age, prefs.min_age, prefs.max_age, 8) +
-        WEIGHT_HEIGHT * _range_fit(profile.height, prefs.min_height, prefs.max_height, 15) +
-        WEIGHT_INCOME * _income_fit(profile.monthly_income, prefs.min_income) +
-        WEIGHT_RELIGION * _list_fit(prefs.preferred_religions, profile.religion) +
-        WEIGHT_CASTE * _list_fit(prefs.preferred_castes, profile.caste) +
-        WEIGHT_LOCATION * _list_fit(location_pref, location_value) +
-        WEIGHT_EDUCATION * _overlap_fit(prefs.preferred_educations, profile.highest_qualifications) +
-        WEIGHT_OCCUPATION * _list_fit(prefs.preferred_occupations, profile.occupation) +
-        WEIGHT_FAMILY_BACKGROUND * _list_fit(prefs.preferred_family_backgrounds, profile.family_background) +
-        WEIGHT_LIFESTYLE * lifestyle_score +
-        WEIGHT_HOROSCOPE * horoscope_score
+        WEIGHT_AGE * sub_scores['age'] +
+        WEIGHT_HEIGHT * sub_scores['height'] +
+        WEIGHT_INCOME * sub_scores['income'] +
+        WEIGHT_RELIGION * sub_scores['religion'] +
+        WEIGHT_CASTE * sub_scores['caste'] +
+        WEIGHT_LOCATION * sub_scores['location'] +
+        WEIGHT_EDUCATION * sub_scores['education'] +
+        WEIGHT_OCCUPATION * sub_scores['occupation'] +
+        WEIGHT_FAMILY_BACKGROUND * sub_scores['family_background'] +
+        WEIGHT_LIFESTYLE * sub_scores['lifestyle'] +
+        WEIGHT_HOROSCOPE * sub_scores['horoscope']
     )
-    return (weighted_score / PREFERENCE_WEIGHT_TOTAL) * 100
+    percent_score = (weighted_score / PREFERENCE_WEIGHT_TOTAL) * 100
+    sub_scores_pct = {k: round(v * 100) for k, v in sub_scores.items()}
+    return percent_score, sub_scores_pct
 
 def compute_compatibility(candidate, viewer, viewer_prefs):
     """Bridge function prioritizing the advanced engine with a legacy fallback."""
+    if _dealbreaker_violated(candidate, viewer_prefs):
+        return 0.0
+
     if ADVANCED_ENGINE and viewer:
         try:
             advanced_scores = ADVANCED_ENGINE.score_pair(viewer, candidate)
@@ -90,18 +124,35 @@ def compute_compatibility(candidate, viewer, viewer_prefs):
         except Exception as e:
             logger.error(f"Advanced engine failed during scoring, falling back: {e}")
 
-    forward = _preference_fit_score(candidate, viewer_prefs)
+    forward, _ = _preference_fit_score(candidate, viewer_prefs)
     candidate_prefs = getattr(candidate, "preferences", None)
-    
+
     if candidate_prefs and viewer:
-        reverse = _preference_fit_score(viewer, candidate_prefs)
+        reverse, _ = _preference_fit_score(viewer, candidate_prefs)
         blended = FORWARD_WEIGHT * forward + REVERSE_WEIGHT * reverse
     else:
         blended = forward
 
+    hobby_pref_bonus = _overlap_fit(getattr(viewer_prefs, 'preferred_hobbies', None), candidate.hobbies) if viewer_prefs else 1.0
     interest_bonus = _jaccard_fit(candidate.hobbies, viewer.hobbies if viewer else None)
+    interest_bonus = (interest_bonus + hobby_pref_bonus) / 2
     final = blended * (1 - WEIGHT_INTERESTS) + (interest_bonus * 100) * WEIGHT_INTERESTS
     return round(max(0.0, min(100.0, final)))
+
+def compute_compatibility_breakdown(candidate, viewer, viewer_prefs):
+    """Same inputs as compute_compatibility, but returns the per-category
+    sub-scores instead of the single blended number — used to show WHY a
+    match scored the way it did rather than just the bare percentage.
+    Returns None when compute_compatibility's number came from the advanced
+    ML engine instead of the legacy weighted formula below, since that
+    engine doesn't expose comparable per-category sub-scores — showing this
+    breakdown alongside it would silently disagree with the displayed %."""
+    if _dealbreaker_violated(candidate, viewer_prefs):
+        return {'dealbreaker_failed': True}
+    if ADVANCED_ENGINE and viewer:
+        return None
+    _, sub_scores = _preference_fit_score(candidate, viewer_prefs)
+    return sub_scores
 
 # --- Serializers ---
 class PersonalInfoSerializer(serializers.ModelSerializer):
@@ -113,6 +164,7 @@ class PersonalInfoCardSerializer(serializers.ModelSerializer):
     age_range = serializers.SerializerMethodField()
     height_range = serializers.SerializerMethodField()
     compatibility = serializers.SerializerMethodField()
+    compatibility_breakdown = serializers.SerializerMethodField()
     advanced_metrics = serializers.SerializerMethodField()
 
     class Meta:
@@ -120,14 +172,17 @@ class PersonalInfoCardSerializer(serializers.ModelSerializer):
         fields = [
             'id', 'age_range', 'height_range', 'gender', 'province', 'district',
             'occupation', 'religion', 'caste', 'horoscope_available',
-            'family_background', 'compatibility', 'advanced_metrics'
+            'family_background', 'compatibility', 'compatibility_breakdown', 'advanced_metrics'
         ]
 
     def get_age_range(self, obj): return f"{max(obj.age - 2, 18)} - {obj.age + 2}"
     def get_height_range(self, obj): return f"{obj.height - 3}cm - {obj.height + 3}cm"
-    
+
     def get_compatibility(self, obj):
         return compute_compatibility(obj, self.context.get('viewer'), self.context.get('viewer_prefs'))
+
+    def get_compatibility_breakdown(self, obj):
+        return compute_compatibility_breakdown(obj, self.context.get('viewer'), self.context.get('viewer_prefs'))
 
     def get_advanced_metrics(self, obj):
         if not ADVANCED_ENGINE or not self.context.get('viewer'):
@@ -202,15 +257,30 @@ class SaveProfileAndPreferencesView(APIView):
                 }
             )
 
+            def as_bool(val):
+                return str(val).strip().lower() in ('true', '1', 'yes', 'on')
+
             PartnerPreference.objects.update_or_create(
                 personal_info=profile,
                 defaults={
                     'min_age': safe_int(data.get('pref_min_age'), 18),
                     'max_age': safe_int(data.get('pref_max_age'), 60),
+                    'min_height': safe_int(data.get('pref_min_height'), 120),
+                    'max_height': safe_int(data.get('pref_max_height'), 220),
+                    'min_income': safe_float(data.get('pref_min_income'), 0.0),
                     'preferred_religions': request.POST.getlist('pref_religions[]'),
                     'preferred_districts': request.POST.getlist('pref_districts[]'),
                     'preferred_castes': request.POST.getlist('pref_castes[]'),
                     'preferred_educations': request.POST.getlist('pref_educations[]'),
+                    'preferred_occupations': request.POST.getlist('pref_occupations[]'),
+                    'preferred_family_backgrounds': [data.get('pref_family_background')] if data.get('pref_family_background') else [],
+                    'preferred_hobbies': request.POST.getlist('pref_hobbies[]'),
+                    'smoking_acceptable': request.POST.getlist('pref_smoking[]'),
+                    'drinking_acceptable': request.POST.getlist('pref_drinking[]'),
+                    'accepts_children': data.get('pref_accepts_children', "Doesn't Matter"),
+                    'horoscope_required': as_bool(data.get('pref_horoscope_required')),
+                    'religion_dealbreaker': as_bool(data.get('pref_religion_dealbreaker')),
+                    'caste_dealbreaker': as_bool(data.get('pref_caste_dealbreaker')),
                 }
             )
 

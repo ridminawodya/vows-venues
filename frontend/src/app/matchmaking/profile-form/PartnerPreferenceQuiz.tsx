@@ -12,6 +12,8 @@ export interface PreferenceData {
   family_background: string;
   accepts_children: string;
   horoscope_required: boolean;
+  religion_dealbreaker: boolean;
+  caste_dealbreaker: boolean;
 }
 
 interface MultiSelectField {
@@ -27,11 +29,13 @@ interface PartnerPreferenceQuizProps {
   education: MultiSelectField;
   occupation: MultiSelectField;
   district: MultiSelectField;
+  hobbies: MultiSelectField;
   smoking: MultiSelectField;
   drinking: MultiSelectField;
   religionOptions: string[];
   casteOptions: string[];
   educationOptions: string[];
+  hobbyOptions: string[];
   onExitToPreviousStep: () => void;
   onFinish: () => void;
   isLoading: boolean;
@@ -89,6 +93,20 @@ function ContinueButton({ onClick, disabled, label = "Continue" }: { onClick: ()
   );
 }
 
+function DealbreakerToggle({ checked, onChange, label = "This is a dealbreaker — only show matches within my picks" }: { checked: boolean; onChange: (v: boolean) => void; label?: string }) {
+  return (
+    <label className="flex items-center justify-center gap-2.5 mx-auto max-w-xs cursor-pointer select-none">
+      <input
+        type="checkbox"
+        checked={checked}
+        onChange={(e) => onChange(e.target.checked)}
+        className="w-4 h-4 accent-[#651D32]"
+      />
+      <span className="text-xs text-gray-500 text-left">{label}</span>
+    </label>
+  );
+}
+
 function ChipGrid({ options, selected, onToggle }: { options: string[]; selected: string[]; onToggle: (v: string) => void }) {
   return (
     <div className="flex flex-wrap justify-center gap-2 max-w-md mx-auto">
@@ -118,17 +136,19 @@ export default function PartnerPreferenceQuiz({
   education,
   occupation,
   district,
+  hobbies,
   smoking,
   drinking,
   religionOptions,
   casteOptions,
   educationOptions,
+  hobbyOptions,
   onExitToPreviousStep,
   onFinish,
   isLoading,
 }: PartnerPreferenceQuizProps) {
   const [qIndex, setQIndex] = useState(0);
-  const totalQuestions = 13;
+  const totalQuestions = 14;
 
   const goBack = () => {
     if (qIndex === 0) onExitToPreviousStep();
@@ -222,6 +242,14 @@ export default function PartnerPreferenceQuiz({
         {qIndex === 3 && (
           <QuestionShell emoji="🙏" title="Any religions you'd like to prioritize?" subtitle="Pick as many as you like, or none for 'Any'.">
             <ChipGrid options={religionOptions} selected={religion.values} onToggle={(v) => religion.setValues((prev) => toggleItem(prev, v))} />
+            {religion.values.length > 0 && (
+              <div className="mt-4">
+                <DealbreakerToggle
+                  checked={preferenceData.religion_dealbreaker}
+                  onChange={(v) => setPreferenceData((p) => ({ ...p, religion_dealbreaker: v }))}
+                />
+              </div>
+            )}
             <ContinueButton onClick={goNext} label={religion.values.length === 0 ? "Skip — Any Religion" : "Continue"} />
           </QuestionShell>
         )}
@@ -229,6 +257,14 @@ export default function PartnerPreferenceQuiz({
         {qIndex === 4 && (
           <QuestionShell emoji="🕉️" title="Any caste preference?" subtitle="Pick as many as you like, or none for 'Any'.">
             <ChipGrid options={casteOptions} selected={caste.values} onToggle={(v) => caste.setValues((prev) => toggleItem(prev, v))} />
+            {caste.values.length > 0 && (
+              <div className="mt-4">
+                <DealbreakerToggle
+                  checked={preferenceData.caste_dealbreaker}
+                  onChange={(v) => setPreferenceData((p) => ({ ...p, caste_dealbreaker: v }))}
+                />
+              </div>
+            )}
             <ContinueButton onClick={goNext} label={caste.values.length === 0 ? "Skip — Any Caste" : "Continue"} />
           </QuestionShell>
         )}
@@ -255,6 +291,13 @@ export default function PartnerPreferenceQuiz({
         )}
 
         {qIndex === 8 && (
+          <QuestionShell emoji="🎨" title="What would you love to enjoy together?" subtitle="Pick as many as you like, or none for 'Any'.">
+            <ChipGrid options={hobbyOptions} selected={hobbies.values} onToggle={(v) => hobbies.setValues((prev) => toggleItem(prev, v))} />
+            <ContinueButton onClick={goNext} label={hobbies.values.length === 0 ? "Skip — Any Interests" : "Continue"} />
+          </QuestionShell>
+        )}
+
+        {qIndex === 9 && (
           <QuestionShell emoji="🏡" title="What kind of family background do you connect with?">
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 max-w-xl mx-auto">
               {FAMILY_BACKGROUNDS.map((fb) => {
@@ -279,21 +322,21 @@ export default function PartnerPreferenceQuiz({
           </QuestionShell>
         )}
 
-        {qIndex === 9 && (
+        {qIndex === 10 && (
           <QuestionShell emoji="🚬" title="Comfortable with smoking?" subtitle="Pick everything you'd accept.">
             <ChipGrid options={LIFESTYLE_CHOICES} selected={smoking.values} onToggle={(v) => smoking.setValues((prev) => toggleItem(prev, v))} />
             <ContinueButton onClick={goNext} label={smoking.values.length === 0 ? "Skip — Doesn't Matter" : "Continue"} />
           </QuestionShell>
         )}
 
-        {qIndex === 10 && (
+        {qIndex === 11 && (
           <QuestionShell emoji="🍷" title="Comfortable with drinking?" subtitle="Pick everything you'd accept.">
             <ChipGrid options={LIFESTYLE_CHOICES} selected={drinking.values} onToggle={(v) => drinking.setValues((prev) => toggleItem(prev, v))} />
             <ContinueButton onClick={goNext} label={drinking.values.length === 0 ? "Skip — Doesn't Matter" : "Continue"} />
           </QuestionShell>
         )}
 
-        {qIndex === 11 && (
+        {qIndex === 12 && (
           <QuestionShell emoji="👶" title="Open to a partner who already has children?">
             <div className="flex flex-wrap justify-center gap-2">
               {["Yes", "No", "Doesn't Matter"].map((opt) => {
@@ -317,7 +360,7 @@ export default function PartnerPreferenceQuiz({
           </QuestionShell>
         )}
 
-        {qIndex === 12 && (
+        {qIndex === 13 && (
           <QuestionShell emoji="🔮" title="Should a horoscope match be required?">
             <div className="flex flex-wrap justify-center gap-2">
               {[{ label: "Yes, required", value: true }, { label: "No, not required", value: false }].map((opt) => {
