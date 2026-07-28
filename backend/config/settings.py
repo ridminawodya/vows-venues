@@ -143,11 +143,22 @@ TEMPLATES = [
 WSGI_APPLICATION = 'config.wsgi.application'
 
 # PostgreSQL Database (Supabase Sync)
+# Uses Supabase's transaction-mode pooler (port 6543), not the session-mode
+# pooler (port 5432) this used to point at. Session mode only allows 15
+# concurrent clients total (EMAXCONNSESSION), so any page firing several
+# concurrent requests -- e.g. Couple Room's three parallel fetches -- could
+# exhaust it and 500 with a Postgres OperationalError. Transaction mode
+# multiplexes many logical clients over few real connections, built for
+# exactly this "many short-lived requests" pattern.
+# CONN_MAX_AGE is deliberately 0 (the default) here: transaction-mode
+# poolers manage pooling themselves, and Django holding a connection open
+# across requests fights that (and can break on session-level state like
+# prepared statements, which PgBouncer transaction mode doesn't support).
 DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.postgresql',
         'HOST': 'aws-1-ap-south-1.pooler.supabase.com',
-        'PORT': '5432',
+        'PORT': '6543',
         'USER': 'postgres.kgqqdbxkgjerkthbrrmy',
         'NAME': 'postgres',
         'PASSWORD': os.getenv('DB_PASSWORD', ''),

@@ -245,16 +245,23 @@ def _ensure_conversation(user_a, user_b):
  
 class MatchCardFeedView(generics.ListAPIView):
     """
-    GET /api/profiles/cards/
+    GET /api/cards/
     The feed useMatchInterface.tsx's fetchProfile() actually wants —
     same candidate pool as MatchListView, but reshaped to the flat
     card contract instead of the {candidate, scores...} MatchResult shape.
     """
     serializer_class = MatchCardSerializer
     permission_classes = [IsAuthenticated]
- 
+
     def get_queryset(self):
-        me = _get_profile_or_404(self.request.user)
+        # Same "no Profile yet" case MatchInterestViewSet handles below —
+        # an account that hasn't completed matchmaking registration simply
+        # has no candidates to show, rather than a 404 that reads as a
+        # broken page (this is reached from Couple Room whenever there are
+        # no mutual matches yet, so it needs to degrade gracefully too).
+        me = getattr(self.request.user, 'profile', None)
+        if me is None:
+            return Profile.objects.none()
         paired_ids = _exclusively_paired_profile_ids()
         # Already exclusively paired (Couple Room, unconfirmed) with
         # someone — no one else should show up until that resolves.
