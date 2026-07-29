@@ -4,6 +4,7 @@ from .views import (
     HeldPackagesView,
     RequestPackageView,
     EngagementListView,
+    AdminRecentEngagementsView,
     EngagementDetailView,
     SendOfferView,
     PencilBookView,
@@ -24,6 +25,7 @@ from .views import (
 urlpatterns = [
     path("held-packages/", HeldPackagesView.as_view()),
     path("request-package/", RequestPackageView.as_view()),
+    path("admin/recent/", AdminRecentEngagementsView.as_view()),
     path("", EngagementListView.as_view()),
     path("<int:pk>/", EngagementDetailView.as_view()),
     path("<int:pk>/send-offer/", SendOfferView.as_view()),

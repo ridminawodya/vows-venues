@@ -41,6 +41,20 @@ const toBookingStatus = (status?: string): BookingRecord["status"] => {
   return "Pending";
 };
 
+// Engagement.status is a different vocabulary (requested/offered/held/
+// in_progress/completed/cancelled/expired) than CustomerRequirement's —
+// `in_progress` only happens once the couple pays the advance
+// (see engagements.views.PayAdvanceView), so that's what flips a row to
+// "Confirmed" here.
+const toEngagementStatus = (status?: string): BookingRecord["status"] => {
+  if (!status) return "Pending";
+  const s = status.toLowerCase();
+  if (s === "in_progress") return "Confirmed";
+  if (s === "completed") return "Completed";
+  if (s === "cancelled" || s === "expired") return "Cancelled";
+  return "Pending";
+};
+
 // ─── Status badge ────────────────────────────────────────────────────────────
 
 function StatusBadge({ status }: { status: string }) {
@@ -273,6 +287,31 @@ export default function AdminDashboard({
           };
         });
 
+        // Real marketplace bookings (Engagement) — a couple paying their
+        // advance in the vendor portal (PayAdvanceView) flips this feed to
+        // "Confirmed"; the CustomerRequirement feed above never reflects
+        // that, since it's the earlier, pre-match wedding-request form.
+        // Staff-only endpoint, so a non-staff viewer just sees an empty list.
+        let engagementBookings: BookingRecord[] = [];
+        try {
+          const engagementsRes = await api.get<any[]>("/engagements/admin/recent/");
+          const engagementRows = Array.isArray(engagementsRes?.data) ? engagementsRes.data : [];
+          engagementBookings = engagementRows.map((e: any) => ({
+            id: Number(1_000_000 + Number(e.id)), // separate id space from CustomerRequirement rows
+            customerName: String(e.customer_name || "—"),
+            vendorName: String(e.vendor_name || "Unassigned"),
+            packageName: String(e.package_name || "—"),
+            location: String(e.location || "—"),
+            weddingDate: String(e.wedding_date || "—"),
+            guestCount: Number(e.guest_count || 0),
+            amount: Number(e.amount || 0),
+            status: toEngagementStatus(e.status),
+            createdAt: String(e.updated_at || "").slice(0, 10),
+          }));
+        } catch (error) {
+          console.log("Failed to load engagement bookings:", error);
+        }
+
         const pending = mappedBookings.filter((b) => b.status === "Pending").length;
         const confirmed = mappedBookings.filter((b) => b.status === "Confirmed").length;
         const completed = mappedBookings.filter((b) => b.status === "Completed").length;
@@ -293,7 +332,7 @@ export default function AdminDashboard({
           total_vendors: Number(dashboardData?.total_vendors ?? packageRows.length),
         });
 
-        const sortedRecent = [...mappedBookings]
+        const sortedRecent = [...mappedBookings, ...engagementBookings]
           .sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1))
           .slice(0, 6);
         setRecentBookings(sortedRecent);
