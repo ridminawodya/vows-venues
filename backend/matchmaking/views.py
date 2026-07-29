@@ -305,6 +305,23 @@ class MatchFeedAndAdvancedFilterView(generics.ListAPIView):
                        list(TrialInterest.objects.filter(viewer=viewer).values_list('candidate_id', flat=True))
             qs = qs.exclude(pk__in=seen_ids)
 
+        age_min = self.request.query_params.get('ageMin', '').strip()
+        age_max = self.request.query_params.get('ageMax', '').strip()
+        religion = self.request.query_params.get('religion', '').strip()
+        caste = self.request.query_params.get('caste', '').strip()
+        district = self.request.query_params.get('district', '').strip()
+
+        if age_min.isdigit():
+            qs = qs.filter(age__gte=int(age_min))
+        if age_max.isdigit():
+            qs = qs.filter(age__lte=int(age_max))
+        if religion:
+            qs = qs.filter(religion__iexact=religion)
+        if caste:
+            qs = qs.filter(caste__iexact=caste)
+        if district:
+            qs = qs.filter(district__iexact=district)
+
         return qs
 
     def get_serializer_context(self):
