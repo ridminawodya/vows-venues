@@ -22,6 +22,35 @@ export default function VendorProfile() {
     "Planning",
   ];
 
+  const SRI_LANKAN_BANKS = [
+    "Bank of Ceylon",
+    "People's Bank",
+    "Commercial Bank of Ceylon",
+    "Hatton National Bank",
+    "Sampath Bank",
+    "Seylan Bank",
+    "National Development Bank (NDB)",
+    "DFCC Bank",
+    "Nations Trust Bank",
+    "Pan Asia Banking Corporation",
+    "Union Bank of Colombo",
+    "Amana Bank",
+    "Cargills Bank",
+    "HSBC Sri Lanka",
+    "Standard Chartered Bank",
+    "Public Bank Colombo",
+    "Indian Bank",
+    "Indian Overseas Bank",
+    "State Bank of India",
+    "Bank of China",
+    "Habib Bank",
+    "MCB Bank",
+    "National Savings Bank (NSB)",
+    "Regional Development Bank (RDB)",
+    "Sanasa Development Bank",
+    "SDB Bank",
+  ];
+
   const [allCategories, setAllCategories] = useState(FALLBACK_CATEGORIES);
 
   useEffect(() => {
@@ -43,6 +72,7 @@ export default function VendorProfile() {
   const [highlightSelected, setHighlightSelected] = useState(null);
 
   const [selectedCategories, setSelectedCategories] = useState([]);
+  const [isOtherBank, setIsOtherBank] = useState(false);
 
   const [vendor, setVendor] = useState({
     business_id: "",
@@ -67,6 +97,9 @@ export default function VendorProfile() {
         myVendor.category.split(",").map((item) => item.trim())
       );
     }
+    setIsOtherBank(
+      !!myVendor.bank_name && !SRI_LANKAN_BANKS.includes(myVendor.bank_name)
+    );
   }, [myVendor]);
 
   const [fieldErrors, setFieldErrors] = useState({});
@@ -433,18 +466,44 @@ export default function VendorProfile() {
               {/* Bank Name */}
               <div>
                 <label className="vv-label">Bank Name</label>
-                <input
-                  type="text"
-                  value={vendor.bank_name}
-                  onChange={(e) =>
-                    setVendor({
-                      ...vendor,
-                      bank_name: e.target.value,
-                    })
-                  }
-                  placeholder="Commercial Bank"
+                <select
+                  value={isOtherBank ? "Other" : vendor.bank_name || ""}
+                  onChange={(e) => {
+                    const value = e.target.value;
+                    if (value === "Other") {
+                      setIsOtherBank(true);
+                      setVendor({ ...vendor, bank_name: "" });
+                    } else {
+                      setIsOtherBank(false);
+                      setVendor({ ...vendor, bank_name: value });
+                    }
+                  }}
                   className="vv-input"
-                />
+                >
+                  <option value="" disabled>
+                    Select a bank
+                  </option>
+                  {SRI_LANKAN_BANKS.map((bank) => (
+                    <option key={bank} value={bank}>
+                      {bank}
+                    </option>
+                  ))}
+                  <option value="Other">Other</option>
+                </select>
+                {isOtherBank && (
+                  <input
+                    type="text"
+                    value={vendor.bank_name}
+                    onChange={(e) =>
+                      setVendor({
+                        ...vendor,
+                        bank_name: e.target.value,
+                      })
+                    }
+                    placeholder="Enter bank name"
+                    className="mt-2 vv-input"
+                  />
+                )}
               </div>
 
               {/* Account Name */}
