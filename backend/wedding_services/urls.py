@@ -20,6 +20,7 @@ from .views import (
     BlockedProfileViewSet,
     TestimonialViewSet,
     PublicTestimonialListView,
+    WeddingEventViewSet,
 )
 
 router = DefaultRouter()
@@ -29,6 +30,7 @@ router.register("chat-requests", ChatRequestViewSet, basename="chat-request")
 router.register("family-members", FamilyMemberViewSet, basename="family-member")
 router.register("blocked-profiles", BlockedProfileViewSet, basename="blocked-profile")
 router.register("testimonials", TestimonialViewSet, basename="testimonial")
+router.register("wedding-events", WeddingEventViewSet, basename="wedding-event")
 
 urlpatterns = [
     path("categories-admin/", ServiceCategoryAdminListCreateView.as_view(), name="service-category-admin-list"),

@@ -276,11 +276,37 @@ class PackageListCreateView(ListCreateAPIView):
     serializer_class = ServicePackageSerializer
     permission_classes = [IsAgentOwnerOrReadOnly]
 
+    # Query params reserved for non-attribute filtering — anything else
+    # passed alongside `category` is treated as an attribute filter under
+    # that category (see the `attributes` JSONField comment on the model).
+    _RESERVED_PARAMS = {"agent", "category", "page"}
+
     def get_queryset(self):
         qs = ServicePackage.objects.all()
         agent_id = self.request.query_params.get("agent")
         if agent_id:
             qs = qs.filter(agent_id=agent_id)
+
+        category_key = self.request.query_params.get("category")
+        if category_key:
+            # Scope to the category itself first (attributes is only
+            # reliably populated for packages that have real preference
+            # answers under this key — plenty of real packages don't, e.g.
+            # if the vendor skipped every optional field — so category
+            # membership has to come from the free-text `category` field,
+            # same as the matching system used before `attributes` existed).
+            from wedding_services.models import ServiceCategory
+            category = ServiceCategory.objects.filter(key=category_key).first()
+            if category:
+                qs = qs.filter(category__icontains=category.label)
+            else:
+                qs = qs.none()
+
+            for key, value in self.request.query_params.items():
+                if key in self._RESERVED_PARAMS or not value:
+                    continue
+                qs = qs.filter(**{f"attributes__{category_key}__{key}": value})
+
         return qs
 
     def perform_create(self, serializer):

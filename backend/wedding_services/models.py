@@ -248,6 +248,47 @@ class AvailabilityDate(models.Model):
 
 
 # ──────────────────────────────────────────────────────────────────────────
+# Wedding calendar events — shown on the "Wedding Calendar" page. Owner-
+# scoped like AvailabilityDate (a solo wedding-only seeker can log events
+# before being matched), but also couple-scoped once a couple exists so
+# both partners see the same calendar, not just whoever created an event.
+# WeddingServicesForm auto-creates/updates an event_type="wedding" row here
+# whenever the requirement form is submitted (including during date-conflict
+# resolution, which resubmits) — see WeddingEventListCreateView.perform_create
+# for the upsert that keeps that from creating duplicates.
+# ──────────────────────────────────────────────────────────────────────────
+class WeddingEvent(models.Model):
+    EVENT_TYPES = [
+        ("wedding", "Wedding Day"),
+        ("pre_shoot", "Pre-Shoot"),
+        ("engagement", "Engagement"),
+        ("registration", "Registration"),
+        ("venue_booking", "Venue Booking"),
+        ("dress_fitting", "Dress Fitting"),
+        ("vendor_meeting", "Vendor Meeting"),
+        ("custom", "Custom Event"),
+    ]
+
+    owner = models.ForeignKey(User, related_name="wedding_events", on_delete=models.CASCADE)
+    couple = models.ForeignKey(
+        Couple, related_name="wedding_events", on_delete=models.CASCADE, null=True, blank=True
+    )
+    title = models.CharField(max_length=150)
+    description = models.CharField(max_length=255, blank=True, default="")
+    event_date = models.DateField()
+    event_type = models.CharField(max_length=20, choices=EVENT_TYPES, default="custom")
+    is_completed = models.BooleanField(default=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["event_date"]
+
+    def __str__(self):
+        return f"{self.title} ({self.event_date})"
+
+
+# ──────────────────────────────────────────────────────────────────────────
 # Blocked profiles
 # ──────────────────────────────────────────────────────────────────────────
 class BlockedProfile(models.Model):

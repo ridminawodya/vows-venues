@@ -4,7 +4,7 @@ import React, { useEffect, useMemo, useState, useCallback } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { Lock, CheckCircle2, Clock, Sparkles, ArrowRight, AlertTriangle, Heart, Send, FileText, ShieldAlert, CreditCard } from "lucide-react";
+import { Lock, CheckCircle2, Clock, Sparkles, ArrowRight, AlertTriangle, Heart, Send, FileText, ShieldAlert, Handshake } from "lucide-react";
 
 import { useAppState } from "../../AppStateContext";
 import {
@@ -13,7 +13,7 @@ import {
   giveServiceConsent,
   getServicePreferences,
   setServicePreference,
-  listAllVendorPackages,
+  matchVendorPackages,
   ServiceCategory,
   CategoryPreferenceField,
   SuggestedPackage,
@@ -24,11 +24,10 @@ import {
   VendorPackage,
   DowryAssetItem,
 } from "../lib/weddingApi";
-import { requestPackage, getHeldPackageIds } from "@/lib/engagementApi";
+import { requestPackage, getHeldPackageIds, listEngagements, Engagement } from "@/lib/engagementApi";
+import { ENGAGEMENT_STATUS_META } from "@/lib/engagementStatus";
 import { WEDDING_ONLY_REQUEST_KEY } from "./WeddingServicesForm";
 import PartnerCard from "./PartnerCard";
-import { norm } from "@/lib/servicePreferenceFields";
-import PackagePaymentSimulator from "./PackagePaymentSimulator";
 
 type Field = CategoryPreferenceField;
 type Pref = ServicePreferenceEntry;
@@ -49,59 +48,13 @@ const DEFAULT_PREFERENCE_FIELDS: Field[] = [
 const fieldsFor = (category: ServiceCategory): Field[] =>
   category.preference_fields.length > 0 ? category.preference_fields : DEFAULT_PREFERENCE_FIELDS;
 
-const VENDOR_CATEGORY_MAP: Record<string, string> = {
-  venue: "Venue",
-  receptionhall: "Venue",
-  photography: "Photography",
-  catering: "Catering",
-  decorations: "Decoration",
-  musicdj: "Music",
-  weddingdress: "Dress",
-  jewellery: "Jewellery",
-  cake: "Cake",
-  transport: "Transport",
-  weddingplanner: "Planning",
-};
-
-/* ------------------------------------------------------------------ */
-/* Priority-Weighted Matching Engine                                  */
-/* ------------------------------------------------------------------ */
-function rankPackagesForConflict(packages: VendorPackage[], fields: Field[], you: Choices, partner: Choices): VendorPackage[] {
-  const scored = packages.map((pkg) => {
-    const haystack = `${pkg.name || ""} ${pkg.category_details || ""} ${pkg.description || ""} ${pkg.inclusions || ""}`.toLowerCase();
-    
-    let score = 0;
-
-    fields.forEach((f) => {
-      const youVal = you[f.key]?.toLowerCase();
-      const partnerVal = partner[f.key]?.toLowerCase();
-      
-      const youPriority = you[`${f.key}_priority`] === "hard" ? "hard" : "soft";
-      const partnerPriority = partner[`${f.key}_priority`] === "hard" ? "hard" : "soft";
-
-      const hardPoints = 10;
-      const softPoints = 2;
-
-      if (youVal && haystack.includes(youVal)) {
-        score += youPriority === "hard" ? hardPoints : softPoints;
-      }
-      
-      if (partnerVal && haystack.includes(partnerVal)) {
-        score += partnerPriority === "hard" ? hardPoints : softPoints;
-      }
-    });
-
-    return { pkg, score };
-  });
-
-  scored.sort((a, b) => b.score - a.score);
-  return scored.map((s) => s.pkg);
-}
-
 // For an already-unlocked ("matched") category, every field has a single
 // settled value: equal on both sides, or the "hard" side's choice when one
-// partner was flexible. Only packages mentioning every settled value should
+// partner was flexible. Only packages matching every settled value should
 // be offered — this is what actually gates the post-unlock package list.
+// Matching itself now happens server-side (matchVendorPackages, a real
+// ServicePackage.attributes filter) — this just resolves which value to
+// send per field.
 function resolveEffectiveValue(f: Field, you: Choices, partner: Choices): string | undefined {
   const a = you[f.key];
   const b = partner[f.key];
@@ -111,32 +64,7 @@ function resolveEffectiveValue(f: Field, you: Choices, partner: Choices): string
   return pA === "hard" ? a : b;
 }
 
-function filterPackagesByPreferences(packages: VendorPackage[], fields: Field[], you: Choices, partner: Choices): VendorPackage[] {
-  const effectiveValues = fields
-    .map((f) => resolveEffectiveValue(f, you, partner))
-    .filter((v): v is string => !!v)
-    .map((v) => v.toLowerCase());
-
-  if (effectiveValues.length === 0) return packages;
-
-  return packages.filter((pkg) => {
-    const haystack = `${pkg.name || ""} ${pkg.category_details || ""} ${pkg.description || ""} ${pkg.inclusions || ""}`.toLowerCase();
-    return effectiveValues.every((v) => haystack.includes(v));
-  });
-}
-
 const isDowryCategory = (category: ServiceCategory) => category.key === "dowry";
-
-// A package's `category` is vendor free text and can be a joined list like
-// "Venue, Catering" when one package spans multiple category rows in the
-// vendor dashboard — so this must be a membership check, not an exact match.
-function packageInVendorCategory(pkg: VendorPackage, vendorCategory: string): boolean {
-  const target = vendorCategory.toLowerCase();
-  return (pkg.category || "")
-    .split(",")
-    .map((c) => c.trim().toLowerCase())
-    .includes(target);
-}
 
 function getCardStatus(category: ServiceCategory, pref?: Pref): CardStatus {
   if (isDowryCategory(category)) {
@@ -176,7 +104,19 @@ function getCardStatus(category: ServiceCategory, pref?: Pref): CardStatus {
   return "matched";
 }
 
-function CardBadge({ status, dowry }: { status: CardStatus; dowry?: boolean }) {
+function CardBadge({ status, dowry, engagement }: { status: CardStatus; dowry?: boolean; engagement?: Engagement }) {
+  // A package request is couple-scoped, not per-user — whichever partner
+  // sent it, this shows the same status to both, so no one can accidentally
+  // send a second, conflicting request for the same category.
+  if (engagement) {
+    const meta = ENGAGEMENT_STATUS_META[engagement.status];
+    return (
+      <span className="absolute top-3 right-3 flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold"
+            style={{ background: meta.bg, color: meta.fg }}>
+        <Handshake className="w-3 h-3" /> {meta.label}
+      </span>
+    );
+  }
   if (status === "matched")
     return (
       <span className="absolute top-3 right-3 flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold"
@@ -427,23 +367,35 @@ function PreferenceModal({ category, pref, onSave, onClose, error }: {
   const [submittingRequest, setSubmittingRequest] = useState(false);
   const [requestError, setRequestError] = useState<string | null>(null);
   const [hadUnfilteredMatches, setHadUnfilteredMatches] = useState(false);
-  const [showPayment, setShowPayment] = useState(false);
 
   const browseMatchedPackages = async () => {
     setBrowsingMatched(true);
     setLoadingMatchedPackages(true);
     try {
-      const [all, heldIds] = await Promise.all([
-        listAllVendorPackages(),
+      const effectiveValues: Record<string, string> = {};
+      fields.forEach((f) => {
+        const v = resolveEffectiveValue(f, you, partner);
+        if (v) effectiveValues[f.key] = v;
+      });
+
+      const [exactMatches, heldIds] = await Promise.all([
+        matchVendorPackages(category.key, effectiveValues),
         getHeldPackageIds(category.id),
       ]);
-      const vendorCategory = VENDOR_CATEGORY_MAP[norm(category.label)];
-      const inCategory = vendorCategory
-        ? all.filter((p) => packageInVendorCategory(p, vendorCategory))
-        : all;
-      const matchingPreferences = filterPackagesByPreferences(inCategory, fields, you, partner);
-      setHadUnfilteredMatches(inCategory.length > 0 && matchingPreferences.length === 0);
-      setMatchedPackages(matchingPreferences);
+
+      // Nothing matches every agreed preference exactly — fall back to
+      // whatever's listed for this category rather than a dead end, since
+      // real inventory is often sparse. hadUnfilteredMatches marks this so
+      // the UI can say "closest available" instead of implying an exact fit.
+      let results = exactMatches;
+      let usedFallback = false;
+      if (results.length === 0) {
+        results = await matchVendorPackages(category.key, {});
+        usedFallback = results.length > 0;
+      }
+
+      setHadUnfilteredMatches(usedFallback);
+      setMatchedPackages(results);
       setHeldPackageIds(heldIds);
     } catch (err) {
       console.error("Failed to load vendor packages", err);
@@ -470,12 +422,33 @@ function PreferenceModal({ category, pref, onSave, onClose, error }: {
     setConflictChoice("system");
     setLoadingPackages(true);
     try {
-      const all = await listAllVendorPackages();
-      const vendorCategory = VENDOR_CATEGORY_MAP[norm(category.label)];
-      const inCategory = vendorCategory
-        ? all.filter((p) => packageInVendorCategory(p, vendorCategory))
-        : all;
-      setPackages(rankPackagesForConflict(inCategory, fields, you, partner));
+      const youValues: Record<string, string> = {};
+      const partnerValues: Record<string, string> = {};
+      fields.forEach((f) => {
+        if (you[f.key]) youValues[f.key] = you[f.key];
+        if (partner[f.key]) partnerValues[f.key] = partner[f.key];
+      });
+
+      // Neither side's picks are individually final pre-resolution, so this
+      // ranks by relevance rather than applying a strict filter: packages
+      // matching BOTH sides' exact criteria first, then either side alone.
+      const [bothMatch, yourMatch, partnerMatch] = await Promise.all([
+        matchVendorPackages(category.key, { ...partnerValues, ...youValues }),
+        matchVendorPackages(category.key, youValues),
+        matchVendorPackages(category.key, partnerValues),
+      ]);
+
+      const seen = new Set<number>();
+      const ranked: VendorPackage[] = [];
+      [bothMatch, yourMatch, partnerMatch].forEach((list) => {
+        list.forEach((pkg) => {
+          if (!seen.has(pkg.id)) {
+            seen.add(pkg.id);
+            ranked.push(pkg);
+          }
+        });
+      });
+      setPackages(ranked);
     } catch (err) {
       console.error("Failed to load vendor packages", err);
       setPackages([]);
@@ -810,6 +783,11 @@ function PreferenceModal({ category, pref, onSave, onClose, error }: {
                   <p className="flex items-center gap-1.5 text-xs font-bold tracking-wide uppercase" style={{ color: "var(--gold)" }}>
                     <Sparkles className="w-3.5 h-3.5" /> {category.label} packages
                   </p>
+                  {hadUnfilteredMatches && (
+                    <p className="text-xs" style={{ color: "var(--text-muted)" }}>
+                      Nothing matches everything you and your partner agreed on exactly — here's what's available in {category.label.toLowerCase()} instead.
+                    </p>
+                  )}
                   <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                     {matchedPackages.map((pkg) => {
                       const isHeld = heldPackageIds.includes(pkg.id);
@@ -842,9 +820,7 @@ function PreferenceModal({ category, pref, onSave, onClose, error }: {
                 </>
               ) : (
                 <p className="text-sm" style={{ color: "var(--text-muted)" }}>
-                  {hadUnfilteredMatches
-                    ? `No ${category.label.toLowerCase()} packages match what you and your partner agreed on yet — check back soon.`
-                    : `No ${category.label.toLowerCase()} vendor packages are listed yet — check back soon.`}
+                  {`No ${category.label.toLowerCase()} vendor packages are listed yet — check back soon.`}
                 </p>
               )}
 
@@ -901,27 +877,14 @@ function PreferenceModal({ category, pref, onSave, onClose, error }: {
                         </p>
                       )}
 
-                      <button onClick={() => setShowPayment(true)}
-                        className="flex items-center justify-center w-full gap-2 px-4 py-2.5 text-sm font-bold text-white rounded-xl"
+                      <button onClick={handleSubmitRequest} disabled={submittingRequest}
+                        className="flex items-center justify-center w-full gap-2 px-4 py-2.5 text-sm font-bold text-white rounded-xl disabled:opacity-60"
                         style={{ background: "linear-gradient(135deg, #651D32, #8b2a47)" }}>
-                        <CreditCard className="w-4 h-4" /> Proceed to Payment
+                        <Send className="w-4 h-4" /> {submittingRequest ? "Sending…" : "Send Request to Vendor"}
                       </button>
                     </div>
                   </div>
                 </div>
-              )}
-
-              {showPayment && selectedMatchedPackage && (
-                <PackagePaymentSimulator
-                  pkg={selectedMatchedPackage}
-                  categoryName={category.label}
-                  notes={requestNotes}
-                  onSuccess={async (_ref) => {
-                    setShowPayment(false);
-                    await handleSubmitRequest();
-                  }}
-                  onCancel={() => setShowPayment(false)}
-                />
               )}
             </div>
           )}
@@ -960,6 +923,16 @@ export default function WeddingServicesPage() {
   const [openId, setOpenId] = useState<string | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
 
+  // Couple-scoped on the backend (not per-user), so whichever partner
+  // requested a package, both see the same state here — no separate
+  // "did my partner already request this?" check needed.
+  const [engagements, setEngagements] = useState<Engagement[]>([]);
+
+  const [packageSearchResults, setPackageSearchResults] = useState<
+    { category: ServiceCategory; packages: VendorPackage[] }[] | null
+  >(null);
+  const [packageSearchLoading, setPackageSearchLoading] = useState(false);
+
   const loadData = useCallback(async () => {
     setLoading(true);
     try {
@@ -971,8 +944,12 @@ export default function WeddingServicesPage() {
       setStatus(unlock);
 
       if (unlock.has_couple) {
-        const prefsMap = await getServicePreferences();
+        const [prefsMap, engagementList] = await Promise.all([
+          getServicePreferences(),
+          listEngagements(),
+        ]);
         setPrefs(prefsMap);
+        setEngagements(engagementList);
       } else if (isWeddingOnly && typeof window !== "undefined") {
         const stored = window.localStorage.getItem(WEDDING_ONLY_REQUEST_KEY);
         if (stored) {
@@ -1037,10 +1014,57 @@ export default function WeddingServicesPage() {
     return map;
   }, [categories, prefs]);
 
+  // Only one active engagement per (couple, category) can exist at a time
+  // (backend-enforced), so a plain last-one-wins map is safe here.
+  const engagementsByCategory = useMemo(() => {
+    const map: Record<string, Engagement> = {};
+    engagements.forEach((e) => { map[String(e.category.id)] = e; });
+    return map;
+  }, [engagements]);
+
   const matchedCount = Object.values(cardStatuses).filter((s) => s === "matched").length;
   const hardConflictCount = Object.values(cardStatuses).filter((s) => s === "conflict").length;
   const softConflictCount = Object.values(cardStatuses).filter((s) => s === "soft_conflict").length;
   const conflictCount = hardConflictCount + softConflictCount;
+
+  // Searches every unlocked ("matched") category at once, using each
+  // category's agreed (resolveEffectiveValue) preferences — real structured
+  // matching against ServicePackage.attributes, same call the per-category
+  // modal's "browse" flow uses.
+  const handleSearchVendorPackages = async () => {
+    setPackageSearchLoading(true);
+    try {
+      // Skip categories that already have a request in flight — that
+      // package search belongs on the shared engagement page now, not here.
+      const matchedCategories = categories.filter(
+        (c) => cardStatuses[String(c.id)] === "matched" && !engagementsByCategory[String(c.id)]
+      );
+      const results = await Promise.all(
+        matchedCategories.map(async (category) => {
+          const fields = fieldsFor(category);
+          const pref = prefs[String(category.id)];
+          const you = pref?.you || {};
+          const partner = pref?.partner || {};
+          const effectiveValues: Record<string, string> = {};
+          fields.forEach((f) => {
+            const v = resolveEffectiveValue(f, you, partner);
+            if (v) effectiveValues[f.key] = v;
+          });
+          let packages = await matchVendorPackages(category.key, effectiveValues).catch(() => []);
+          if (packages.length === 0) {
+            // Same fallback as the per-category browse flow: show whatever's
+            // listed for this category rather than a dead end when nothing
+            // matches every agreed preference exactly.
+            packages = await matchVendorPackages(category.key, {}).catch(() => []);
+          }
+          return { category, packages };
+        })
+      );
+      setPackageSearchResults(results);
+    } finally {
+      setPackageSearchLoading(false);
+    }
+  };
 
   const openCategory = categories.find((c) => String(c.id) === openId) || null;
 
@@ -1150,19 +1174,32 @@ export default function WeddingServicesPage() {
           )}
           {categories.map((cat) => {
             const cardStatus = cardStatuses[String(cat.id)];
+            const engagement = engagementsByCategory[String(cat.id)];
             const ring =
-              cardStatus === "matched" ? "rgba(34,197,94,0.5)"
+              engagement ? "rgba(198,161,91,0.5)"
+              : cardStatus === "matched" ? "rgba(34,197,94,0.5)"
               : cardStatus === "conflict" ? "rgba(239,68,68,0.5)"
               : cardStatus === "soft_conflict" ? "rgba(198,161,91,0.5)"
               : "rgba(255,255,255,0.08)";
             return (
               <button
                 key={cat.id}
-                onClick={() => { setOpenId(String(cat.id)); setSaveError(null); }}
+                onClick={() => {
+                  // A request already exists for this category (either
+                  // partner may have sent it) — go straight to the shared
+                  // engagement instead of the browse/preferences modal, so
+                  // no one accidentally tries to send a second request.
+                  if (engagement) {
+                    router.push(`/proposal_consent/marriage_seeker/engagements/${engagement.id}`);
+                    return;
+                  }
+                  setOpenId(String(cat.id));
+                  setSaveError(null);
+                }}
                 className="relative flex flex-col items-center justify-center gap-2 p-5 text-center transition-all border rounded-2xl hover:-translate-y-0.5 focus:outline-none"
                 style={{ background: "var(--bg-card)", borderColor: ring }}
               >
-                <CardBadge status={cardStatus} dowry={isDowryCategory(cat)} />
+                <CardBadge status={cardStatus} dowry={isDowryCategory(cat)} engagement={engagement} />
                 <span className="text-3xl">{cat.icon}</span>
                 <span className="text-xs font-bold" style={{ color: "var(--text-primary)" }}>{cat.label}</span>
               </button>
@@ -1178,12 +1215,61 @@ export default function WeddingServicesPage() {
             Unlock services by agreeing with your partner, then search matching vendor packages.
           </p>
           <button
-            disabled={matchedCount === 0}
+            disabled={matchedCount === 0 || packageSearchLoading}
+            onClick={handleSearchVendorPackages}
             className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-bold text-white shrink-0 disabled:opacity-50"
             style={{ background: "var(--purple)" }}
           >
-            Search Vendor Packages ({matchedCount}) <ArrowRight className="w-4 h-4" />
+            {packageSearchLoading ? "Searching…" : `Search Vendor Packages (${matchedCount})`} <ArrowRight className="w-4 h-4" />
           </button>
+        </div>
+      )}
+
+      {packageSearchResults && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4"
+             style={{ background: "rgba(0,0,0,0.6)" }} onClick={() => setPackageSearchResults(null)}>
+          <div className="w-full max-w-2xl overflow-y-auto border max-h-[85vh] rounded-3xl p-6"
+               style={{ background: "var(--bg-card)", borderColor: "rgba(255,255,255,0.1)" }}
+               onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="text-xl font-black" style={{ color: "var(--text-primary)" }}>Matching Vendor Packages</h2>
+              <button onClick={() => setPackageSearchResults(null)} className="p-1 rounded-full" style={{ color: "var(--text-muted)" }}>✕</button>
+            </div>
+
+            {packageSearchResults.length === 0 && (
+              <p className="text-sm" style={{ color: "var(--text-muted)" }}>No unlocked categories yet.</p>
+            )}
+
+            <div className="space-y-6">
+              {packageSearchResults.map(({ category, packages }) => (
+                <div key={category.id}>
+                  <h3 className="flex items-center gap-2 mb-2 text-sm font-black" style={{ color: "var(--text-primary)" }}>
+                    <span>{category.icon}</span> {category.label}
+                    <span className="text-xs font-normal" style={{ color: "var(--text-muted)" }}>({packages.length} match{packages.length === 1 ? "" : "es"})</span>
+                  </h3>
+                  {packages.length === 0 ? (
+                    <p className="text-xs" style={{ color: "var(--text-muted)" }}>
+                      No packages match your agreed preferences for this category yet.
+                    </p>
+                  ) : (
+                    <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                      {packages.map((pkg) => (
+                        <button
+                          key={pkg.id}
+                          onClick={() => { setPackageSearchResults(null); setOpenId(String(category.id)); }}
+                          className="p-3 text-left transition-all border rounded-xl hover:-translate-y-0.5"
+                          style={{ background: "var(--bg-input)", borderColor: "rgba(255,255,255,0.1)" }}
+                        >
+                          <p className="text-sm font-bold" style={{ color: "var(--text-primary)" }}>{pkg.name}</p>
+                          <p className="text-xs font-semibold" style={{ color: "var(--gold)" }}>LKR {pkg.price}</p>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          </div>
         </div>
       )}
 

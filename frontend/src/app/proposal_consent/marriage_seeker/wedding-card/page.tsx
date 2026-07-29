@@ -79,9 +79,12 @@ function FloatingParticles({ particles, accent }: { particles: string[]; accent:
 }
 
 // ── CardPreview ───────────────────────────────────────────────────────
-function CardPreview({ card, forPrint = false }: {
+function CardPreview({ card, forPrint = false, placeholderDates = false }: {
   card: Partial<DigitalWeddingCard & { card_data?: any }>;
   forPrint?: boolean;
+  // Sample/demo cards (e.g. the empty-state hero) shouldn't show a
+  // real-looking date — this swaps in generic placeholder text instead.
+  placeholderDates?: boolean;
 }) {
   const tmpl = getTemplate(card.template ?? "classic");
   const cd = (card.card_data as any) ?? {};
@@ -142,17 +145,19 @@ function CardPreview({ card, forPrint = false }: {
         <div className="flex items-center gap-2 justify-center">
           <span style={{ color: tmpl.accentColor, opacity: 0.5 }}>——◈——</span>
         </div>
-        {card.wedding_date && (
+        {(card.wedding_date || placeholderDates) && (
           <div className="px-4 py-3 rounded-2xl mx-auto inline-block"
                style={{ background: `${tmpl.accentColor}18`, border: `1px solid ${tmpl.accentColor}30` }}>
             <p className="font-bold text-sm" style={{ color: tmpl.textColor, fontFamily: "system-ui" }}>
-              {new Date(card.wedding_date + "T00:00:00").toLocaleDateString("en-LK", {
-                weekday: "long", day: "numeric", month: "long", year: "numeric",
-              })}
+              {placeholderDates
+                ? "Your Special Date"
+                : new Date(card.wedding_date + "T00:00:00").toLocaleDateString("en-LK", {
+                    weekday: "long", day: "numeric", month: "long", year: "numeric",
+                  })}
             </p>
-            {card.wedding_time && (
+            {(card.wedding_time || placeholderDates) && (
               <p className="text-xs mt-0.5 font-bold" style={{ color: tmpl.accentColor, fontFamily: "system-ui" }}>
-                ⏰ {card.wedding_time}
+                ⏰ {placeholderDates ? "Your Special Time" : card.wedding_time}
               </p>
             )}
           </div>
@@ -226,7 +231,9 @@ function CardForm({ initial, onSave, onCancel, saving }: {
   saving: boolean;
 }) {
   const [form, setForm] = useState<CardFormData>({ ...emptyCard, ...initial });
-  const [tab, setTab] = useState<"details" | "style" | "media" | "preview">("details");
+  // Media first — a background sets the mood before anyone types a name,
+  // so "add a photo, then fill in the details" is the natural creative order.
+  const [tab, setTab] = useState<"media" | "details" | "style">("media");
   const bgRef   = useRef<HTMLInputElement>(null);
   const photoRef = useRef<HTMLInputElement>(null);
   const cd = (form.card_data as any) ?? {};
@@ -250,30 +257,41 @@ function CardForm({ initial, onSave, onCancel, saving }: {
   } as const;
 
   const tabs = [
-    { k: "details"  as const, l: "Details",  icon: "✏️" },
-    { k: "style"    as const, l: "Template", icon: "🎨" },
-    { k: "media"    as const, l: "Media",    icon: "🖼️" },
-    { k: "preview"  as const, l: "Preview",  icon: "👁️" },
+    { k: "media"    as const, l: "Background", icon: "🖼️" },
+    { k: "details"  as const, l: "Details",     icon: "✏️" },
+    { k: "style"    as const, l: "Style",       icon: "🎨" },
   ];
+  const tabIndex = tabs.findIndex(t => t.k === tab);
 
   return (
-    <div className="flex flex-col" style={{ maxHeight: "78vh" }}>
-      {/* Tab bar */}
-      <div className="flex border-b mb-4" style={{ borderColor: "rgba(255,255,255,0.08)" }}>
-        {tabs.map(t => (
-          <button key={t.k} onClick={() => setTab(t.k)}
-                  className="flex-1 py-2 text-[11px] font-bold transition-colors flex flex-col items-center gap-0.5"
-                  style={{
-                    color: tab === t.k ? "var(--gold)" : "var(--text-faint)",
-                    borderBottom: tab === t.k ? "2px solid var(--gold)" : "2px solid transparent",
-                  }}>
-            <span>{t.icon}</span>
-            <span>{t.l}</span>
-          </button>
-        ))}
-      </div>
+    <div className="flex flex-col gap-6 lg:flex-row">
+      {/* Form column */}
+      <div className="flex flex-col flex-1 min-w-0" style={{ maxHeight: "78vh" }}>
+        {/* Step progress */}
+        <div className="flex items-center gap-2 mb-4">
+          {tabs.map((t, i) => (
+            <React.Fragment key={t.k}>
+              <button onClick={() => setTab(t.k)}
+                      className="flex items-center gap-2 px-3 py-2 rounded-full text-xs font-bold transition-all shrink-0"
+                      style={{
+                        background: tab === t.k ? "linear-gradient(135deg,#651D32,#8b2a47)" : "rgba(255,255,255,0.05)",
+                        color: tab === t.k ? "#fff" : i <= tabIndex ? "var(--gold)" : "var(--text-faint)",
+                        border: `1px solid ${tab === t.k ? "transparent" : "rgba(255,255,255,0.08)"}`,
+                      }}>
+                <span className="flex items-center justify-center w-5 h-5 rounded-full text-[10px]"
+                      style={{ background: tab === t.k ? "rgba(255,255,255,0.25)" : "rgba(198,161,91,0.15)" }}>
+                  {i + 1}
+                </span>
+                <span>{t.icon} {t.l}</span>
+              </button>
+              {i < tabs.length - 1 && (
+                <div className="flex-1 h-px" style={{ background: i < tabIndex ? "var(--gold)" : "rgba(255,255,255,0.08)" }} />
+              )}
+            </React.Fragment>
+          ))}
+        </div>
 
-      <div className="overflow-y-auto flex-1 space-y-4 pr-1">
+        <div className="overflow-y-auto flex-1 space-y-4 pr-1">
         {/* Details tab */}
         {tab === "details" && (
           <>
@@ -474,21 +492,39 @@ function CardForm({ initial, onSave, onCancel, saving }: {
           </div>
         )}
 
-        {tab === "preview" && <CardPreview card={form} />}
+        </div>
+
+        {/* Footer */}
+        <div className="flex gap-3 pt-4 mt-2 border-t" style={{ borderColor: "rgba(255,255,255,0.08)" }}>
+          <button onClick={onCancel}
+                  className="flex-1 py-3 rounded-xl text-sm font-bold border"
+                  style={{ borderColor: "rgba(255,255,255,0.12)", color: "var(--text-muted)" }}>
+            Cancel
+          </button>
+          {tabIndex < tabs.length - 1 ? (
+            <button onClick={() => setTab(tabs[tabIndex + 1].k)}
+                    className="flex-1 py-3 rounded-xl text-sm font-black text-white"
+                    style={{ background: "linear-gradient(135deg,#651D32,#8b2a47)" }}>
+              Next: {tabs[tabIndex + 1].l} →
+            </button>
+          ) : (
+            <button onClick={() => onSave(form)} disabled={saving}
+                    className="flex-1 py-3 rounded-xl text-sm font-black text-white disabled:opacity-60"
+                    style={{ background: "linear-gradient(135deg,#651D32,#8b2a47)" }}>
+              {saving ? "Saving…" : "💾 Save Card"}
+            </button>
+          )}
+        </div>
       </div>
 
-      {/* Footer */}
-      <div className="flex gap-3 pt-4 mt-2 border-t" style={{ borderColor: "rgba(255,255,255,0.08)" }}>
-        <button onClick={onCancel}
-                className="flex-1 py-3 rounded-xl text-sm font-bold border"
-                style={{ borderColor: "rgba(255,255,255,0.12)", color: "var(--text-muted)" }}>
-          Cancel
-        </button>
-        <button onClick={() => onSave(form)} disabled={saving}
-                className="flex-1 py-3 rounded-xl text-sm font-black text-white disabled:opacity-60"
-                style={{ background: "linear-gradient(135deg,#651D32,#8b2a47)" }}>
-          {saving ? "Saving…" : "💾 Save Card"}
-        </button>
+      {/* Live preview column — always visible, updates as you type */}
+      <div className="lg:w-[300px] shrink-0">
+        <div className="sticky top-0">
+          <p className="flex items-center gap-1.5 mb-2 text-[10px] font-bold uppercase tracking-wider" style={{ color: "var(--text-faint)" }}>
+            <Sparkles className="w-3 h-3" style={{ color: "var(--gold)" }} /> Live Preview
+          </p>
+          <CardPreview card={form} />
+        </div>
       </div>
     </div>
   );
@@ -623,37 +659,79 @@ export default function WeddingCardPage() {
         </button>
       </div>
 
-      {/* Empty state */}
+      {/* Empty state — hero with a real live sample card as the centerpiece */}
       {!loading && cards.length === 0 && (
-        <div className="rounded-3xl p-8 text-center"
-             style={{ background: "linear-gradient(135deg,#1a0a10,#2d0d1a)", border: "1px solid rgba(198,161,91,0.2)" }}>
-          <div className="text-5xl mb-4">💌</div>
-          <h2 className="text-xl font-black mb-2" style={{ color: "var(--text-primary)" }}>
-            Create Your Digital Wedding Card
-          </h2>
-          <p className="text-sm mb-6 max-w-md mx-auto" style={{ color: "var(--text-muted)" }}>
-            Design stunning invitations with custom backgrounds, couple photos, animated particles, and 5 elegant templates.
-          </p>
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6 text-left">
-            {[
-              ["🖼️","Background Image","Upload your own photo as background"],
-              ["👫","Couple Photo","Add your portrait to the card"],
-              ["✨","Live Animations","Floating particles on every template"],
-              ["📥","PDF Download","High-quality printable invitation"],
-            ].map(([icon, title, desc]) => (
-              <div key={title as string} className="p-3 rounded-2xl"
-                   style={{ background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.06)" }}>
-                <div className="text-xl mb-1">{icon}</div>
-                <p className="text-xs font-bold mb-0.5" style={{ color: "var(--text-primary)" }}>{title}</p>
-                <p className="text-xs" style={{ color: "var(--text-faint)" }}>{desc}</p>
+        <div className="relative overflow-hidden rounded-3xl"
+             style={{ background: "linear-gradient(135deg,#1a0a10,#2d0d1a 55%,#1a0a10)", border: "1px solid rgba(198,161,91,0.25)" }}>
+          {/* Decorative glow blobs */}
+          <div className="absolute rounded-full pointer-events-none -top-24 -left-24 w-72 h-72"
+               style={{ background: "radial-gradient(circle,rgba(198,161,91,0.25),transparent 70%)" }} />
+          <div className="absolute rounded-full pointer-events-none -bottom-24 -right-24 w-72 h-72"
+               style={{ background: "radial-gradient(circle,rgba(139,42,71,0.35),transparent 70%)" }} />
+
+          <div className="relative grid grid-cols-1 gap-10 p-8 md:p-10 lg:grid-cols-2 lg:items-center">
+            {/* Copy + features + CTA */}
+            <div>
+              <div className="inline-flex items-center gap-1.5 px-3 py-1 mb-4 rounded-full text-[10px] font-black uppercase tracking-wider"
+                   style={{ background: "rgba(198,161,91,0.15)", color: "var(--gold)" }}>
+                <Sparkles className="w-3 h-3" /> New · Free for every couple
               </div>
-            ))}
+              <h2 className="mb-3 text-3xl font-black leading-tight md:text-4xl" style={{ color: "#fff" }}>
+                Your love story,{" "}
+                <span style={{ background: "linear-gradient(135deg,#f5e6d0,var(--gold))", WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent" }}>
+                  beautifully invited
+                </span>
+              </h2>
+              <p className="mb-6 text-sm leading-relaxed" style={{ color: "rgba(245,230,208,0.75)" }}>
+                Upload a photo, add your details, and pick a template — your guests get a shareable
+                digital invitation in minutes, with a printable PDF ready whenever you need it.
+              </p>
+
+              <div className="grid grid-cols-2 gap-3 mb-7">
+                {[
+                  ["🖼️", "Your Own Photo", "Upload a background image", "#c6a15b"],
+                  ["👫", "Couple Portrait", "Circular photo on the card", "#e2a8b8"],
+                  ["✨", "Live Animations", "Floating particles per style", "#a78bfa"],
+                  ["📥", "PDF Download", "Print-ready invitation", "#4ade80"],
+                ].map(([icon, title, desc, color]) => (
+                  <div key={title as string}
+                       className="p-3 transition-all rounded-2xl hover:-translate-y-0.5"
+                       style={{ background: "rgba(255,255,255,0.05)", border: "1px solid rgba(255,255,255,0.08)" }}>
+                    <div className="flex items-center justify-center w-8 h-8 mb-2 text-base rounded-xl"
+                         style={{ background: `${color}22` }}>
+                      {icon}
+                    </div>
+                    <p className="text-xs font-bold mb-0.5" style={{ color: "#fff" }}>{title}</p>
+                    <p className="text-[11px] leading-snug" style={{ color: "rgba(245,230,208,0.55)" }}>{desc}</p>
+                  </div>
+                ))}
+              </div>
+
+              <button onClick={() => setShowForm(true)}
+                      className="inline-flex items-center gap-2 px-7 py-3.5 rounded-xl text-sm font-black text-white transition-transform hover:scale-105"
+                      style={{ background: "linear-gradient(135deg,#651D32,#8b2a47)", boxShadow: "0 8px 24px rgba(101,29,50,0.4)" }}>
+                <Sparkles className="w-4 h-4" /> Create Your First Card
+              </button>
+            </div>
+
+            {/* Live sample card — the actual component, not a mockup */}
+            <div className="relative max-w-xs mx-auto w-full">
+              <div className="absolute -inset-4 rounded-[2rem] opacity-60 blur-2xl pointer-events-none"
+                   style={{ background: "linear-gradient(135deg,var(--gold),#8b2a47)" }} />
+              <div className="relative transition-transform rotate-1 hover:rotate-0">
+                <CardPreview
+                  card={{
+                    bride_name: "Your Name",
+                    groom_name: "Partner's Name",
+                    template: "royal",
+                    venue: "Your Venue",
+                    message: "Two hearts, one beautiful beginning.",
+                  }}
+                  placeholderDates
+                />
+              </div>
+            </div>
           </div>
-          <button onClick={() => setShowForm(true)}
-                  className="inline-flex items-center gap-2 px-6 py-3 rounded-xl text-sm font-black text-white"
-                  style={{ background: "linear-gradient(135deg,#651D32,#8b2a47)" }}>
-            <Sparkles className="w-4 h-4" /> Create Your First Card
-          </button>
         </div>
       )}
 
@@ -722,7 +800,7 @@ export default function WeddingCardPage() {
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4"
              style={{ background: "rgba(0,0,0,0.8)" }}
              onClick={() => { setShowForm(false); setEditingCard(null); }}>
-          <div className="w-full max-w-lg rounded-3xl border p-6 shadow-2xl"
+          <div className="w-full max-w-lg lg:max-w-3xl rounded-3xl border p-6 shadow-2xl overflow-y-auto"
                style={{ background: "var(--bg-card)", borderColor: "rgba(255,255,255,0.1)", maxHeight: "94vh" }}
                onClick={e => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-4">

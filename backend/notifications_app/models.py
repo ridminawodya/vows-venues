@@ -11,6 +11,7 @@ class Notification(models.Model):
         ('match', 'Match'),
         ('system', 'System'),
         ('approval', 'Account Approved'),
+        ('engagement', 'Engagement Update'),
     ]
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)

@@ -175,15 +175,12 @@ def login(request):
     password = request.data.get('password')
 
     # Check if user registered via Google and has no usable password
-    try:
-        existing_user = User.objects.get(email=email)
-        if existing_user.auth_provider == 'google' and not existing_user.has_usable_password():
-            return Response(
-                {'error': 'This account uses Google sign-in. Please use the "Continue with Google" button.'},
-                status=401
-            )
-    except User.DoesNotExist:
-        pass
+    existing_user = User.objects.filter(email__iexact=email).first()
+    if existing_user and existing_user.auth_provider == 'google' and not existing_user.has_usable_password():
+        return Response(
+            {'error': 'This account uses Google sign-in. Please use the "Continue with Google" button.'},
+            status=401
+        )
 
     user = authenticate(request, username=email, password=password)
 

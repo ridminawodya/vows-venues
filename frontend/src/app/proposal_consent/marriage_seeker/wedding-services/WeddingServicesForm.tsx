@@ -7,8 +7,10 @@ import {
   submitWeddingServiceRequest,
   suggestWeddingPackage,
   createWeddingEvent,
+  getUnlockStatus,
   ServiceCategory,
   SuggestedPackage,
+  RequirementConflict,
 } from "../lib/weddingApi";
 import { useAppState } from "../../AppStateContext";
 
@@ -50,12 +52,29 @@ export default function WeddingServicesForm({ onComplete }: WeddingServicesFormP
   const { serviceMode } = useAppState();
   const isWeddingOnly = serviceMode === "wedding_only";
 
+  // Whether to show the solo instant-suggestion flow vs. the couple
+  // conflict-checked flow is driven by whether a matched partner actually
+  // exists, not the account's service_mode label — an account can be
+  // flagged "wedding_only" and still have a real couple (e.g. if it went
+  // through matchmaking before switching modes), in which case it should
+  // get the couple flow, not the solo suggestion.
+  const [hasCouple, setHasCouple] = useState<boolean | null>(null);
+  useEffect(() => {
+    let cancelled = false;
+    getUnlockStatus()
+      .then((status) => { if (!cancelled) setHasCouple(status.has_couple); })
+      .catch(() => { if (!cancelled) setHasCouple(false); });
+    return () => { cancelled = true; };
+  }, []);
+  const showSoloFlow = isWeddingOnly && hasCouple === false;
+
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitStatus, setSubmitStatus] = useState<{ type: "success" | "error" | null; message: string }>({
     type: null,
     message: "",
   });
   const [suggestedPackage, setSuggestedPackage] = useState<SuggestedPackage | null>(null);
+  const [conflict, setConflict] = useState<RequirementConflict | null>(null);
 
   const [formData, setFormData] = useState<FormDataType>(emptyForm);
   const [errors, setErrors] = useState<{ [key: string]: string }>({});
@@ -114,19 +133,19 @@ export default function WeddingServicesForm({ onComplete }: WeddingServicesFormP
     }
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-
-    if (!validateForm()) {
-      setSubmitStatus({ type: "error", message: "Please correct the errors above before submitting." });
-      return;
-    }
+  // Shared by the initial submit and the conflict-resolution buttons below
+  // (which need to submit an updated single field without re-running full
+  // form validation). `overrides` lets a caller submit a value that hasn't
+  // landed in `formData` state yet, since setState isn't synchronous.
+  const submitRequest = async (overrides?: Partial<FormDataType>) => {
+    const payload = { ...formData, ...overrides };
+    if (overrides) setFormData(payload);
 
     setIsSubmitting(true);
     setSubmitStatus({ type: null, message: "" });
 
     try {
-      await submitWeddingServiceRequest(formData).catch((err) => {
+      await submitWeddingServiceRequest(payload).catch((err) => {
         // Wedding-only seekers don't have a couple record on the backend yet
         // in every environment — don't block the local package suggestion
         // flow on that, just log it.
@@ -134,28 +153,28 @@ export default function WeddingServicesForm({ onComplete }: WeddingServicesFormP
       });
 
       // Auto-save wedding date to the calendar if provided
-      if (formData.weddingDate) {
+      if (payload.weddingDate) {
         createWeddingEvent({
           title: "Wedding Day",
-          event_date: formData.weddingDate,
+          event_date: payload.weddingDate,
           event_type: "wedding",
-          description: formData.location ? `Wedding at ${formData.location}` : "My Wedding Day",
+          description: payload.location ? `Wedding at ${payload.location}` : "My Wedding Day",
           is_completed: false,
         }).catch(() => {/* non-critical */});
       }
 
-      if (isWeddingOnly) {
+      if (showSoloFlow) {
         const pkg = suggestWeddingPackage({
-          budget: formData.budget,
-          guestCount: formData.guestCount,
-          servicesCount: formData.services.length,
+          budget: payload.budget,
+          guestCount: payload.guestCount,
+          servicesCount: payload.services.length,
         });
         setSuggestedPackage(pkg);
 
         if (typeof window !== "undefined") {
           window.localStorage.setItem(
             WEDDING_ONLY_REQUEST_KEY,
-            JSON.stringify({ submittedAt: new Date().toISOString(), formData, package: pkg })
+            JSON.stringify({ submittedAt: new Date().toISOString(), formData: payload, package: pkg })
           );
         }
 
@@ -165,16 +184,31 @@ export default function WeddingServicesForm({ onComplete }: WeddingServicesFormP
         });
         // No auto-redirect here — let the seeker see the suggested package
         // and continue on their own via the button below.
-      } else {
-        setSubmitStatus({
-          type: "success",
-          message: "🎉 Your wedding request has been saved. We'll unlock services once your partner agrees too.",
-        });
-
-        setTimeout(() => {
-          if (onComplete) onComplete();
-        }, 1500);
+        return;
       }
+
+      // Couple flow: don't declare success until we know the partner's
+      // most recently submitted date/budget actually agrees with this one.
+      const status = await getUnlockStatus().catch(() => null);
+      const nextConflict = status?.requirement_conflict ?? null;
+      setConflict(nextConflict);
+
+      if (nextConflict) {
+        setSubmitStatus({
+          type: "error",
+          message: "You and your partner entered different values below — agree on one to continue.",
+        });
+        return;
+      }
+
+      setSubmitStatus({
+        type: "success",
+        message: "🎉 Your wedding request has been saved. We'll unlock services once your partner agrees too.",
+      });
+
+      setTimeout(() => {
+        if (onComplete) onComplete();
+      }, 1500);
     } catch (error: any) {
       const backendMessage =
         error?.response?.data?.detail ||
@@ -184,6 +218,24 @@ export default function WeddingServicesForm({ onComplete }: WeddingServicesFormP
     } finally {
       setIsSubmitting(false);
     }
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+
+    if (!validateForm()) {
+      setSubmitStatus({ type: "error", message: "Please correct the errors above before submitting." });
+      return;
+    }
+
+    await submitRequest();
+  };
+
+  // Resolves a single conflicting field by adopting one side's value and
+  // resubmitting — the new submission becomes "latest" on that side, so the
+  // next status check clears the conflict once both sides agree.
+  const resolveConflictField = (field: "weddingDate" | "budget", value: string | number) => {
+    submitRequest({ [field]: value } as Partial<FormDataType>);
   };
 
   const inputCls =
@@ -196,7 +248,7 @@ export default function WeddingServicesForm({ onComplete }: WeddingServicesFormP
         Wedding Requirement Form
       </h2>
       <p className="mb-6 text-sm text-center" style={{ color: "var(--text-muted)" }}>
-        {isWeddingOnly
+        {showSoloFlow
           ? "Tell us what you need — we'll instantly suggest the best package for you."
           : "Tell us what you need — services unlock once both of you agree."}
       </p>
@@ -215,7 +267,36 @@ export default function WeddingServicesForm({ onComplete }: WeddingServicesFormP
         </div>
       )}
 
-      {isWeddingOnly && suggestedPackage && (
+      {conflict && (
+        <div
+          className="p-6 mb-6 border rounded-2xl"
+          style={{ background: "rgba(239,68,68,0.08)", borderColor: "rgba(239,68,68,0.3)" }}
+        >
+          <p className="mb-4 text-sm font-bold" style={{ color: "var(--text-primary)" }}>
+            You and your partner entered different values — pick one to continue.
+          </p>
+          <div className="space-y-4">
+            {conflict.conflict.wedding_date && (
+              <ConflictField
+                label="Wedding Date"
+                mine={conflict.my_wedding_date}
+                partner={conflict.partner_wedding_date}
+                onPick={(value) => resolveConflictField("weddingDate", value)}
+              />
+            )}
+            {conflict.conflict.budget && (
+              <ConflictField
+                label="Budget (LKR)"
+                mine={conflict.my_budget}
+                partner={conflict.partner_budget}
+                onPick={(value) => resolveConflictField("budget", Number(value))}
+              />
+            )}
+          </div>
+        </div>
+      )}
+
+      {showSoloFlow && suggestedPackage && (
         <div
           className="p-6 mb-6 border rounded-2xl"
           style={{ background: "var(--gold-soft)", borderColor: "var(--gold-soft)" }}
@@ -311,6 +392,35 @@ function Field({ label, error, children }: { label: string; error?: string; chil
       </label>
       {children}
       {error && <p className="mt-1 text-xs text-rose-400">{error}</p>}
+    </div>
+  );
+}
+
+function ConflictField({
+  label, mine, partner, onPick,
+}: {
+  label: string; mine: string; partner: string; onPick: (value: string) => void;
+}) {
+  return (
+    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+      <button
+        type="button"
+        onClick={() => onPick(mine)}
+        className="p-3 text-left transition-all border rounded-xl hover:-translate-y-0.5"
+        style={{ background: "var(--bg-input)", borderColor: "rgba(255,255,255,0.1)" }}
+      >
+        <p className="text-[10px] font-bold uppercase tracking-wider mb-1" style={{ color: "var(--text-muted)" }}>You — {label}</p>
+        <p className="text-sm font-bold" style={{ color: "var(--text-primary)" }}>{mine}</p>
+      </button>
+      <button
+        type="button"
+        onClick={() => onPick(partner)}
+        className="p-3 text-left transition-all border rounded-xl hover:-translate-y-0.5"
+        style={{ background: "var(--bg-input)", borderColor: "rgba(255,255,255,0.1)" }}
+      >
+        <p className="text-[10px] font-bold uppercase tracking-wider mb-1" style={{ color: "var(--text-muted)" }}>Your Partner — {label}</p>
+        <p className="text-sm font-bold" style={{ color: "var(--text-primary)" }}>{partner}</p>
+      </button>
     </div>
   );
 }

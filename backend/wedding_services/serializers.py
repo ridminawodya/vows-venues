@@ -13,6 +13,7 @@ from .models import (
     AvailabilityDate,
     BlockedProfile,
     Testimonial,
+    WeddingEvent,
 )
 
 User = get_user_model()
@@ -142,6 +143,16 @@ class AvailabilityDateSerializer(serializers.ModelSerializer):
         model = AvailabilityDate
         fields = ["id", "date", "created_at"]
         read_only_fields = ["id", "created_at"]
+
+
+class WeddingEventSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = WeddingEvent
+        fields = [
+            "id", "title", "description", "event_date", "event_type",
+            "is_completed", "created_at", "updated_at",
+        ]
+        read_only_fields = ["id", "created_at", "updated_at"]
 
 
 class BlockedProfileSerializer(serializers.ModelSerializer):

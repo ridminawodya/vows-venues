@@ -19,7 +19,8 @@ export type NotificationKind =
   | "message"
   | "match"
   | "system"
-  | "approval";
+  | "approval"
+  | "engagement";
 
 export interface NotificationItem {
   id: string;
