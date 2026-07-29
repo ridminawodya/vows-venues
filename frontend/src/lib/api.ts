@@ -107,11 +107,39 @@ axiosClient.interceptors.request.use(config => {
 
 // Handle 401 unauthorized globally — try one silent refresh-and-retry
 // before treating it as "your session expired".
+// Transaction-mode Supabase pooler occasionally drops the connection
+// mid-request (psycopg2.OperationalError), which surfaces to the client as
+// a plain 500 with no useful body. That's transient infra flakiness, not a
+// real server error, so one silent retry clears it instead of the vendor
+// seeing a broken page.
+const RETRYABLE_STATUSES = [500, 502, 503, 504]
+// GET/PUT/PATCH resend the exact same request body and produce the same
+// end state either way, so replaying them after a dropped connection is
+// safe. POST (creates a new record) and DELETE are excluded — retrying
+// those risks a duplicate create or masking a real "already gone" state.
+const RETRYABLE_METHODS = ['get', 'put', 'patch']
+
+function delay(ms: number) {
+  return new Promise(resolve => setTimeout(resolve, ms))
+}
+
 axiosClient.interceptors.response.use(
   res => res,
   async err => {
-    const original = err.config as (typeof err.config & { _retried?: boolean }) | undefined
+    const original = err.config as (typeof err.config & { _retried?: boolean; _retriedServerError?: boolean }) | undefined
     const isPublic = PUBLIC_ENDPOINTS.some(ep => original?.url?.includes(ep))
+
+    if (
+      original &&
+      !original._retriedServerError &&
+      err.response?.status &&
+      RETRYABLE_STATUSES.includes(err.response.status) &&
+      RETRYABLE_METHODS.includes((original.method ?? 'get').toLowerCase())
+    ) {
+      original._retriedServerError = true
+      await delay(600)
+      return axiosClient(original)
+    }
 
     if (
       err.response?.status === 401 &&
