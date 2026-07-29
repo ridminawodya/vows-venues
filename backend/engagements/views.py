@@ -9,6 +9,7 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from notifications_app.models import Notification
 from vendors.models import Notification as VendorNotification
 from wedding_services.models import ServiceCategory
 from wedding_services.views import get_active_couple
@@ -38,6 +39,17 @@ def _require_participant(request, engagement):
     if not (is_couple_member or is_agent or is_staff):
         raise PermissionDenied("You are not part of this engagement.")
     return is_couple_member, is_agent, is_staff
+
+
+def _notify_couple(engagement, title, body):
+    """Both partners see the same engagement (couple-scoped, not per-user —
+    see EngagementListView), so a vendor-side update notifies both of them,
+    not just whoever happens to be looking at the page."""
+    couple = engagement.couple
+    for member in (couple.user_one, couple.user_two):
+        Notification.objects.create(
+            user=member, notification_type="engagement", title=title, body=body,
+        )
 
 
 def _expire_stale_holds():
@@ -184,6 +196,11 @@ class SendOfferView(APIView):
                 ),
             ])
 
+        _notify_couple(
+            engagement,
+            title=f"{engagement.agent.name} sent you an offer",
+            body=f"LKR {engagement.total_amount} for {engagement.category.label} — review it in Your Vendors.",
+        )
         return Response(EngagementSerializer(engagement).data)
 
 
@@ -370,6 +387,15 @@ class ChecklistAddView(APIView):
         ChecklistItem.objects.create(
             engagement=engagement, title=title, responsible=responsible, added_by=added_by,
         )
+
+        # Only when it's actually on the couple to do something — a vendor
+        # adding a task for themselves isn't news to the couple.
+        if responsible == ChecklistItem.RESPONSIBLE_COUPLE:
+            _notify_couple(
+                engagement,
+                title=f"{engagement.agent.name} added a new to-do",
+                body=title,
+            )
         return Response(EngagementSerializer(engagement).data, status=status.HTTP_201_CREATED)
 
 
@@ -461,6 +487,12 @@ class MilestoneCompleteView(APIView):
         milestone.status = Milestone.STATUS_DONE
         milestone.completed_at = timezone.now()
         milestone.save()
+
+        _notify_couple(
+            engagement,
+            title=f"{engagement.agent.name} completed a milestone",
+            body=f"{milestone.title} — {engagement.category.label}",
+        )
         return Response(EngagementSerializer(engagement).data)
 
 

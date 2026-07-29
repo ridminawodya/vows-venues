@@ -9,6 +9,7 @@ import {
   CheckCircle2,
   AlertTriangle,
   Loader2,
+  Handshake,
 } from "lucide-react";
 
 import type { NotificationItem, NotificationKind } from "./AppStateContext";
@@ -34,6 +35,7 @@ const typeConfig: Record<NotificationKind, { icon: typeof Bell; fill?: boolean }
   message: { icon: MessageCircle },
   system: { icon: Sparkles },
   alert: { icon: AlertTriangle },
+  engagement: { icon: Handshake },
 };
 
 export default function NotificationBell({

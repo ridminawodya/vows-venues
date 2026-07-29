@@ -44,6 +44,14 @@ export interface WeddingServiceRequestPayload {
   services: string[]; // ServiceCategory.key values
 }
 
+export interface RequirementConflict {
+  conflict: { wedding_date: boolean; budget: boolean };
+  my_wedding_date: string;
+  partner_wedding_date: string;
+  my_budget: string;
+  partner_budget: string;
+}
+
 export interface UnlockStatus {
   has_couple: boolean;
   is_unlocked: boolean;
@@ -52,6 +60,7 @@ export interface UnlockStatus {
   partner_consent?: boolean;
   partner_name?: string;
   message?: string;
+  requirement_conflict?: RequirementConflict | null;
 }
 
 export interface ChatRequestItem {
@@ -410,6 +419,33 @@ export interface VendorPackage {
 // category/preference filters below.
 export async function listAllVendorPackages(): Promise<VendorPackage[]> {
   const res = await apiInstance.get("/packages/");
+  if (!res.data?.results) return res.data;
+
+  let all: VendorPackage[] = res.data.results;
+  let next: string | null = res.data.next;
+  while (next) {
+    const page = await apiInstance.get(next);
+    all = all.concat(page.data.results ?? []);
+    next = page.data.next;
+  }
+  return all;
+}
+
+// Real structured matching — filters ServicePackage.attributes on the
+// backend (JSONField path lookup), not a client-side text search. `values`
+// keys are CategoryPreferenceField.key (e.g. "district", "rating"), same
+// keys ServicePreference.choices already uses. Same pagination-follow
+// as listAllVendorPackages, since /packages/ is paginated either way.
+export async function matchVendorPackages(
+  categoryKey: string,
+  values: Record<string, string>
+): Promise<VendorPackage[]> {
+  const params: Record<string, string> = { category: categoryKey };
+  Object.entries(values).forEach(([key, value]) => {
+    if (value) params[key] = value;
+  });
+
+  const res = await apiInstance.get("/packages/", { params });
   if (!res.data?.results) return res.data;
 
   let all: VendorPackage[] = res.data.results;

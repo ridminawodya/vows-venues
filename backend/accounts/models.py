@@ -3,6 +3,19 @@ from django.db import models
 from django.utils import timezone
 
 class UserManager(BaseUserManager):
+    def get_by_natural_key(self, email):
+        field = self.model.USERNAME_FIELD
+        try:
+            return self.get(**{field: email})
+        except self.model.DoesNotExist:
+            # Fall back to a case-insensitive match, but only when it's
+            # unambiguous -- a handful of accounts differ only by email
+            # case, and guessing which one to log in as would be unsafe.
+            try:
+                return self.get(**{f'{field}__iexact': email})
+            except self.model.MultipleObjectsReturned:
+                raise self.model.DoesNotExist
+
     def create_user(self, email, password=None, **extra_fields):
         if not email:
             raise ValueError('The Email field must be set')

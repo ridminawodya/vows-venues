@@ -60,8 +60,13 @@ export default function PackagesPage() {
       .catch((error) => console.error("Failed to load preference fields", error));
   }, []);
 
-  const fieldsForCategory = (vendorCategoryLabel) => {
-    if (!vendorCategoryLabel) return [];
+  // Resolves a vendor-category label (e.g. "Venue") to its matching
+  // wedding-services ServiceCategory object (which carries the stable
+  // `.key` used to key ServicePreference.choices / ServicePackage.attributes)
+  // — same alias-then-label-match strategy fieldsForCategory used inline
+  // before, pulled out so savePackage can resolve the key too.
+  const serviceCategoryFor = (vendorCategoryLabel) => {
+    if (!vendorCategoryLabel) return null;
     const key = normalize(vendorCategoryLabel);
 
     // 1) Explicit alias for the handful of categories whose vendor-facing
@@ -78,8 +83,14 @@ export default function PackagesPage() {
       match = serviceCategories.find((c) => singularize(normalize(c.label)) === singularize(key));
     }
 
+    return match || null;
+  };
+
+  const fieldsForCategory = (vendorCategoryLabel) => {
+    if (!vendorCategoryLabel) return [];
+    const match = serviceCategoryFor(vendorCategoryLabel);
     if (match && match.preference_fields.length > 0) return match.preference_fields;
-    return LOCAL_FALLBACK_FIELDS[key] || DEFAULT_FIELDS;
+    return LOCAL_FALLBACK_FIELDS[normalize(vendorCategoryLabel)] || DEFAULT_FIELDS;
   };
 
   const [packages, setPackages] = useState([]);
@@ -301,10 +312,24 @@ export default function PackagesPage() {
         })
         .join("\n");
 
+      // Structured mirror of categoryEntries, keyed by ServiceCategory.key
+      // (falls back to skipping any entry whose vendor-category label has
+      // no matching wedding-services category, e.g. local-fallback-only
+      // categories like "makeup" — those simply won't be structurally
+      // matchable, same as today).
+      const attributes = {};
+      categoryEntries.forEach((entry) => {
+        const serviceCategory = serviceCategoryFor(entry.category);
+        if (serviceCategory && entry.preferences && Object.keys(entry.preferences).length > 0) {
+          attributes[serviceCategory.key] = entry.preferences;
+        }
+      });
+
       const payload = {
         name: newPackage.name,
         category: combinedCategories,
         category_details: JSON.stringify(categoryEntries),
+        attributes,
         price: newPackage.price,
         image: newPackage.image,
         description: combinedDescription,

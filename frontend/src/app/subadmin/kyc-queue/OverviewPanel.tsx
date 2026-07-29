@@ -208,19 +208,30 @@ function BarBlock({ data, nameKey, color }: { data: SlicedCount[]; nameKey: stri
 export default function OverviewPanel() {
   const [data, setData] = useState<OverviewData | null>(null)
   const [loading, setLoading] = useState(true)
-  const [error, setError] = useState(false)
+  const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
     let cancelled = false
     const load = async () => {
       setLoading(true)
-      setError(false)
+      setError(null)
       try {
         const res = await api.get('/auth/subadmin/overview/')
         if (!cancelled) setData(res.data)
       } catch (err) {
         console.error('Failed to fetch system overview', err)
-        if (!cancelled) setError(true)
+        if (!cancelled) {
+          const response = (err as { response?: { status?: number; data?: { error?: string } } })?.response
+          const status = response?.status
+          const detail = response?.data?.error
+          setError(
+            status === 403
+              ? `Permission denied (403) — the logged-in account isn't a subadmin/admin.`
+              : status
+                ? `Request failed (${status})${detail ? `: ${detail}` : ''}`
+                : 'Network error — could not reach the backend.'
+          )
+        }
       } finally {
         if (!cancelled) setLoading(false)
       }
@@ -243,7 +254,12 @@ export default function OverviewPanel() {
     )
   }
   if (error || !data) {
-    return <div className="fade-in" style={{padding:'40px',textAlign:'center',color:'#5C554D',fontSize:'13px'}}>Failed to load system overview.</div>
+    return (
+      <div className="fade-in" style={{padding:'40px',textAlign:'center',color:'#5C554D',fontSize:'13px'}}>
+        Failed to load system overview.
+        {error && <div style={{marginTop:'6px',color:'rgba(101,29,50,0.75)'}}>{error}</div>}
+      </div>
+    )
   }
 
   const totalUsers = data.users.active_count + data.users.suspended_count

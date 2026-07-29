@@ -10,6 +10,8 @@ from rest_framework.views import APIView
 
 from rest_framework import generics
 
+from django.db.models import Q
+
 from .models import (
     ServiceCategory,
     CategoryPreferenceField,
@@ -22,6 +24,7 @@ from .models import (
     AvailabilityDate,
     BlockedProfile,
     Testimonial,
+    WeddingEvent,
 )
 from .serializers import (
     ServiceCategorySerializer,
@@ -36,6 +39,7 @@ from .serializers import (
     BlockedProfileSerializer,
     TestimonialSerializer,
     PublicTestimonialSerializer,
+    WeddingEventSerializer,
 )
 
 User = get_user_model()
@@ -160,6 +164,40 @@ class WeddingServiceRequestViewSet(viewsets.ModelViewSet):
             unlock.save()
 
 
+def get_requirement_conflict(couple, request_user):
+    """Compares the two partners' most recent WeddingServiceRequest submissions.
+    Returns None until both have submitted at least once; otherwise a dict
+    describing which fields disagree, plus both sides' values so the frontend
+    can render a side-by-side comparison (mirrors the per-category "you" vs
+    "partner" comparison ServicePreferenceListView already returns)."""
+    my_request = (
+        WeddingServiceRequest.objects.filter(couple=couple, submitted_by=request_user)
+        .order_by("-created_at").first()
+    )
+    partner_request = (
+        WeddingServiceRequest.objects.filter(couple=couple)
+        .exclude(submitted_by=request_user)
+        .order_by("-created_at").first()
+    )
+    if not my_request or not partner_request:
+        return None
+
+    conflict = {
+        "wedding_date": my_request.wedding_date != partner_request.wedding_date,
+        "budget": my_request.budget != partner_request.budget,
+    }
+    if not conflict["wedding_date"] and not conflict["budget"]:
+        return None
+
+    return {
+        "conflict": conflict,
+        "my_wedding_date": my_request.wedding_date,
+        "partner_wedding_date": partner_request.wedding_date,
+        "my_budget": my_request.budget,
+        "partner_budget": partner_request.budget,
+    }
+
+
 # ──────────────────────────────────────────────────────────────────────────
 # GET /api/wedding-services/unlock-status/
 # POST /api/wedding-services/unlock-status/consent/
@@ -184,6 +222,7 @@ class ServiceUnlockStatusView(APIView):
         data["has_couple"] = True
         data["partner_name"] = CoupleSerializer(couple, context={"request": request}).data["partner_name"]
         data["has_submitted_request"] = WeddingServiceRequest.objects.filter(submitted_by=request.user).exists()
+        data["requirement_conflict"] = get_requirement_conflict(couple, request.user)
         return Response(data)
 
 
@@ -439,6 +478,57 @@ class AvailabilityDateDetailView(APIView):
             return Response({"detail": "Invalid date."}, status=status.HTTP_400_BAD_REQUEST)
         AvailabilityDate.objects.filter(owner=request.user, date=parsed).delete()
         return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+# ──────────────────────────────────────────────────────────────────────────
+# Wedding calendar — GET/POST /api/wedding-services/wedding-events/,
+# GET/PATCH/DELETE /api/wedding-services/wedding-events/<id>/
+# ──────────────────────────────────────────────────────────────────────────
+class WeddingEventViewSet(viewsets.ModelViewSet):
+    serializer_class = WeddingEventSerializer
+    permission_classes = [permissions.IsAuthenticated]
+    http_method_names = ["get", "post", "patch", "delete", "head"]
+    # The calendar page renders every event on the month grid at once — a
+    # couple can easily rack up more than the default PAGE_SIZE=10 over the
+    # course of planning, and paginating would silently drop events off the
+    # calendar past page 1 (same trap ServiceCategoryViewSet documents).
+    pagination_class = None
+
+    def get_queryset(self):
+        user = self.request.user
+        couple = get_active_couple(user)
+        # Owner-scoped so a solo (not-yet-matched) seeker's events still
+        # show for them; also couple-scoped once matched so both partners
+        # see the same calendar regardless of who created each event.
+        q = Q(owner=user)
+        if couple:
+            q |= Q(couple=couple)
+        return WeddingEvent.objects.filter(q).distinct()
+
+    def perform_create(self, serializer):
+        user = self.request.user
+        couple = get_active_couple(user)
+
+        # The requirement form resubmits the wedding date whenever it's
+        # filled in (including every time during date-conflict resolution)
+        # — upsert the single "wedding" event instead of creating a
+        # duplicate "Wedding Day" entry on every submission.
+        if serializer.validated_data.get("event_type") == "wedding":
+            scope = Q(owner=user)
+            if couple:
+                scope |= Q(couple=couple)
+            existing = WeddingEvent.objects.filter(scope, event_type="wedding").first()
+            if existing:
+                for field, value in serializer.validated_data.items():
+                    setattr(existing, field, value)
+                existing.owner = user
+                if couple:
+                    existing.couple = couple
+                existing.save()
+                serializer.instance = existing
+                return
+
+        serializer.save(owner=user, couple=couple)
 
 
 # ──────────────────────────────────────────────────────────────────────────

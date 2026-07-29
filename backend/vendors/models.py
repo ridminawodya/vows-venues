@@ -139,6 +139,14 @@ class ServicePackage(models.Model):
         default=""
     )
 
+    # Structured mirror of category_details, keyed the same way couples'
+    # saved preferences are (wedding_services.ServicePreference.choices):
+    # {"<ServiceCategory.key>": {"<CategoryPreferenceField.key>": "<value>"}}
+    # e.g. {"venue": {"district": "Colombo", "rating": "4 Star"}}. Lets
+    # matching filter on real values instead of substring-searching
+    # category_details/description/inclusions text.
+    attributes = models.JSONField(default=dict, blank=True)
+
     price = models.DecimalField(
         max_digits=10,
         decimal_places=2
