@@ -16,7 +16,7 @@ from wedding_services.views import get_active_couple
 
 from . import matching
 from .models import ChecklistItem, ChecklistRequest, Engagement, Milestone
-from .serializers import EngagementSerializer
+from .serializers import EngagementSerializer, _full_name
 
 # Platform commission taken out of each payment before the rest is queued
 # as the vendor's payout — see _split_commission. Lower on the advance
@@ -266,6 +266,46 @@ class EngagementListView(APIView):
             couple = get_active_couple(request.user)
             qs = Engagement.objects.filter(couple=couple) if couple else Engagement.objects.none()
         return Response(EngagementSerializer(qs, many=True).data)
+
+
+class AdminRecentEngagementsView(APIView):
+    """GET /api/engagements/admin/recent/ — staff-only feed of real
+    marketplace bookings (advance/balance paid via PayAdvanceView /
+    PayBalanceView) for the admin dashboard's Recent Booking Activity
+    panel. Distinct from the legacy CustomerRequirement feed in the
+    `wedding` app (see wedding.views.list_customers) — that one only ever
+    reflects the pre-match wedding request form, so a couple paying their
+    advance never showed up there."""
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        if request.user.role not in ("subadmin", "admin"):
+            raise PermissionDenied("Staff only.")
+        _expire_stale_holds()
+        qs = Engagement.objects.select_related(
+            "couple__user_one", "couple__user_two", "couple__couple_profile",
+            "agent", "package",
+        ).order_by("-updated_at")[:20]
+
+        data = []
+        for e in qs:
+            profile = getattr(e.couple, "couple_profile", None)
+            customer_name = profile.display_name if profile else _full_name(e.couple.user_one)
+            data.append({
+                "id": e.id,
+                "customer_name": customer_name,
+                "vendor_name": e.agent.name,
+                "package_name": e.package.name if e.package else "—",
+                "location": profile.district if profile else "",
+                "wedding_date": profile.wedding_date.isoformat() if profile and profile.wedding_date else None,
+                "guest_count": profile.guest_count if profile else 0,
+                "amount": float(e.total_amount),
+                "status": e.status,
+                "advance_paid": e.advance_paid,
+                "balance_paid": e.balance_paid,
+                "updated_at": e.updated_at.isoformat(),
+            })
+        return Response(data)
 
 
 class EngagementDetailView(APIView):
