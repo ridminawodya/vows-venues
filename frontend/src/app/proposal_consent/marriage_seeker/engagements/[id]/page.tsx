@@ -10,12 +10,13 @@ import {
 
 import {
   getEngagement, payAdvance, payBalance, pencilBook, cancelRequest,
-  toggleChecklistItem, deleteChecklistItem, submitReview, Engagement,
+  toggleChecklistItem, deleteChecklistItem, submitChecklistDetails, submitReview, Engagement,
 } from "@/lib/engagementApi";
 import { ENGAGEMENT_STATUS_META, holdCountdown } from "@/lib/engagementStatus";
 import PaymentGatewayModal from "@/app/proposal_consent/PaymentGatewayModal";
 import EngagementChecklist from "@/components/EngagementChecklist";
 import { reportUser, REPORT_REASONS } from "@/app/proposal_consent/marriage_seeker/lib/matchApi";
+import { getMyLatestGuestCount } from "@/app/proposal_consent/marriage_seeker/lib/weddingApi";
 
 export default function EngagementDetailPage() {
   const params = useParams();
@@ -24,6 +25,7 @@ export default function EngagementDetailPage() {
 
   const [engagement, setEngagement] = useState<Engagement | null>(null);
   const [loading, setLoading] = useState(true);
+  const [defaultGuestCount, setDefaultGuestCount] = useState<number | null>(null);
   const [payModal, setPayModal] = useState<"payment_advance" | "payment_balance" | null>(null);
   const [busyKey, setBusyKey] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -50,6 +52,10 @@ export default function EngagementDetailPage() {
   };
 
   useEffect(load, [id]);
+
+  useEffect(() => {
+    getMyLatestGuestCount().then(setDefaultGuestCount).catch(() => {});
+  }, []);
 
   // Live 72h pencil-booking countdown — re-render every minute while held.
   const [, forceTick] = useState(0);
@@ -103,6 +109,18 @@ export default function EngagementDetailPage() {
       setEngagement(await toggleChecklistItem(id, itemId));
     } catch (err: any) {
       setActionError(err?.response?.data?.detail || "Could not update that checklist item.");
+    } finally {
+      setBusyKey(null);
+    }
+  };
+
+  const handleSubmitDetails = async (itemId: number, guestCount: number, notes: string) => {
+    setBusyKey(`checklist-${itemId}`);
+    setActionError(null);
+    try {
+      setEngagement(await submitChecklistDetails(id, itemId, guestCount, notes));
+    } catch (err: any) {
+      setActionError(err?.response?.data?.detail || "Could not submit your requirements.");
     } finally {
       setBusyKey(null);
     }
@@ -421,7 +439,9 @@ export default function EngagementDetailPage() {
           viewerRole="couple"
           onToggleItem={handleToggleItem}
           onDeleteItem={handleDeleteItem}
+          onSubmitDetails={handleSubmitDetails}
           onPay={(kind) => setPayModal(kind)}
+          defaultGuestCount={defaultGuestCount}
           busyKey={busyKey}
         />
       )}

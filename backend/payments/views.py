@@ -77,6 +77,29 @@ class PaymentViewSet(viewsets.ModelViewSet):
         return PaymentSerializer
 
 
+class RecordProfileUnlockPaymentView(APIView):
+    """POST /api/payments/record-profile-unlock/  { gateway_ref? }
+    Records the Rs. 750 "Unlock Profile" payment (see
+    proposal_consent/ProfileRequestsPanel.tsx) as a real Payment row so it
+    counts toward system revenue and shows up in the admin reports — that
+    flow used to only flip local UI state with nothing persisted server-side.
+    No vendor/commission split: unlike an engagement advance/balance, there's
+    no vendor on the other end of a profile unlock, so the whole amount is
+    platform revenue (see engagements.views.AdminSummaryView, which treats
+    every no-engagement completed Payment's amount_lkr the same way)."""
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request):
+        payment = Payment.objects.create(
+            user=request.user,
+            purpose='profile_unlock',
+            amount_lkr=750,
+            gateway_ref=request.data.get('gateway_ref', ''),
+            status='completed',
+        )
+        return Response(PaymentSerializer(payment).data, status=status.HTTP_201_CREATED)
+
+
 def _require_payout_staff(request):
     if getattr(request.user, 'role', None) not in ('subadmin', 'admin'):
         from rest_framework.exceptions import PermissionDenied

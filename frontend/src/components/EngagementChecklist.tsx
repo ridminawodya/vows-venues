@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { CheckCircle2, Circle, Plus, Trash2, MessageSquareText, Briefcase, HeartHandshake, Wallet, ClipboardList, Sparkles, ListChecks } from "lucide-react";
+import { CheckCircle2, Circle, Plus, Trash2, MessageSquareText, Briefcase, HeartHandshake, Wallet, ClipboardList, Sparkles, ListChecks, Users, X } from "lucide-react";
 import { Engagement, ChecklistItem } from "@/lib/engagementApi";
 
 function formatDate(iso: string | null) {
@@ -278,6 +278,121 @@ function AddRow({ placeholder, gradient, onAdd }: { placeholder: string; gradien
   );
 }
 
+/** Opens when the couple taps the system "share your requirements" item —
+ * asks for the info the vendor actually needs (how many guests, anything
+ * else relevant) instead of letting them tick the box with nothing attached. */
+function RequirementsModal({
+  item,
+  categoryLabel,
+  vendorName,
+  defaultGuestCount,
+  submitting,
+  onCancel,
+  onSubmit,
+}: {
+  item: ChecklistItem;
+  categoryLabel: string;
+  vendorName: string;
+  defaultGuestCount?: number | null;
+  submitting: boolean;
+  onCancel: () => void;
+  onSubmit: (guestCount: number, notes: string) => void;
+}) {
+  // Prefer what was already submitted for this specific vendor item; failing
+  // that, prefill from the guest count already given on the wedding
+  // requirement form — the couple only has to type it once, but can still
+  // override it here if this vendor's headcount differs.
+  const prefillGuestCount = item.guest_count ?? defaultGuestCount ?? null;
+  const [guestCount, setGuestCount] = useState(prefillGuestCount ? String(prefillGuestCount) : "");
+  const [notes, setNotes] = useState(item.details_notes || "");
+  const [error, setError] = useState<string | null>(null);
+  const isPrefilledFromForm = !item.guest_count && !!defaultGuestCount;
+
+  const handleSubmit = () => {
+    const n = parseInt(guestCount, 10);
+    if (!guestCount || isNaN(n) || n <= 0) {
+      setError("Enter how many guests are coming.");
+      return;
+    }
+    setError(null);
+    onSubmit(n, notes.trim());
+  };
+
+  return (
+    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm">
+      <div className="w-full max-w-md rounded-3xl border border-zinc-200 bg-white shadow-2xl overflow-hidden">
+        <div className="flex items-start justify-between gap-3 px-6 py-5" style={{ background: COUPLE_GRADIENT }}>
+          <div>
+            <h3 className="text-sm font-black uppercase tracking-wider text-white">Share Your Requirements</h3>
+            <p className="mt-1 text-xs text-white/80">
+              Tell {vendorName} what you need for {categoryLabel.toLowerCase()}.
+            </p>
+          </div>
+          <button onClick={onCancel} className="shrink-0 text-white/80 hover:text-white">
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+
+        <div className="px-6 py-5 space-y-4">
+          <div>
+            <label className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-zinc-500">
+              How many guests are coming? *
+            </label>
+            <div className="relative">
+              <Users className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" />
+              <input
+                type="number"
+                min="1"
+                inputMode="numeric"
+                placeholder="e.g., 150"
+                value={guestCount}
+                onChange={(e) => { setGuestCount(e.target.value); setError(null); }}
+                className={`w-full rounded-xl border px-3 py-2.5 pl-9 text-sm text-zinc-800 outline-none transition focus:border-[#8A4258] ${error ? "border-rose-400" : "border-zinc-300"}`}
+              />
+            </div>
+            {error ? (
+              <p className="mt-1 text-xs text-rose-500">{error}</p>
+            ) : isPrefilledFromForm ? (
+              <p className="mt-1 text-xs text-zinc-400">Prefilled from your wedding requirement form — change it if it's different for this vendor.</p>
+            ) : null}
+          </div>
+
+          <div>
+            <label className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-zinc-500">
+              Anything else related to this service
+            </label>
+            <textarea
+              rows={4}
+              placeholder="Dietary restrictions, preferred style, must-haves, timing…"
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+              className="w-full resize-none rounded-xl border border-zinc-300 px-3 py-2.5 text-sm text-zinc-800 outline-none transition focus:border-[#8A4258]"
+            />
+          </div>
+
+          <div className="flex items-center justify-end gap-3 pt-1">
+            <button
+              type="button"
+              onClick={onCancel}
+              className="rounded-xl border border-zinc-300 px-4 py-2 text-xs font-semibold text-zinc-600 transition hover:bg-zinc-50"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              onClick={handleSubmit}
+              disabled={submitting}
+              className="rounded-xl bg-gradient-to-r from-[#7A2740] to-[#651D32] px-5 py-2 text-xs font-bold text-white shadow-[0_8px_24px_rgba(101,29,50,0.28)] transition hover:brightness-105 disabled:cursor-not-allowed disabled:opacity-70"
+            >
+              {submitting ? "Submitting…" : "Submit Requirements"}
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function ChecklistSection({
   title,
   icon: Icon,
@@ -345,6 +460,8 @@ export default function EngagementChecklist({
   onSaveComment,
   onPay,
   onCompleteMilestone,
+  onSubmitDetails,
+  defaultGuestCount,
   busyKey,
 }: {
   engagement: Engagement;
@@ -355,8 +472,23 @@ export default function EngagementChecklist({
   onSaveComment?: (itemId: number, comment: string) => void;
   onPay?: (kind: "payment_advance" | "payment_balance") => void;
   onCompleteMilestone?: (milestoneId: number) => void;
+  onSubmitDetails?: (itemId: number, guestCount: number, notes: string) => Promise<void> | void;
+  defaultGuestCount?: number | null;
   busyKey?: string | null;
 }) {
+  const [detailsItem, setDetailsItem] = useState<ChecklistItem | null>(null);
+  const [submittingDetails, setSubmittingDetails] = useState(false);
+
+  const handleSubmitDetails = async (guestCount: number, notes: string) => {
+    if (!detailsItem || !onSubmitDetails) return;
+    setSubmittingDetails(true);
+    try {
+      await onSubmitDetails(detailsItem.id, guestCount, notes);
+      setDetailsItem(null);
+    } finally {
+      setSubmittingDetails(false);
+    }
+  };
   const vendorItems = engagement.checklist_items.filter((i) => i.responsible === "vendor");
   const coupleItems = engagement.checklist_items.filter((i) => i.responsible === "couple");
   const nextPendingMilestoneIndex = engagement.milestones.findIndex((m) => m.status === "pending");
@@ -374,17 +506,36 @@ export default function EngagementChecklist({
 
   const coupleRows: Row[] = coupleItems.map((item) => {
     const isPayment = item.kind !== "task";
-    const canToggle = item.kind === "task" && viewerRole === "couple";
+    const needsDetails = item.requires_details && viewerRole === "couple" && !!onSubmitDetails;
+    const canToggle = item.kind === "task" && viewerRole === "couple" && !item.requires_details;
     const canPay = isPayment && viewerRole === "couple" && !item.is_done && !!onPay;
+
+    let subtitle: string | undefined;
+    if (isPayment) {
+      subtitle = item.is_done ? undefined : "Tap to pay";
+    } else if (item.requires_details) {
+      subtitle = item.is_done
+        ? `${item.guest_count ?? "?"} guests${item.details_notes ? ` — ${item.details_notes}` : ""}`
+        : "Tap to submit your requirements";
+    } else if (canToggle) {
+      subtitle = "Tap to tick off";
+    }
+
     return {
       key: `couple-${item.id}`,
       title: item.title,
       done: item.is_done,
-      subtitle: isPayment ? (item.is_done ? undefined : "Tap to pay") : canToggle ? "Tap to tick off" : undefined,
+      subtitle,
       icon: itemIcon(item.kind),
-      clickable: canToggle || canPay,
+      clickable: canToggle || canPay || needsDetails,
       busy: busyKey === `checklist-${item.id}`,
-      onClick: canToggle ? () => onToggleItem(item.id) : canPay ? () => onPay!(item.kind as "payment_advance" | "payment_balance") : undefined,
+      onClick: needsDetails
+        ? () => setDetailsItem(item)
+        : canToggle
+        ? () => onToggleItem(item.id)
+        : canPay
+        ? () => onPay!(item.kind as "payment_advance" | "payment_balance")
+        : undefined,
       onDelete: canDelete(item) ? () => onDeleteItem(item.id) : undefined,
       comment: item.comment,
       canComment: canComment(item),
@@ -513,6 +664,18 @@ export default function EngagementChecklist({
           ) : undefined
         }
       />
+
+      {detailsItem && (
+        <RequirementsModal
+          item={detailsItem}
+          categoryLabel={engagement.category.label}
+          vendorName={engagement.agent.name}
+          defaultGuestCount={defaultGuestCount}
+          submitting={submittingDetails}
+          onCancel={() => setDetailsItem(null)}
+          onSubmit={handleSubmitDetails}
+        />
+      )}
     </div>
   );
 }

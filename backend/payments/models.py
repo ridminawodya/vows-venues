@@ -7,6 +7,7 @@ class Payment(models.Model):
     PURPOSE_CHOICES = [
         ('booking', 'Vendor Booking'),
         ('photo_unlock', 'Match Photo Unlock'),
+        ('profile_unlock', 'Profile Unlock'),
         ('subscription', 'Subscription'),
         ('advance', 'Engagement Advance'),
         ('balance', 'Engagement Balance'),

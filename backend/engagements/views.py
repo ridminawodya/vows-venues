@@ -193,6 +193,7 @@ class SendOfferView(APIView):
                 ChecklistItem(
                     engagement=engagement, title=f"Share your {engagement.category.label.lower()} requirements with {engagement.agent.name}",
                     kind=ChecklistItem.KIND_TASK, responsible=ChecklistItem.RESPONSIBLE_COUPLE,
+                    requires_details=True,
                 ),
             ])
 
@@ -268,6 +269,42 @@ class EngagementListView(APIView):
         return Response(EngagementSerializer(qs, many=True).data)
 
 
+def _to_booking_status(engagement_status):
+    """Collapses Engagement's 7-value status vocabulary down to the
+    4-value one the admin dashboard/reports UI renders — mirrors the
+    frontend's old toEngagementStatus() so both admin pages agree."""
+    if engagement_status == Engagement.STATUS_IN_PROGRESS:
+        return "Confirmed"
+    if engagement_status == Engagement.STATUS_COMPLETED:
+        return "Completed"
+    if engagement_status in (Engagement.STATUS_CANCELLED, Engagement.STATUS_EXPIRED):
+        return "Cancelled"
+    return "Pending"  # requested / offered / held
+
+
+def _serialize_admin_booking(e):
+    profile = getattr(e.couple, "couple_profile", None)
+    customer_name = profile.display_name if profile else _full_name(e.couple.user_one)
+    return {
+        "id": e.id,
+        "customer_name": customer_name,
+        "customer_email": e.couple.user_one.email,
+        "customer_phone": e.couple.user_one.phone or "",
+        "vendor_name": e.agent.name,
+        "vendor_category": e.agent.category,
+        "package_name": e.package.name if e.package else "—",
+        "location": profile.district if profile else "",
+        "wedding_date": profile.wedding_date.isoformat() if profile and profile.wedding_date else None,
+        "guest_count": profile.guest_count if profile else 0,
+        "amount": float(e.total_amount),
+        "status": _to_booking_status(e.status),
+        "advance_paid": e.advance_paid,
+        "balance_paid": e.balance_paid,
+        "created_at": e.created_at.isoformat(),
+        "updated_at": e.updated_at.isoformat(),
+    }
+
+
 class AdminRecentEngagementsView(APIView):
     """GET /api/engagements/admin/recent/ — staff-only feed of real
     marketplace bookings (advance/balance paid via PayAdvanceView /
@@ -286,26 +323,161 @@ class AdminRecentEngagementsView(APIView):
             "couple__user_one", "couple__user_two", "couple__couple_profile",
             "agent", "package",
         ).order_by("-updated_at")[:20]
+        return Response([_serialize_admin_booking(e) for e in qs])
 
-        data = []
-        for e in qs:
-            profile = getattr(e.couple, "couple_profile", None)
-            customer_name = profile.display_name if profile else _full_name(e.couple.user_one)
-            data.append({
-                "id": e.id,
-                "customer_name": customer_name,
-                "vendor_name": e.agent.name,
-                "package_name": e.package.name if e.package else "—",
-                "location": profile.district if profile else "",
-                "wedding_date": profile.wedding_date.isoformat() if profile and profile.wedding_date else None,
-                "guest_count": profile.guest_count if profile else 0,
-                "amount": float(e.total_amount),
-                "status": e.status,
-                "advance_paid": e.advance_paid,
-                "balance_paid": e.balance_paid,
-                "updated_at": e.updated_at.isoformat(),
+
+class AdminAllBookingsView(APIView):
+    """GET /api/engagements/admin/bookings/ — staff-only, unbounded feed of
+    every real marketplace booking (Engagement), for the Reports Center.
+    Unlike AdminRecentEngagementsView (capped at 20, for the dashboard's
+    "Recent Activity" widget), this returns the full history so the Reports
+    Center's Bookings/Vendors/Customers/Revenue breakdowns reflect actual
+    couples booking actual vendor packages — not the legacy pre-match
+    CustomerRequirement feed, which never lines up with a real vendor,
+    price, or payment."""
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        if request.user.role not in ("subadmin", "admin"):
+            raise PermissionDenied("Staff only.")
+        _expire_stale_holds()
+        qs = Engagement.objects.select_related(
+            "couple__user_one", "couple__user_two", "couple__couple_profile",
+            "agent", "package",
+        ).order_by("-created_at")
+        return Response([_serialize_admin_booking(e) for e in qs])
+
+
+class AdminSummaryView(APIView):
+    """GET /api/engagements/admin/summary/ — staff-only aggregate stats for
+    the Admin Command Center and Reports Center headline cards. Replaces the
+    legacy wedding.views.dashboard (which only ever counted CustomerRequirement
+    rows from the old pre-match wedding-request flow, and had no concept of
+    real revenue) with numbers sourced from the actual data: bookings from
+    Engagement, vendors from vendors.ServiceAgent, revenue from
+    payments.Payment."""
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        if request.user.role not in ("subadmin", "admin"):
+            raise PermissionDenied("Staff only.")
+
+        from django.db.models import Sum
+
+        from accounts.models import User
+        from payments.models import Payment
+        from vendors.models import ServiceAgent
+        from wedding_services.models import WeddingServiceRequest
+
+        _expire_stale_holds()
+
+        pending = Engagement.objects.filter(
+            status__in=[Engagement.STATUS_REQUESTED, Engagement.STATUS_OFFERED, Engagement.STATUS_HELD],
+        ).count()
+        confirmed = Engagement.objects.filter(status=Engagement.STATUS_IN_PROGRESS).count()
+        completed = Engagement.objects.filter(status=Engagement.STATUS_COMPLETED).count()
+        cancelled = Engagement.objects.filter(
+            status__in=[Engagement.STATUS_CANCELLED, Engagement.STATUS_EXPIRED],
+        ).count()
+        total = Engagement.objects.count()
+
+        # Vendor-booking payments split commission/payout — only the
+        # commission side is platform revenue, the rest is owed to the
+        # vendor. Payments with no engagement attached (photo/profile
+        # unlock, subscriptions) have no vendor on the other end, so the
+        # whole amount counts as platform revenue.
+        booking_commission = Payment.objects.filter(
+            status="completed", engagement__isnull=False,
+        ).aggregate(total=Sum("commission_lkr"))["total"] or 0
+        platform_only = Payment.objects.filter(
+            status="completed", engagement__isnull=True,
+        ).aggregate(total=Sum("amount_lkr"))["total"] or 0
+        revenue = float(booking_commission) + float(platform_only)
+
+        return Response({
+            "total_bookings": total,
+            "pending_bookings": pending,
+            "confirmed_bookings": confirmed,
+            "completed_bookings": completed,
+            "cancelled_bookings": cancelled,
+            "customer_requests": WeddingServiceRequest.objects.count(),
+            "registered_vendors": ServiceAgent.objects.count(),
+            "registered_users": User.objects.count(),
+            "revenue_lkr": revenue,
+        })
+
+
+class AdminDailyTrendView(APIView):
+    """GET /api/engagements/admin/daily-trend/?days=30 — staff-only,
+    day-by-day revenue and new-booking counts for the Reports Center's
+    trend charts. `days` defaults to 30 and is capped at 90.
+
+    Revenue here uses the same definition as AdminSummaryView (commission
+    on vendor bookings + the full amount of vendor-less payments like
+    profile/photo unlock), bucketed by the day each Payment actually
+    happened — not by "when a booking was last touched", which is what the
+    old client-side month-bucketed chart used, so it never lined up with
+    the real revenue figure shown on the KPI cards. Every day in range is
+    included even with zero activity, so a quiet stretch reads as a flat
+    line instead of a missing bar."""
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        if request.user.role not in ("subadmin", "admin"):
+            raise PermissionDenied("Staff only.")
+
+        from datetime import timedelta
+
+        from django.db.models import Case, Count, DecimalField, F, Sum, When
+        from django.db.models.functions import TruncDate
+
+        from payments.models import Payment
+
+        try:
+            days = int(request.query_params.get("days", 30))
+        except (TypeError, ValueError):
+            days = 30
+        days = max(1, min(days, 90))
+
+        today = timezone.localdate()
+        start = today - timedelta(days=days - 1)
+
+        revenue_rows = (
+            Payment.objects.filter(
+                status="completed", created_at__date__gte=start, created_at__date__lte=today,
+            )
+            .annotate(day=TruncDate("created_at"))
+            .values("day")
+            .annotate(
+                revenue=Sum(
+                    Case(
+                        When(engagement__isnull=False, then=F("commission_lkr")),
+                        default=F("amount_lkr"),
+                        output_field=DecimalField(max_digits=12, decimal_places=2),
+                    )
+                )
+            )
+        )
+        revenue_by_day = {row["day"]: float(row["revenue"] or 0) for row in revenue_rows}
+
+        booking_rows = (
+            Engagement.objects.filter(created_at__date__gte=start, created_at__date__lte=today)
+            .annotate(day=TruncDate("created_at"))
+            .values("day")
+            .annotate(count=Count("id"))
+        )
+        bookings_by_day = {row["day"]: row["count"] for row in booking_rows}
+
+        result = []
+        for i in range(days):
+            d = start + timedelta(days=i)
+            result.append({
+                "date": d.isoformat(),
+                "label": d.strftime("%b %d"),
+                "revenue": revenue_by_day.get(d, 0),
+                "bookings": bookings_by_day.get(d, 0),
             })
-        return Response(data)
+        return Response(result)
 
 
 class EngagementDetailView(APIView):
@@ -356,6 +528,12 @@ class PayAdvanceView(APIView):
         engagement.hold_expires_at = None
         engagement.start()
         engagement.save()
+
+        VendorNotification.objects.create(
+            vendor=engagement.agent,
+            title="Advance payment received",
+            message=f"LKR {engagement.advance_amount} advance received for {engagement.category.label} — your payout (LKR {payout}) is held in escrow until released by the platform.",
+        )
         return Response(EngagementSerializer(engagement).data)
 
 
@@ -398,6 +576,12 @@ class PayBalanceView(APIView):
         engagement.balance_paid = True
         engagement.status = Engagement.STATUS_COMPLETED
         engagement.save()
+
+        VendorNotification.objects.create(
+            vendor=engagement.agent,
+            title="Balance payment received",
+            message=f"LKR {engagement.balance_amount} balance received for {engagement.category.label} — your payout (LKR {payout}) is held in escrow until released by the platform.",
+        )
         return Response(EngagementSerializer(engagement).data)
 
 
@@ -452,6 +636,8 @@ class ChecklistToggleView(APIView):
         item = get_object_or_404(ChecklistItem, pk=item_id, engagement=engagement)
         if item.kind != ChecklistItem.KIND_TASK:
             return Response({"detail": "Use the payment flow to complete this item."}, status=400)
+        if item.requires_details:
+            return Response({"detail": "Submit your requirements to complete this item."}, status=400)
 
         owns_item = (
             (item.responsible == ChecklistItem.RESPONSIBLE_COUPLE and is_couple_member)
@@ -463,6 +649,67 @@ class ChecklistToggleView(APIView):
         item.is_done = not item.is_done
         item.done_at = timezone.now() if item.is_done else None
         item.save()
+        return Response(EngagementSerializer(engagement).data)
+
+
+class ChecklistSubmitDetailsView(APIView):
+    """POST /api/engagements/<id>/checklist/<item_id>/submit-details/
+    { guest_count, notes } — couple-only, and only for the system-generated
+    "share your requirements" item (requires_details=True). Replaces a plain
+    toggle for that one item: the vendor needs actual details (how many
+    guests, anything else relevant to that service), not just a checkmark,
+    so submitting the form is what marks it done. Resubmitting (the item is
+    already done) overwrites the previous answer, so the couple can correct
+    it later without needing an admin/vendor to intervene."""
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request, pk, item_id):
+        engagement = get_object_or_404(Engagement, pk=pk)
+        is_couple_member, _, is_staff = _require_participant(request, engagement)
+
+        item = get_object_or_404(ChecklistItem, pk=item_id, engagement=engagement)
+        if not item.requires_details:
+            return Response({"detail": "This item doesn't take a requirements submission."}, status=400)
+        if not (is_couple_member or is_staff):
+            raise PermissionDenied("Only the couple can submit requirements.")
+
+        guest_count = request.data.get("guest_count")
+        try:
+            guest_count = int(guest_count)
+            if guest_count <= 0:
+                raise ValueError
+        except (TypeError, ValueError):
+            return Response({"detail": "guest_count must be a positive whole number."}, status=400)
+
+        notes = (request.data.get("notes") or "").strip()
+
+        item.guest_count = guest_count
+        item.details_notes = notes
+        item.is_done = True
+        item.done_at = timezone.now()
+        item.save(update_fields=["guest_count", "details_notes", "is_done", "done_at"])
+
+        # The couple's guest count doubles as the vendor's headcount
+        # confirmation for categories that track one as a milestone (e.g.
+        # Catering's "Final headcount confirmed", Venue's "...& layout
+        # confirmed") — no need to make the vendor re-confirm a number the
+        # couple just gave. Matched by title rather than a fixed list since
+        # milestone templates are authored per vendor-category (see
+        # engagements/matching.py) and only some of them track headcount at
+        # all; categories without one are simply unaffected.
+        headcount_milestone = engagement.milestones.filter(
+            status=Milestone.STATUS_PENDING, title__icontains="headcount",
+        ).first()
+        if headcount_milestone:
+            headcount_milestone.status = Milestone.STATUS_DONE
+            headcount_milestone.completed_at = timezone.now()
+            headcount_milestone.save(update_fields=["status", "completed_at"])
+            VendorNotification.objects.create(
+                vendor=engagement.agent,
+                title="Headcount confirmed by the couple",
+                message=f"{engagement.category.label}: {guest_count} guests — '{headcount_milestone.title}' was marked done automatically.",
+            )
+
         return Response(EngagementSerializer(engagement).data)
 
 

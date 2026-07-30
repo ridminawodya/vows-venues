@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import api from "@/lib/api";
 
 interface Vendor {
@@ -100,7 +101,12 @@ export default function VendorPortalPanel() {
   return (
     <div className="min-h-screen bg-gradient-to-br from-[#FCFBF7] via-[#F4F1EA] to-[#EAE4DD] p-6 md:p-8">
       <div className="max-w-6xl mx-auto">
-        <h1 className="text-3xl font-bold text-[#3A0E24] mb-2">Vendor Portal</h1>
+        <div className="flex items-start justify-between gap-4 mb-2">
+          <h1 className="text-3xl font-bold text-[#3A0E24]">Vendor Portal</h1>
+          <Link href="/bookings_admin/dashboard" className="text-gray-500 hover:text-red-900 text-sm font-semibold shrink-0">
+            ← Back to Dashboard
+          </Link>
+        </div>
         <p className="text-[#8A4258] mb-6">
           Read-only view of every registered vendor — click a row to see their packages and availability.
         </p>

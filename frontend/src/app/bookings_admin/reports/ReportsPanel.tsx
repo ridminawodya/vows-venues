@@ -13,14 +13,11 @@ import {
 } from "lucide-react";
 import {
   ResponsiveContainer,
-  ComposedChart,
   CartesianGrid,
   XAxis,
   YAxis,
   Tooltip,
-  Legend,
   Bar,
-  Line,
   PieChart,
   Pie,
   Cell,
@@ -58,6 +55,12 @@ interface GeneratedReportLogEntry {
   generatedBy: string;
 }
 
+// Compact currency formatting for axis ticks/tooltips (e.g. "LKR 95K",
+// "LKR 1.2M") — avoids the old fixed "divide by 1,000,000" approach, which
+// produced unreadable ticks like "0.10" while revenue is still small.
+const compactLkr = new Intl.NumberFormat("en-LK", { notation: "compact", maximumFractionDigits: 1 });
+const formatLkr = (value: number) => `LKR ${compactLkr.format(value)}`;
+
 const HISTORY_KEY = "vv_admin_generated_reports";
 const EMPTY_SUMMARY = {
   total_users: 0,
@@ -71,15 +74,6 @@ const EMPTY_SUMMARY = {
   total_vendors: 0,
 };
 
-const toBookingStatus = (status?: string): BookingRecord["status"] => {
-  if (!status) return "Pending";
-  const s = status.toLowerCase();
-  if (s === "assigned") return "Confirmed";
-  if (s === "matched") return "Completed";
-  if (s === "cancelled" || s === "rejected") return "Cancelled";
-  return "Pending";
-};
-
 export default function ReportsPanel({
   onNavigate,
 }: {
@@ -90,6 +84,7 @@ export default function ReportsPanel({
   const [vendorsData, setVendorsData] = useState<VendorRecord[]>([]);
   const [customersData, setCustomersData] = useState<CustomerRecord[]>([]);
   const [monthlyRevenueData, setMonthlyRevenueData] = useState<MonthlyRevenue[]>([]);
+  const [dailyTrend, setDailyTrend] = useState<{ date: string; label: string; revenue: number; bookings: number }[]>([]);
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState<ReportTab>("overview");
   const [dateFrom, setDateFrom] = useState("");
@@ -97,80 +92,68 @@ export default function ReportsPanel({
   const [history, setHistory] = useState<GeneratedReportLogEntry[]>([]);
 
   // ── Load platform datasets from connected DB endpoints ──
+  // Real Engagement data — couples actually booking and paying vendor
+  // packages — not the legacy pre-match CustomerRequirement form, which
+  // never lines up with a real vendor, price, or payment (see
+  // engagements.views.AdminAllBookingsView / AdminSummaryView).
   useEffect(() => {
     const loadReport = async () => {
       try {
-        const [dashboardRes, customersRes, packagesRes, usersRes] = await Promise.all([
-          api.get<any>("/dashboard/"),
-          api.get<any>("/customers/"),
-          api.get<any>("/packages/"),
-          api.get<any>("/auth/all-users/"),
+        const [summaryRes, bookingsRes, trendRes] = await Promise.all([
+          api.get<any>("/engagements/admin/summary/"),
+          api.get<any[]>("/engagements/admin/bookings/"),
+          api.get<any[]>("/engagements/admin/daily-trend/?days=30"),
         ]);
 
-        const dashboardData = dashboardRes?.data ?? {};
-        const customerPayload = customersRes?.data ?? {};
-        const packagePayload = packagesRes?.data ?? {};
-        const userPayload = usersRes?.data ?? [];
-        const customerRows = Array.isArray(customerPayload?.customers) ? customerPayload.customers : [];
-        const packageRows = Array.isArray(packagePayload?.packages) ? packagePayload.packages : [];
-        const userRows = Array.isArray(userPayload) ? userPayload : [];
+        const summaryData = summaryRes?.data ?? {};
+        const bookingRows = Array.isArray(bookingsRes?.data) ? bookingsRes.data : [];
+        setDailyTrend(Array.isArray(trendRes?.data) ? trendRes.data : []);
 
-        const packageById = new Map<number, any>();
-        const packageByName = new Map<string, any>();
-        packageRows.forEach((p: any) => {
-          packageById.set(Number(p.id), p);
-          packageByName.set(String(p.package_name || "").trim().toLowerCase(), p);
-        });
+        const mappedBookings: BookingRecord[] = bookingRows.map((e: any) => ({
+          id: Number(e.id),
+          customerName: String(e.customer_name || "—"),
+          vendorName: String(e.vendor_name || "Unassigned"),
+          packageName: String(e.package_name || "—"),
+          location: String(e.location || "—"),
+          weddingDate: String(e.wedding_date || "—"),
+          guestCount: Number(e.guest_count || 0),
+          amount: Number(e.amount || 0),
+          status: e.status as BookingRecord["status"],
+          createdAt: String(e.updated_at || "").slice(0, 10),
+        }));
 
-        const mappedBookings: BookingRecord[] = customerRows.map((c: any) => {
-          const pkg = (c.assigned_package_id && packageById.get(Number(c.assigned_package_id)))
-            || packageByName.get(String(c.assigned_package || "").trim().toLowerCase());
-          const amount = Number(pkg?.price ?? c.budget ?? 0);
-          return {
-            id: Number(c.id),
-            customerName: String(c.full_name || "—"),
-            vendorName: String(pkg?.vendor_name || "Unassigned"),
-            packageName: String(c.assigned_package || pkg?.package_name || "—"),
-            location: String(c.location || "—"),
-            weddingDate: String(c.wedding_date || "—"),
-            guestCount: Number(c.guest_count || 0),
-            amount,
-            status: toBookingStatus(c.status),
-            createdAt: String(c.submitted_at || c.wedding_date || "").slice(0, 10),
-          };
-        });
-
-        const mappedCustomers: CustomerRecord[] = mappedBookings.map((b) => ({
-          id: b.id,
-          fullName: b.customerName,
-          email: String(customerRows.find((c: any) => Number(c.id) === b.id)?.email || "—"),
-          phone: String(customerRows.find((c: any) => Number(c.id) === b.id)?.phone || "—"),
-          location: b.location,
+        const mappedCustomers: CustomerRecord[] = bookingRows.map((e: any) => ({
+          id: Number(e.id),
+          fullName: String(e.customer_name || "—"),
+          email: String(e.customer_email || "—"),
+          phone: String(e.customer_phone || "—"),
+          location: String(e.location || "—"),
           requestsSubmitted: 1,
-          totalSpend: b.amount,
-          joinedDate: b.createdAt || "—",
+          totalSpend: Number(e.amount || 0),
+          joinedDate: String(e.updated_at || "").slice(0, 10) || "—",
         }));
 
         const vendorMap = new Map<string, VendorRecord>();
-        mappedBookings.forEach((b) => {
-          if (b.vendorName === "Unassigned") return;
-          const existing = vendorMap.get(b.vendorName);
+        bookingRows.forEach((e: any) => {
+          const vendorName = String(e.vendor_name || "Unassigned");
+          if (vendorName === "Unassigned") return;
+          const amount = Number(e.amount || 0);
+          const existing = vendorMap.get(vendorName);
           if (!existing) {
-            const pkg = packageByName.get(String(b.packageName || "").trim().toLowerCase());
-            vendorMap.set(b.vendorName, {
+            vendorMap.set(vendorName, {
               id: vendorMap.size + 1,
-              vendorName: b.vendorName,
-              category: "Wedding Services",
-              location: String(pkg?.location || b.location || "Sri Lanka"),
+              vendorName,
+              category: String(e.vendor_category || "Wedding Services"),
+              location: String(e.location || "Sri Lanka"),
               totalBookings: 1,
-              totalRevenue: b.amount,
-              rating: Number(pkg?.rating || 0),
-              joinedDate: b.createdAt || "—",
+              totalRevenue: amount,
+              rating: 0,
+              joinedDate: String(e.updated_at || "").slice(0, 10) || "—",
             });
             return;
           }
           existing.totalBookings += 1;
-          existing.totalRevenue += b.amount;
+          existing.totalRevenue += amount;
         });
         const mappedVendors = Array.from(vendorMap.values()).sort((a, b) => b.totalRevenue - a.totalRevenue);
 
@@ -195,24 +178,24 @@ export default function ReportsPanel({
         const confirmed = mappedBookings.filter((b) => b.status === "Confirmed").length;
         const completed = mappedBookings.filter((b) => b.status === "Completed").length;
         const cancelled = mappedBookings.filter((b) => b.status === "Cancelled").length;
-        const revenue = mappedBookings
-          .filter((b) => b.status === "Confirmed" || b.status === "Completed")
-          .reduce((sum, b) => sum + b.amount, 0);
 
         setBookingsData(mappedBookings);
         setCustomersData(mappedCustomers);
         setVendorsData(mappedVendors);
         setMonthlyRevenueData(mappedMonthly);
         setSummary({
-          total_users: Number(dashboardData?.total_users ?? userRows.length),
-          total_bookings: Number(dashboardData?.total_bookings ?? mappedBookings.length),
-          pending_bookings: Number(dashboardData?.pending_bookings ?? pending),
-          confirmed_bookings: Number(dashboardData?.confirmed_bookings ?? confirmed),
-          completed_bookings: completed,
-          cancelled_bookings: cancelled,
-          revenue,
-          customer_requests: mappedCustomers.length,
-          total_vendors: mappedVendors.length,
+          total_users: Number(summaryData.registered_users ?? 0),
+          total_bookings: Number(summaryData.total_bookings ?? mappedBookings.length),
+          pending_bookings: Number(summaryData.pending_bookings ?? pending),
+          confirmed_bookings: Number(summaryData.confirmed_bookings ?? confirmed),
+          completed_bookings: Number(summaryData.completed_bookings ?? completed),
+          cancelled_bookings: Number(summaryData.cancelled_bookings ?? cancelled),
+          // Real platform revenue (commission on vendor bookings + the full
+          // amount of vendor-less payments like profile/photo unlock) — not
+          // the gross value of booked packages, which used to be shown here.
+          revenue: Number(summaryData.revenue_lkr ?? 0),
+          customer_requests: Number(summaryData.customer_requests ?? mappedCustomers.length),
+          total_vendors: Number(summaryData.registered_vendors ?? mappedVendors.length),
         });
       } catch (error) {
         console.log("Failed to load live report datasets:", error);
@@ -422,36 +405,33 @@ export default function ReportsPanel({
     }
   };
 
-  const monthlyTrendData = useMemo(
-    () => monthlyRevenueData.map((m) => ({
-      ...m,
-      revenueLkr: Number((m.revenue / 1_000_000).toFixed(2)),
-    })),
-    [monthlyRevenueData]
-  );
-
+  // Status colors mirror the StatusBadge palette used on the Admin
+  // Command Center (green=good, blue=informational, amber=warning,
+  // red=critical) so the same status always reads the same color
+  // everywhere in the admin UI.
   const bookingStatusData = useMemo(
     () => [
-      { name: "Confirmed", value: summary.confirmed_bookings, color: "#651D32" },
-      { name: "Pending", value: summary.pending_bookings, color: "#f59e0b" },
-      { name: "Completed", value: summary.completed_bookings, color: "#10b981" },
-      { name: "Cancelled", value: summary.cancelled_bookings, color: "#5C554D" },
+      { name: "Completed", value: summary.completed_bookings, color: "#16a34a" },
+      { name: "Confirmed", value: summary.confirmed_bookings, color: "#2563eb" },
+      { name: "Pending", value: summary.pending_bookings, color: "#d97706" },
+      { name: "Cancelled", value: summary.cancelled_bookings, color: "#dc2626" },
     ],
     [
+      summary.completed_bookings,
       summary.confirmed_bookings,
       summary.pending_bookings,
-      summary.completed_bookings,
       summary.cancelled_bookings,
     ]
   );
+  const bookingStatusTotal = bookingStatusData.reduce((sum, s) => sum + s.value, 0);
 
   const vendorRevenueData = useMemo(
     () => vendorsData
       .map((v) => ({
         name: v.vendorName.length > 18 ? `${v.vendorName.slice(0, 16)}…` : v.vendorName,
-        revenueM: Number((v.totalRevenue / 1_000_000).toFixed(2)),
+        revenue: v.totalRevenue,
       }))
-      .sort((a, b) => b.revenueM - a.revenueM),
+      .sort((a, b) => b.revenue - a.revenue),
     [vendorsData]
   );
 
@@ -545,60 +525,113 @@ export default function ReportsPanel({
       {/* Report content */}
       <div className="bg-white border rounded-3xl p-6 shadow-sm mb-6">
         {activeTab === "overview" && (
-          <div>
-            <h3 className="text-lg font-bold text-[#4E1626] mb-4 flex items-center gap-2">
-              <ClipboardList size={18} /> Monthly Revenue Trend
-            </h3>
-            <div className="grid grid-cols-1 xl:grid-cols-5 gap-5 mb-2">
-              <div className="xl:col-span-3 h-[260px] rounded-2xl border border-[#F4F1EA] bg-[#FCFBF7] p-3">
+          <div className="space-y-8">
+            <div>
+              <h3 className="text-lg font-bold text-[#4E1626] mb-4 flex items-center gap-2">
+                <ClipboardList size={18} /> Revenue — Last 30 Days
+              </h3>
+              <div className="h-[320px] rounded-2xl border border-[#F4F1EA] bg-[#FCFBF7] p-4">
                 <ResponsiveContainer width="100%" height="100%">
-                  <ComposedChart data={monthlyTrendData}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#F4F1EA" />
-                    <XAxis dataKey="month" tick={{ fill: "#5C554D", fontSize: 11 }} />
-                    <YAxis yAxisId="left" tick={{ fill: "#5C554D", fontSize: 11 }} />
-                    <YAxis yAxisId="right" orientation="right" tick={{ fill: "#5C554D", fontSize: 11 }} />
+                  <BarChart data={dailyTrend} barCategoryGap="20%">
+                    <CartesianGrid strokeDasharray="3 3" stroke="#F4F1EA" vertical={false} />
+                    <XAxis
+                      dataKey="label"
+                      tick={{ fill: "#5C554D", fontSize: 11 }}
+                      axisLine={{ stroke: "#F4F1EA" }}
+                      tickLine={false}
+                      interval={Math.max(0, Math.ceil(dailyTrend.length / 10) - 1)}
+                    />
+                    <YAxis
+                      tick={{ fill: "#5C554D", fontSize: 12 }}
+                      axisLine={false}
+                      tickLine={false}
+                      tickFormatter={(v: number) => compactLkr.format(v)}
+                      width={56}
+                    />
                     <Tooltip
-                      formatter={(value: number, name: string) =>
-                        name === "Revenue (LKR)"
-                          ? [`LKR ${(value * 1_000_000).toLocaleString()}`, name]
-                          : [value, name]
-                      }
+                      formatter={(value: number) => [formatLkr(value), "Revenue"]}
+                      cursor={{ fill: "rgba(101,29,50,0.06)" }}
                       contentStyle={{ borderRadius: 12, borderColor: "#F4F1EA" }}
                     />
-                    <Legend wrapperStyle={{ fontSize: 12 }} />
-                    <Bar yAxisId="left" dataKey="revenueLkr" name="Revenue (LKR)" fill="#651D32" radius={[8, 8, 0, 0]} />
-                    <Line yAxisId="right" type="monotone" dataKey="bookings" name="Bookings" stroke="#651D32" strokeWidth={2.5} dot={{ r: 3 }} />
-                  </ComposedChart>
-                </ResponsiveContainer>
-              </div>
-
-              <div className="xl:col-span-2 h-[260px] rounded-2xl border border-[#F4F1EA] bg-[#FCFBF7] p-3">
-                <p className="text-sm font-semibold text-[#4E1626] mb-2">Booking Status Split</p>
-                <ResponsiveContainer width="100%" height="92%">
-                  <PieChart>
-                    <Tooltip formatter={(value: number) => value.toLocaleString()} />
-                    <Legend wrapperStyle={{ fontSize: 12 }} />
-                    <Pie
-                      data={bookingStatusData}
-                      dataKey="value"
-                      nameKey="name"
-                      cx="50%"
-                      cy="46%"
-                      outerRadius={78}
-                      label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`}
-                      labelLine={false}
-                    >
-                      {bookingStatusData.map((entry) => (
-                        <Cell key={entry.name} fill={entry.color} />
-                      ))}
-                    </Pie>
-                  </PieChart>
+                    <Bar dataKey="revenue" name="Revenue" fill="#651D32" radius={[4, 4, 0, 0]} maxBarSize={28} />
+                  </BarChart>
                 </ResponsiveContainer>
               </div>
             </div>
-            <p className="text-xs text-gray-600 mt-2">
-              Revenue bars and booking line are shown together. Full breakdown remains in Revenue and Bookings tabs.
-            </p>
+
+            <div>
+              <h3 className="text-lg font-bold text-[#4E1626] mb-4 flex items-center gap-2">
+                <Calendar size={18} /> New Bookings — Last 30 Days
+              </h3>
+              <div className="h-[260px] rounded-2xl border border-[#F4F1EA] bg-[#FCFBF7] p-4">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={dailyTrend} barCategoryGap="20%">
+                    <CartesianGrid strokeDasharray="3 3" stroke="#F4F1EA" vertical={false} />
+                    <XAxis
+                      dataKey="label"
+                      tick={{ fill: "#5C554D", fontSize: 11 }}
+                      axisLine={{ stroke: "#F4F1EA" }}
+                      tickLine={false}
+                      interval={Math.max(0, Math.ceil(dailyTrend.length / 10) - 1)}
+                    />
+                    <YAxis tick={{ fill: "#5C554D", fontSize: 12 }} axisLine={false} tickLine={false} allowDecimals={false} width={32} />
+                    <Tooltip
+                      formatter={(value: number) => [value, "Bookings"]}
+                      cursor={{ fill: "rgba(138,66,88,0.06)" }}
+                      contentStyle={{ borderRadius: 12, borderColor: "#F4F1EA" }}
+                    />
+                    <Bar dataKey="bookings" name="Bookings" fill="#8A4258" radius={[4, 4, 0, 0]} maxBarSize={28} />
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+            </div>
+
+            <div>
+              <h3 className="text-lg font-bold text-[#4E1626] mb-4">Booking Status Split</h3>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-5 items-center rounded-2xl border border-[#F4F1EA] bg-[#FCFBF7] p-4">
+                <div className="h-[240px]">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <PieChart>
+                      <Tooltip formatter={(value: number) => value.toLocaleString()} />
+                      <Pie
+                        data={bookingStatusData}
+                        dataKey="value"
+                        nameKey="name"
+                        cx="50%"
+                        cy="50%"
+                        innerRadius={56}
+                        outerRadius={92}
+                        paddingAngle={bookingStatusTotal > 0 ? 2 : 0}
+                      >
+                        {bookingStatusData.map((entry) => (
+                          <Cell key={entry.name} fill={entry.color} stroke="#FCFBF7" strokeWidth={2} />
+                        ))}
+                      </Pie>
+                    </PieChart>
+                  </ResponsiveContainer>
+                </div>
+                {/* Accessible breakdown — same numbers as the pie, as a plain
+                    list so nothing depends on reading slice angles/colors alone. */}
+                <ul className="space-y-2.5">
+                  {bookingStatusData.map((s) => (
+                    <li key={s.name} className="flex items-center justify-between text-sm">
+                      <span className="flex items-center gap-2 font-semibold text-[#4E1626]">
+                        <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ background: s.color }} />
+                        {s.name}
+                      </span>
+                      <span className="text-gray-500">
+                        {s.value.toLocaleString()}
+                        {bookingStatusTotal > 0 && (
+                          <span className="ml-1.5 text-xs text-gray-400">
+                            ({Math.round((s.value / bookingStatusTotal) * 100)}%)
+                          </span>
+                        )}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </div>
           </div>
         )}
 
@@ -665,14 +698,14 @@ export default function ReportsPanel({
           <div className="space-y-5">
             <div>
               <h3 className="text-lg font-bold text-[#4E1626] mb-3">Top Vendors by Revenue</h3>
-              <div className="h-[250px] rounded-2xl border border-[#F4F1EA] bg-[#FCFBF7] p-3">
+              <div className="h-[300px] rounded-2xl border border-[#F4F1EA] bg-[#FCFBF7] p-4">
                 <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={vendorRevenueData}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#F4F1EA" />
-                    <XAxis dataKey="name" tick={{ fill: "#5C554D", fontSize: 11 }} />
-                    <YAxis tick={{ fill: "#5C554D", fontSize: 11 }} />
-                    <Tooltip formatter={(value: number) => `LKR ${(value * 1_000_000).toLocaleString()}`} />
-                    <Bar dataKey="revenueM" name="Revenue (LKR)" fill="#4E1626" radius={[8, 8, 0, 0]} />
+                  <BarChart data={vendorRevenueData} barCategoryGap="30%">
+                    <CartesianGrid strokeDasharray="3 3" stroke="#F4F1EA" vertical={false} />
+                    <XAxis dataKey="name" tick={{ fill: "#5C554D", fontSize: 11 }} axisLine={{ stroke: "#F4F1EA" }} tickLine={false} />
+                    <YAxis tick={{ fill: "#5C554D", fontSize: 12 }} axisLine={false} tickLine={false} tickFormatter={(v: number) => compactLkr.format(v)} width={56} />
+                    <Tooltip formatter={(value: number) => [formatLkr(value), "Revenue"]} contentStyle={{ borderRadius: 12, borderColor: "#F4F1EA" }} />
+                    <Bar dataKey="revenue" name="Revenue" fill="#4E1626" radius={[6, 6, 0, 0]} maxBarSize={64} />
                   </BarChart>
                 </ResponsiveContainer>
               </div>

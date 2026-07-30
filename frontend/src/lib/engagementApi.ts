@@ -68,6 +68,11 @@ export interface ChecklistItem {
   done_at: string | null;
   comment: string;
   created_at: string;
+  // Only set on the system-generated "share your requirements" item — see
+  // submitChecklistDetails.
+  requires_details: boolean;
+  guest_count: number | null;
+  details_notes: string;
 }
 
 export type EngagementStatus =
@@ -204,6 +209,22 @@ export async function toggleChecklistItem(
   itemId: number | string
 ): Promise<Engagement> {
   const res = await apiInstance.post(`/engagements/${engagementId}/checklist/${itemId}/toggle/`);
+  return res.data;
+}
+
+// For the system-generated "share your requirements" item — replaces a
+// plain toggle with an actual submission (guest count + any other notes for
+// the vendor), which is what marks the item done.
+export async function submitChecklistDetails(
+  engagementId: number | string,
+  itemId: number | string,
+  guestCount: number,
+  notes: string
+): Promise<Engagement> {
+  const res = await apiInstance.post(`/engagements/${engagementId}/checklist/${itemId}/submit-details/`, {
+    guest_count: guestCount,
+    notes,
+  });
   return res.data;
 }
 
