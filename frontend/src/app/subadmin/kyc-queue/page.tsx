@@ -928,12 +928,14 @@ export default function SubAdminPage() {
                     (m.matched_partner_name || '').toLowerCase().includes(q))
                 : matches
 
-              const inCoupleRoom = filteredMatches.filter(m => m.couple_status !== 'confirmed')
+              const inCoupleRoom = filteredMatches.filter(m => m.couple_status !== 'confirmed' && m.couple_status !== 'withdrawn')
               const alreadyMatched = filteredMatches.filter(m => m.couple_status === 'confirmed')
+              const withdrawnMatches = filteredMatches.filter(m => m.couple_status === 'withdrawn')
 
               const statusPill = (m: any) => {
                 if (m.couple_status === 'confirmed') return <Pill label="Confirmed Couple" color="rgba(101,29,50,0.9)" bg="rgba(101,29,50,0.08)" />
                 if (m.couple_status === 'pending')   return <Pill label="Awaiting Confirmation" color="rgba(198,161,91,0.9)" bg="rgba(198,161,91,0.12)" />
+                if (m.couple_status === 'withdrawn') return <Pill label="Withdrawn" color="rgba(220,38,38,0.85)" bg="rgba(220,38,38,0.08)" />
                 return <Pill label="Not in Couple Room" color="rgba(148,163,184,0.9)" bg="rgba(148,163,184,0.08)" />
               }
 
@@ -1011,6 +1013,15 @@ export default function SubAdminPage() {
                     {alreadyMatched.length === 0 ? (
                       <div style={{ padding: '20px', textAlign: 'center', color: '#5C554D', fontSize: '12px' }}>No confirmed couples yet.</div>
                     ) : cardGrid(alreadyMatched)}
+                  </div>
+
+                  <div>
+                    <h3 style={{ fontSize: '13px', fontWeight: 600, color: '#651D32', marginBottom: '12px', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+                      🚫 Withdrawn ({withdrawnMatches.length})
+                    </h3>
+                    {withdrawnMatches.length === 0 ? (
+                      <div style={{ padding: '20px', textAlign: 'center', color: '#5C554D', fontSize: '12px' }}>No withdrawn matches.</div>
+                    ) : cardGrid(withdrawnMatches)}
                   </div>
                 </div>
               )

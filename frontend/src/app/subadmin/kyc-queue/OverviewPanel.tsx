@@ -5,6 +5,7 @@ import {
   XAxis, YAxis, CartesianGrid, Tooltip, Legend,
 } from 'recharts'
 import api from '@/lib/api'
+import DataHealthPanel from './DataHealthPanel'
 
 // Validated categorical palette (dataviz skill reference instance) — used for
 // chart series specifically, kept separate from the app's burgundy/gold chrome.
@@ -320,14 +321,9 @@ export default function OverviewPanel() {
             <PieBlock data={kycStatusMerged} nameKey="status"/>
           </CardShell>
         </div>
-        <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:'14px'}}>
-          <CardShell title="Reports by reason">
-            <BarBlock data={data.trust_safety.reports_by_reason} nameKey="reason" color={SERIES.red}/>
-          </CardShell>
-          <CardShell title="Fraud flags by risk level">
-            <BarBlock data={data.trust_safety.flags_by_risk} nameKey="risk_level" color={SERIES.orange}/>
-          </CardShell>
-        </div>
+        <CardShell title="Reports by reason">
+          <BarBlock data={data.trust_safety.reports_by_reason} nameKey="reason" color={SERIES.red}/>
+        </CardShell>
       </section>
 
       {/* ═ MATCHMAKING ACTIVITY ═ */}
@@ -349,9 +345,6 @@ export default function OverviewPanel() {
             <PieBlock data={data.matchmaking.interests_by_status} nameKey="status"/>
           </CardShell>
         </div>
-        <CardShell title="Profile actions by type" subtitle="Views, saves, skips, and reports across all profiles">
-          <BarBlock data={data.matchmaking.actions_by_type} nameKey="action" color={SERIES.violet}/>
-        </CardShell>
       </section>
 
       {/* ═ WEDDING PIPELINE ═ */}
@@ -395,10 +388,11 @@ export default function OverviewPanel() {
             <PieBlock data={data.vendors.packages_by_status} nameKey="status"/>
           </CardShell>
         </div>
-        <CardShell title="Review ratings distribution">
-          <BarBlock data={data.vendors.reviews_by_rating} nameKey="rating" color={SERIES.aqua}/>
-        </CardShell>
       </section>
+
+      <div className="stagger-item" style={{animationDelay:'400ms'}}>
+        <DataHealthPanel/>
+      </div>
     </div>
   )
 }
