@@ -13,6 +13,7 @@ import {
   RequirementConflict,
 } from "../lib/weddingApi";
 import { useAppState } from "../../AppStateContext";
+import apiInstance from "@/lib/api";
 
 export const WEDDING_ONLY_REQUEST_KEY = "vv_wedding_request_solo";
 
@@ -78,6 +79,27 @@ export default function WeddingServicesForm({ onComplete }: WeddingServicesFormP
 
   const [formData, setFormData] = useState<FormDataType>(emptyForm);
   const [errors, setErrors] = useState<{ [key: string]: string }>({});
+
+  // The seeker already gave us their name and email when they registered —
+  // prefill from the account record instead of asking again. Still editable
+  // in case they want to submit this request under a different contact.
+  useEffect(() => {
+    let cancelled = false;
+    apiInstance
+      .get("/auth/me/")
+      .then((res) => {
+        if (cancelled) return;
+        const { first_name, last_name, email } = res.data || {};
+        const fullName = [first_name, last_name].filter(Boolean).join(" ").trim();
+        setFormData((prev) => ({
+          ...prev,
+          fullName: prev.fullName || fullName,
+          email: prev.email || email || "",
+        }));
+      })
+      .catch(() => {/* not logged in yet, or request failed — leave fields blank */});
+    return () => { cancelled = true; };
+  }, []);
 
   const validateForm = (): boolean => {
     const newErrors: { [key: string]: string } = {};

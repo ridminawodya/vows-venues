@@ -71,7 +71,10 @@ class ChecklistItemSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = ChecklistItem
-        fields = ["id", "title", "kind", "responsible", "added_by", "is_done", "done_at", "comment", "created_at"]
+        fields = [
+            "id", "title", "kind", "responsible", "added_by", "is_done", "done_at", "comment", "created_at",
+            "requires_details", "guest_count", "details_notes",
+        ]
 
     def get_is_done(self, obj):
         # Payment items mirror the engagement's real payment flags rather

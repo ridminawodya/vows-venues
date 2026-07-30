@@ -160,6 +160,10 @@ export default function ProfileRequestsPanel({ currentUserEmail, currentUserName
     setPayingId(null);
     triggerNotification("Payment Successful", `${r.toName}'s profile is now unlocked.`, "consent");
     refresh();
+    // Best-effort — records the payment for revenue/reporting purposes.
+    // The unlock itself is already granted above via payForRequest, so a
+    // failure here shouldn't block or roll back the couple's experience.
+    apiInstance.post("/payments/record-profile-unlock/").catch(() => {});
   };
 
   const activeDisplayName = getDisplayName(activeEmail);

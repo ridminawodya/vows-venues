@@ -122,6 +122,18 @@ class Milestone(models.Model):
 
     @property
     def due_date(self):
+        # Anchor milestones to the couple's actual wedding date whenever one
+        # is on file (set via the wedding requirement form, well before an
+        # engagement's start_date exists) — the last milestone in a
+        # category's template (due_offset_days == timeline_days, e.g.
+        # "Wedding day service") lands exactly on the wedding date, and
+        # earlier ones count backward from it, so progress tracking reflects
+        # what's actually due before the wedding rather than an arbitrary
+        # offset from whenever the advance happened to get paid.
+        wedding_event = self.engagement.couple.wedding_events.filter(event_type="wedding").first()
+        if wedding_event and wedding_event.event_date:
+            days_before_wedding = self.engagement.timeline_days - self.due_offset_days
+            return wedding_event.event_date - timedelta(days=days_before_wedding)
         if not self.engagement.start_date:
             return None
         return self.engagement.start_date + timedelta(days=self.due_offset_days)
@@ -169,6 +181,15 @@ class ChecklistItem(models.Model):
     done_at = models.DateTimeField(null=True, blank=True)
     comment = models.TextField(blank=True, default="")
     created_at = models.DateTimeField(auto_now_add=True)
+
+    # Set on the system-created "share your requirements" item only. Ticking
+    # a normal task just flips is_done (see ChecklistToggleView); this one
+    # instead requires the couple to submit actual details first — see
+    # ChecklistSubmitDetailsView, which fills these in and marks it done in
+    # one step.
+    requires_details = models.BooleanField(default=False)
+    guest_count = models.PositiveIntegerField(null=True, blank=True)
+    details_notes = models.TextField(blank=True, default="")
 
     class Meta:
         ordering = ["created_at"]

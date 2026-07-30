@@ -125,6 +125,15 @@ export async function submitWeddingServiceRequest(payload: WeddingServiceRequest
   return res.data;
 }
 
+// Latest guest_count already given on the wedding requirement form — used
+// to prefill the per-vendor "share your requirements" submission so the
+// couple isn't asked to re-type a number they already gave once.
+export async function getMyLatestGuestCount(): Promise<number | null> {
+  const res = await apiInstance.get("/wedding-services/requests/");
+  const list: { guest_count: number }[] = res.data?.results ?? res.data ?? [];
+  return list.length > 0 ? list[0].guest_count : null;
+}
+
 /* ─────────────────────────── Unlock status / consent ─────────────────────────── */
 
 export async function getUnlockStatus(): Promise<UnlockStatus> {
