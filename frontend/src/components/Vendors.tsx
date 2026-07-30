@@ -197,10 +197,10 @@ export default function Vendors() {
           >
             <div className="absolute top-0 right-0 w-[220px] h-[220px] bg-[#FFF8F5]/10 rounded-full blur-3xl pointer-events-none" />
             <h3 className="relative z-10 font-cormorant text-2xl text-[#FFF8F5] mb-2 font-normal">
-              Already have your partner?
+              Planning your wedding?
             </h3>
             <p className="relative z-10 text-sm text-[#FFF8F5]/85 max-w-md mb-5">
-              Skip matchmaking and go straight to venues, vendors, and wedding planning services.
+              Skip matchmaking and explore trusted venues, vendors, and everything you need to plan your big day.
             </p>
             <a
               href="/proposal_consent/marriage_seeker/register"

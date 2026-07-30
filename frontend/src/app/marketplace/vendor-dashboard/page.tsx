@@ -39,7 +39,7 @@ export default function Dashboard() {
     return (
       <div className="flex">
         <VendorSidebar />
-        <div className="ml-72 p-10 vv-page w-full min-h-screen" style={{ color: "var(--gold)" }}>
+        <div className="md:ml-72 p-6 pt-20 md:p-10 vv-page w-full min-h-screen" style={{ color: "var(--gold)" }}>
           Loading Dashboard...
         </div>
       </div>
@@ -61,7 +61,7 @@ export default function Dashboard() {
   return (
     <div className="flex">
       <VendorSidebar />
-      <div className="ml-72 p-10 min-h-screen w-full vv-page">
+      <div className="md:ml-72 p-6 pt-20 md:p-10 min-h-screen w-full vv-page">
         <div className="mb-10">
           <h1 className="text-5xl font-bold text-white">
             Dashboard Overview

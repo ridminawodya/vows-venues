@@ -31,7 +31,7 @@ export default function VendorEngagementsPage() {
   return (
     <div className="flex">
       <VendorSidebar />
-      <div className="ml-72 p-10 min-h-screen w-full vv-page">
+      <div className="md:ml-72 p-6 pt-20 md:p-10 min-h-screen w-full vv-page">
         <div className="mb-10">
           <h1 className="text-5xl font-bold text-white">Engagements</h1>
           <p className="vv-text-muted mt-2">Couples who've requested your packages — offers, milestones, and payments.</p>

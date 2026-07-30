@@ -15,6 +15,11 @@ function KYCUploadContent() {
   const params = useSearchParams()
   const next = params.get('next')
   const isVendor = params.get('role') === 'vendor'
+  // Registration flows that auto-login just to authenticate this upload
+  // step set requireSignIn=1 — they log the account out again below and
+  // send the user through a real (pre-filled) sign-in before the
+  // pending-review dashboard, instead of staying silently logged in.
+  const requireSignIn = isVendor || params.get('requireSignIn') === '1'
   const [docType, setDocType]     = useState('nic')
   const [frontFile, setFrontFile] = useState<DocFile|null>(null)
   const [backFile,  setBackFile]  = useState<DocFile|null>(null)
@@ -164,6 +169,14 @@ function KYCUploadContent() {
       }
       // Show in-page confirmation instead of navigating away —
       // the account is now pending subadmin review, not yet usable.
+      if (requireSignIn) {
+        // Log out the session that was only kept alive to authenticate the
+        // uploads above — the user now has to actually sign in (see the
+        // "Continue" handler below) before landing on the pending-review
+        // dashboard, rather than staying silently logged in.
+        localStorage.removeItem('access_token')
+        localStorage.removeItem('refresh_token')
+      }
       setSubmitted(true)
     } catch (err: any) {
       setSubmitError(err?.message || 'Upload failed. Please try again.')
@@ -292,8 +305,15 @@ function KYCUploadContent() {
 
         <div className="anim-fade-up-3">
           <button type="button" className="btn-gold" style={{marginBottom:'10px'}}
-            onClick={() => router.push(next || '/')}>
-            {next ? 'Continue →' : 'Return to Homepage →'}
+            onClick={() => {
+              if (requireSignIn) {
+                const email = sessionStorage.getItem('vv_pending_login_email') || ''
+                router.push(`/registration/login?email=${encodeURIComponent(email)}&next=${encodeURIComponent(next || '/')}`)
+                return
+              }
+              router.push(next || '/')
+            }}>
+            {requireSignIn ? 'Sign In to Continue →' : next ? 'Continue →' : 'Return to Homepage →'}
           </button>
           <p style={{textAlign:'center', fontSize:'11px', color:'rgba(198,161,91,0.3)'}}>
             Need help? Contact vowsvenueslaviola@gmail.com

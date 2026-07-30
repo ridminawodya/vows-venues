@@ -100,6 +100,67 @@ const Pill=({label,color,bg}:{label:string,color:string,bg:string})=>(
   </span>
 )
 
+const SkeletonBlock=({width,height,radius}:{width:string,height:string,radius?:string})=>(
+  <div className="skeleton" style={{width,height,borderRadius:radius??'6px'}}/>
+)
+
+// Shimmer placeholder shaped like the KYC queue rows (stat cards above it
+// already render live — they're cheap client-side counts, not worth gating).
+const KycQueueSkeleton=()=>(
+  <div style={{display:'flex',flexDirection:'column',gap:'10px'}}>
+    {[0,1,2,3,4].map(i=>(
+      <div key={i} className="stagger-item" style={{animationDelay:`${i*35}ms`,
+        background:'rgba(255,255,255,0.72)',border:'1px solid rgba(101,29,50,0.12)',
+        borderRadius:'14px',padding:'14px 18px',display:'flex',alignItems:'center',gap:'12px'}}>
+        <SkeletonBlock width="40px" height="40px" radius="50%"/>
+        <div style={{flex:1,display:'flex',flexDirection:'column',gap:'6px'}}>
+          <SkeletonBlock width="38%" height="13px"/>
+          <SkeletonBlock width="58%" height="11px"/>
+        </div>
+        <SkeletonBlock width="64px" height="24px" radius="8px"/>
+      </div>
+    ))}
+  </div>
+)
+
+// Shimmer placeholder shaped like the All Users table.
+const UsersTableSkeleton=()=>(
+  <div style={{background:'rgba(255,255,255,0.72)',border:'1px solid rgba(101,29,50,0.12)',borderRadius:'14px',padding:'6px 0'}}>
+    {[0,1,2,3,4,5].map(i=>(
+      <div key={i} className="stagger-item" style={{animationDelay:`${i*30}ms`,
+        padding:'12px 16px',display:'flex',alignItems:'center',gap:'12px',
+        borderBottom:i<5?'1px solid rgba(101,29,50,0.08)':'none'}}>
+        <SkeletonBlock width="32px" height="32px" radius="50%"/>
+        <div style={{flex:1,display:'flex',flexDirection:'column',gap:'6px'}}>
+          <SkeletonBlock width="30%" height="13px"/>
+          <SkeletonBlock width="45%" height="11px"/>
+        </div>
+        <SkeletonBlock width="60px" height="11px"/>
+        <SkeletonBlock width="70px" height="20px" radius="99px"/>
+        <SkeletonBlock width="70px" height="20px" radius="99px"/>
+      </div>
+    ))}
+  </div>
+)
+
+// Shimmer placeholder shaped like the match-review cards.
+const MatchesSkeleton=()=>(
+  <div style={{display:'flex',flexDirection:'column',gap:'14px'}}>
+    {[0,1,2].map(i=>(
+      <div key={i} className="stagger-item" style={{animationDelay:`${i*40}ms`,
+        background:'rgba(255,255,255,0.78)',border:'1px solid rgba(101,29,50,0.12)',borderRadius:'16px',
+        padding:'18px',display:'flex',alignItems:'center',gap:'16px'}}>
+        <SkeletonBlock width="48px" height="48px" radius="50%"/>
+        <div style={{flex:1,display:'flex',flexDirection:'column',gap:'6px'}}>
+          <SkeletonBlock width="40%" height="14px"/>
+          <SkeletonBlock width="25%" height="11px"/>
+        </div>
+        <SkeletonBlock width="120px" height="24px" radius="99px"/>
+      </div>
+    ))}
+  </div>
+)
+
 const formatDate = (iso: string) => {
   try {
     return new Date(iso).toLocaleDateString('en-GB', { year:'numeric', month:'short', day:'numeric' })
@@ -633,7 +694,7 @@ export default function SubAdminPage() {
             </div>
 
             {loadingKyc ? (
-              <div style={{padding:'40px',textAlign:'center',color:'#5C554D',fontSize:'13px'}}>Loading KYC queue…</div>
+              <KycQueueSkeleton/>
             ) : visibleKyc.length===0 ? (
               <div style={{padding:'40px',textAlign:'center',color:'#5C554D',fontSize:'13px'}}>No documents found</div>
             ) : (
@@ -845,7 +906,7 @@ export default function SubAdminPage() {
           {/* ════ USERS SECTION ════ */}
           {section==='users'&&(
             loadingUsers ? (
-              <div style={{padding:'40px',textAlign:'center',color:'#5C554D',fontSize:'13px'}}>Loading users…</div>
+              <UsersTableSkeleton/>
             ) : visibleUsers.length===0 ? (
               <div style={{padding:'40px',textAlign:'center',color:'#5C554D',fontSize:'13px'}}>No users found</div>
             ) : (
@@ -913,9 +974,7 @@ export default function SubAdminPage() {
           {/* ════ MATCHES APPROVAL SECTION ════ */}
           {section === 'matches' && (
             loadingMatches ? (
-              <div style={{ padding: '40px', textAlign: 'center', color: '#5C554D', fontSize: '13px' }}>
-                Loading payment verification entries...
-              </div>
+              <MatchesSkeleton/>
             ) : matches.length === 0 ? (
               <div style={{ padding: '40px', textAlign: 'center', color: '#5C554D', fontSize: '13px' }}>
                 No match profiles pending verification.
@@ -928,12 +987,14 @@ export default function SubAdminPage() {
                     (m.matched_partner_name || '').toLowerCase().includes(q))
                 : matches
 
-              const inCoupleRoom = filteredMatches.filter(m => m.couple_status !== 'confirmed')
+              const inCoupleRoom = filteredMatches.filter(m => m.couple_status !== 'confirmed' && m.couple_status !== 'withdrawn')
               const alreadyMatched = filteredMatches.filter(m => m.couple_status === 'confirmed')
+              const withdrawnMatches = filteredMatches.filter(m => m.couple_status === 'withdrawn')
 
               const statusPill = (m: any) => {
                 if (m.couple_status === 'confirmed') return <Pill label="Confirmed Couple" color="rgba(101,29,50,0.9)" bg="rgba(101,29,50,0.08)" />
                 if (m.couple_status === 'pending')   return <Pill label="Awaiting Confirmation" color="rgba(198,161,91,0.9)" bg="rgba(198,161,91,0.12)" />
+                if (m.couple_status === 'withdrawn') return <Pill label="Withdrawn" color="rgba(220,38,38,0.85)" bg="rgba(220,38,38,0.08)" />
                 return <Pill label="Not in Couple Room" color="rgba(148,163,184,0.9)" bg="rgba(148,163,184,0.08)" />
               }
 
@@ -1011,6 +1072,15 @@ export default function SubAdminPage() {
                     {alreadyMatched.length === 0 ? (
                       <div style={{ padding: '20px', textAlign: 'center', color: '#5C554D', fontSize: '12px' }}>No confirmed couples yet.</div>
                     ) : cardGrid(alreadyMatched)}
+                  </div>
+
+                  <div>
+                    <h3 style={{ fontSize: '13px', fontWeight: 600, color: '#651D32', marginBottom: '12px', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+                      🚫 Withdrawn ({withdrawnMatches.length})
+                    </h3>
+                    {withdrawnMatches.length === 0 ? (
+                      <div style={{ padding: '20px', textAlign: 'center', color: '#5C554D', fontSize: '12px' }}>No withdrawn matches.</div>
+                    ) : cardGrid(withdrawnMatches)}
                   </div>
                 </div>
               )

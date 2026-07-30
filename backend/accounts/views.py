@@ -984,6 +984,122 @@ def subadmin_overview(request):
     })
 
 
+# ── DATA HEALTH ──
+# Read-only reconciliation checks — each one flags a discrepancy that's
+# easy to introduce silently (mismatched derived counts, stale rows a
+# workflow forgot to clean up) and easy to miss without deliberately
+# looking, the same way the confirmed-couples-showing-as-0 bug shipped
+# unnoticed until someone happened to compare two screens by hand.
+@api_view(['GET'])
+@permission_classes([IsAuthenticated])
+def subadmin_data_health(request):
+    if request.user.role not in ('subadmin', 'admin'):
+        return Response({'error': 'Permission denied'}, status=403)
+
+    from wedding.models import CoupleProfile
+
+    checks = []
+
+    # 1) Confirmed couples vs. what Match Review's queue would show as
+    # confirmed — these are computed independently (this is a straight
+    # CoupleProfile count; Match Review joins through MatchInterest/Payment
+    # too), so a mismatch here means Match Review is hiding or
+    # mislabeling some confirmed couples again.
+    confirmed_couples_count = CoupleProfile.objects.filter(
+        status='confirmed', partner_user__isnull=False
+    ).count()
+    checks.append({
+        'key': 'confirmed_couples_reconciliation',
+        'label': 'Confirmed couples reconciliation',
+        'ok': True,  # nothing external to compare against here beyond the count itself
+        'detail': f'{confirmed_couples_count} confirmed couple(s) in wedding.CoupleProfile — cross-check this against Match Review\'s "Already Matched" count.',
+        'count': confirmed_couples_count,
+    })
+
+    # 2) Stale exclusive pairings — paid photo-unlock, still 'pending',
+    # never became a couple or got withdrawn, sitting for a week+. Each one
+    # permanently blocks BOTH people in it from appearing as a new match to
+    # anyone else (see _exclusively_paired_profile_ids), so this silently
+    # shrinks the matching pool the longer it's left alone.
+    stale_cutoff = timezone.now() - timedelta(days=7)
+    stale_pairings = list(
+        MatchInterest.objects.filter(
+            status='pending', photo_unlocked=True, created_at__lt=stale_cutoff,
+        ).select_related('initiator__user', 'target__user').order_by('created_at')
+    )
+    checks.append({
+        'key': 'stale_exclusive_pairings',
+        'label': 'Stale exclusive pairings (7+ days, no resolution)',
+        'ok': len(stale_pairings) == 0,
+        'detail': f'{len(stale_pairings)} pairing(s) have been exclusively locked for over a week with no couple confirmation or withdrawal.',
+        'count': len(stale_pairings),
+        'items': [{
+            'id': i.id,
+            'initiator': f'{i.initiator.user.first_name} {i.initiator.user.last_name}',
+            'target': f'{i.target.user.first_name} {i.target.user.last_name}',
+            'since': i.created_at.isoformat(),
+        } for i in stale_pairings[:20]],
+    })
+
+    # 3) Open reports against users who are already suspended/banned — the
+    # report itself never auto-resolves once the underlying account action
+    # already happened, so these just sit as noise in Reported Users.
+    open_reports_on_suspended = list(
+        Report.objects.filter(
+            status='open', reported_user__is_active=False,
+        ).select_related('reported_user').order_by('-created_at')
+    )
+    checks.append({
+        'key': 'open_reports_on_suspended_users',
+        'label': 'Open reports against already-suspended users',
+        'ok': len(open_reports_on_suspended) == 0,
+        'detail': f'{len(open_reports_on_suspended)} open report(s) target a user who is already suspended/banned — likely safe to mark actioned.',
+        'count': len(open_reports_on_suspended),
+        'items': [{
+            'id': r.id,
+            'reported': f'{r.reported_user.first_name} {r.reported_user.last_name}',
+            'reason': r.reason,
+            'created_at': r.created_at.isoformat(),
+        } for r in open_reports_on_suspended[:20]],
+    })
+
+    # 4) Auto-suspended users (5+ reports, see submit_report) that no
+    # subadmin has ever manually reinstated OR banned outright — the
+    # auto-suspend is meant as a holding state pending human review, not a
+    # final decision, so these are exactly the accounts still waiting on
+    # that review.
+    auto_suspended_ids = set(
+        AuditLog.objects.filter(action='AUTO_SUSPEND').values_list('target_id', flat=True)
+    )
+    reviewed_ids = set(
+        AuditLog.objects.filter(
+            action__in=['USER_SUSPEND', 'USER_REACTIVATE', 'BAN_USER'],
+            target_id__in=auto_suspended_ids,
+        ).values_list('target_id', flat=True)
+    )
+    unreviewed_ids = auto_suspended_ids - reviewed_ids
+    unreviewed_users = list(
+        User.objects.filter(id__in=unreviewed_ids, is_active=False)
+    )
+    checks.append({
+        'key': 'unreviewed_auto_suspensions',
+        'label': 'Auto-suspended accounts never reviewed',
+        'ok': len(unreviewed_users) == 0,
+        'detail': f'{len(unreviewed_users)} account(s) were auto-suspended for repeat reports and have never been reinstated or banned by a subadmin.',
+        'count': len(unreviewed_users),
+        'items': [{
+            'id': u.id,
+            'name': f'{u.first_name} {u.last_name}',
+            'email': u.email,
+        } for u in unreviewed_users[:20]],
+    })
+
+    return Response({
+        'checks': checks,
+        'issues_found': sum(1 for c in checks if not c['ok']),
+    })
+
+
 # ── MATCH REVIEW QUEUE ──
 # Backed by real payment-gated match data: a MatchInterest's photo unlock
 # is paid for via a Payment(purpose='photo_unlock'). Once a subadmin
@@ -995,34 +1111,61 @@ def match_review_queue(request):
     if request.user.role not in ('subadmin', 'admin'):
         return Response({'error': 'Permission denied'}, status=403)
 
+    from wedding.models import CoupleProfile
+
+    # MatchInterest is only the PAYMENT/photo-unlock record — it is NOT the
+    # source of truth for whether two people are actually a couple. Pairs
+    # that confirmed via mutual accept (no payment) or a direct partner
+    # invite never get a MatchInterest row at all, and a couple's
+    # MatchInterest can independently end up 'withdrawn' (e.g. an earlier
+    # unrelated cleanup) despite the couple itself still being very much
+    # confirmed. So couple state is read from CoupleProfile (authoritative),
+    # keyed by (user, partner_user) — MatchInterest/Payment is joined in
+    # only to show payment details where one happens to exist, never to
+    # decide couple_status.
     interests = MatchInterest.objects.filter(
         photo_unlocked=True,
-        photo_payment__status='completed',
-    ).select_related('initiator__user', 'target__user', 'photo_payment').order_by('-photo_payment__created_at')
+    ).select_related('initiator__user', 'target__user', 'photo_payment')
+    interest_by_pair = {}
+    for i in interests:
+        interest_by_pair[frozenset((i.initiator.user_id, i.target.user_id))] = i
 
-    # Couple-room status is tracked separately (wedding.CoupleProfile), keyed
-    # by the two USERS involved rather than the MatchInterest — look each
-    # pair up so a subadmin can see, at a glance, whether this photo-unlock
-    # pairing ever actually turned into someone waiting in (or confirmed in)
-    # the Couple Room, not just a paid photo reveal.
-    from wedding.models import CoupleProfile
-    involved_user_ids = [i.initiator.user_id for i in interests] + [i.target.user_id for i in interests]
     couples = CoupleProfile.objects.filter(
-        user_id__in=involved_user_ids
-    ).select_related('user', 'partner_user')
-    couple_by_pair = {}
-    for c in couples:
-        if not c.partner_user_id:
-            continue
-        couple_by_pair[frozenset((c.user_id, c.partner_user_id))] = c
+        partner_user__isnull=False
+    ).select_related('user', 'partner_user').order_by('-created_at')
 
     data = []
-    for i in interests:
-        couple = couple_by_pair.get(frozenset((i.initiator.user_id, i.target.user_id)))
-        if couple:
-            couple_status = 'confirmed' if couple.status == 'confirmed' else 'pending'
-        else:
-            couple_status = 'none'
+    seen_pairs = set()
+    for c in couples:
+        pair = frozenset((c.user_id, c.partner_user_id))
+        if pair in seen_pairs:
+            continue
+        seen_pairs.add(pair)
+
+        interest = interest_by_pair.get(pair)
+        payment = interest.photo_payment if (interest and interest.photo_payment) else None
+
+        data.append({
+            'id': payment.id if payment else f'couple-{c.id}',
+            'seeker_name': f'{c.user.first_name} {c.user.last_name}',
+            'matched_partner_name': f'{c.partner_user.first_name} {c.partner_user.last_name}',
+            'status': payment.status if payment else 'n/a',
+            'created_at': (payment.created_at if payment else c.created_at).isoformat(),
+            'transaction_reference': (payment.gateway_ref or f'PAY-{payment.id}') if payment else 'No payment (mutual accept / invite)',
+            'amount': str(payment.amount_lkr) if payment else '0.00',
+            # 'pending'   — in the Couple Room, waiting on the other side to confirm
+            # 'confirmed' — fully matched; wedding planning unlocked
+            'couple_status': 'confirmed' if c.status == 'confirmed' else 'pending',
+        })
+
+    # Also surface photo-unlock payments that never became any kind of
+    # couple pairing (or whose pairing was withdrawn) — still worth a
+    # subadmin's visibility, just not mixed into confirmed/pending above.
+    for i in interests.order_by('-photo_payment__created_at'):
+        pair = frozenset((i.initiator.user_id, i.target.user_id))
+        if pair in seen_pairs or not i.photo_payment:
+            continue
+        seen_pairs.add(pair)
         data.append({
             'id': i.photo_payment.id,
             'seeker_name': f'{i.initiator.user.first_name} {i.initiator.user.last_name}',
@@ -1031,10 +1174,7 @@ def match_review_queue(request):
             'created_at': i.photo_payment.created_at.isoformat(),
             'transaction_reference': i.photo_payment.gateway_ref or f'PAY-{i.photo_payment.id}',
             'amount': str(i.photo_payment.amount_lkr),
-            # 'none'      — photo unlocked/paid, but no couple-room proposal yet
-            # 'pending'   — in the Couple Room, waiting on the other side to confirm
-            # 'confirmed' — fully matched; wedding planning unlocked
-            'couple_status': couple_status,
+            'couple_status': 'withdrawn' if i.status in ('withdrawn', 'declined') else 'none',
         })
 
     return Response(data)
