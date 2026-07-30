@@ -362,6 +362,10 @@ function PreferenceModal({ category, pref, onSave, onClose, error }: {
   const [matchedPackages, setMatchedPackages] = useState<VendorPackage[] | null>(null);
   const [loadingMatchedPackages, setLoadingMatchedPackages] = useState(false);
   const [heldPackageIds, setHeldPackageIds] = useState<number[]>([]);
+  // Index into matchedPackages (pre-shuffled) — instead of listing every
+  // match at once, we offer one random suggestion at a time and only reveal
+  // the next one if the couple isn't happy with the current pick.
+  const [matchIndex, setMatchIndex] = useState(0);
   const [selectedMatchedPackage, setSelectedMatchedPackage] = useState<VendorPackage | null>(null);
   const [requestNotes, setRequestNotes] = useState("");
   const [submittingRequest, setSubmittingRequest] = useState(false);
@@ -394,8 +398,14 @@ function PreferenceModal({ category, pref, onSave, onClose, error }: {
         usedFallback = results.length > 0;
       }
 
+      // Shuffle so the single suggestion we lead with isn't always the
+      // same (e.g. always the first page result) — order only matters
+      // for which one gets shown first.
+      const shuffled = [...results].sort(() => Math.random() - 0.5);
+
       setHadUnfilteredMatches(usedFallback);
-      setMatchedPackages(results);
+      setMatchedPackages(shuffled);
+      setMatchIndex(0);
       setHeldPackageIds(heldIds);
     } catch (err) {
       console.error("Failed to load vendor packages", err);
@@ -779,45 +789,57 @@ function PreferenceModal({ category, pref, onSave, onClose, error }: {
                   ))}
                 </div>
               ) : matchedPackages && matchedPackages.length > 0 ? (
-                <>
-                  <p className="flex items-center gap-1.5 text-xs font-bold tracking-wide uppercase" style={{ color: "var(--gold)" }}>
-                    <Sparkles className="w-3.5 h-3.5" /> {category.label} packages
+                matchIndex >= matchedPackages.length ? (
+                  <p className="text-sm" style={{ color: "var(--text-muted)" }}>
+                    {`That was every ${category.label.toLowerCase()} package matching your preferences — check back later for new listings.`}
                   </p>
-                  {hadUnfilteredMatches && (
-                    <p className="text-xs" style={{ color: "var(--text-muted)" }}>
-                      Nothing matches everything you and your partner agreed on exactly — here's what's available in {category.label.toLowerCase()} instead.
+                ) : (
+                  <>
+                    <p className="flex items-center gap-1.5 text-xs font-bold tracking-wide uppercase" style={{ color: "var(--gold)" }}>
+                      <Sparkles className="w-3.5 h-3.5" /> Suggested {category.label.toLowerCase()} package
                     </p>
-                  )}
-                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                    {matchedPackages.map((pkg) => {
+                    {hadUnfilteredMatches && (
+                      <p className="text-xs" style={{ color: "var(--text-muted)" }}>
+                        Nothing matches everything you and your partner agreed on exactly — here's what's available in {category.label.toLowerCase()} instead.
+                      </p>
+                    )}
+                    {(() => {
+                      const pkg = matchedPackages[matchIndex];
                       const isHeld = heldPackageIds.includes(pkg.id);
                       return (
-                        <button
-                          key={pkg.id}
-                          onClick={() => !isHeld && setSelectedMatchedPackage(pkg)}
-                          disabled={isHeld}
-                          className="relative p-4 overflow-hidden text-left transition-all border-2 rounded-2xl hover:-translate-y-1 hover:shadow-lg group disabled:opacity-50 disabled:hover:translate-y-0 disabled:hover:shadow-none"
-                          style={{ background: "var(--bg-card)", borderColor: "rgba(255,255,255,0.1)" }}
-                        >
+                        <div className="relative p-4 overflow-hidden border-2 rounded-2xl" style={{ background: "var(--bg-card)", borderColor: "rgba(255,255,255,0.1)" }}>
                           {isHeld && (
                             <span className="absolute px-2 py-0.5 rounded-full text-[9px] font-bold uppercase tracking-wide top-3 right-3"
                                   style={{ background: "rgba(148,163,184,0.2)", color: "#94a3b8" }}>
                               On hold
                             </span>
                           )}
-                          <p className="pr-16 text-sm font-black transition-colors" style={{ color: "var(--text-primary)" }}>{pkg.name}</p>
+                          <p className="pr-16 text-sm font-black" style={{ color: "var(--text-primary)" }}>{pkg.name}</p>
                           <p className="mt-1.5 text-sm font-bold" style={{ color: "var(--gold)" }}>LKR {pkg.price}</p>
                           <p className="mt-1.5 text-xs leading-relaxed line-clamp-2" style={{ color: "var(--text-muted)" }}>{pkg.description}</p>
-                          {!isHeld && (
-                            <span className="inline-flex items-center gap-1 mt-3 text-xs font-bold transition-transform group-hover:translate-x-0.5" style={{ color: "var(--purple)" }}>
-                              Request this package <ArrowRight className="w-3 h-3" />
-                            </span>
-                          )}
-                        </button>
+                          <div className="flex gap-2 mt-3">
+                            {!isHeld && (
+                              <button
+                                onClick={() => setSelectedMatchedPackage(pkg)}
+                                className="flex items-center justify-center flex-1 gap-1 px-3 py-2 text-xs font-bold text-white rounded-xl"
+                                style={{ background: "var(--purple)" }}
+                              >
+                                Request this package <ArrowRight className="w-3 h-3" />
+                              </button>
+                            )}
+                            <button
+                              onClick={() => setMatchIndex((i) => i + 1)}
+                              className="flex-1 px-3 py-2 text-xs font-bold rounded-xl border"
+                              style={{ color: "var(--text-primary)", borderColor: "rgba(255,255,255,0.15)" }}
+                            >
+                              Not satisfied? Show next
+                            </button>
+                          </div>
+                        </div>
                       );
-                    })}
-                  </div>
-                </>
+                    })()}
+                  </>
+                )
               ) : (
                 <p className="text-sm" style={{ color: "var(--text-muted)" }}>
                   {`No ${category.label.toLowerCase()} vendor packages are listed yet — check back soon.`}
