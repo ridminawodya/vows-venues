@@ -1,6 +1,7 @@
 ﻿'use client'
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { Eye, EyeOff } from 'lucide-react'
 import AuthLayout from '@/components/layout/AuthLayout'
 import api from '@/lib/api'
 import { isValidEmail, isValidPhone } from '@/lib/vendorValidation'
@@ -20,6 +21,8 @@ export default function VendorRegisterPage() {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
+  const [showPassword, setShowPassword] = useState(false)
+  const [showConfirm, setShowConfirm] = useState(false)
 
   useEffect(() => {
     api.get('/vendors/categories/').then((res) => {
@@ -102,8 +105,17 @@ export default function VendorRegisterPage() {
         contact: form.phone,
         description: form.description,
       })
+      // Tokens are stored only so the KYC upload step (next) has an
+      // authenticated session to call /auth/kyc/upload/ with — the upload
+      // page clears them again once documents are submitted, so the vendor
+      // still has to actually sign in (see registration/login) before
+      // reaching their dashboard, rather than being silently logged in.
       localStorage.setItem('access_token', res.data.access)
       localStorage.setItem('refresh_token', res.data.refresh)
+      // Stashed only for pre-filling the login form after KYC upload —
+      // read once and deleted there, never sent in a URL.
+      sessionStorage.setItem('vv_pending_login_email', form.email)
+      sessionStorage.setItem('vv_pending_login_password', form.password)
       router.push(`/registration/kyc/upload?role=vendor&next=${encodeURIComponent('/marketplace/vendor-dashboard')}`)
     } catch (err: any) {
       const data = err?.response?.data
@@ -272,14 +284,30 @@ export default function VendorRegisterPage() {
         <div className="grid grid-cols-2 gap-3 mb-5 anim-fade-up-4">
           <div>
             <label className="field-label">Password</label>
-            <input type="password" className="vv-input" placeholder="Min. 8 chars" value={form.password}
-              onChange={e => setForm({ ...form, password: e.target.value })} required />
+            <div className="relative">
+              <input type={showPassword ? 'text' : 'password'} className="vv-input pr-10" placeholder="Min. 8 chars" value={form.password}
+                onChange={e => setForm({ ...form, password: e.target.value })} required />
+              <button type="button" onClick={() => setShowPassword(v => !v)} tabIndex={-1}
+                className="absolute -translate-y-1/2 right-3 top-1/2"
+                style={{ color: 'rgba(101,29,50,0.5)', background: 'none', border: 'none', cursor: 'pointer' }}
+                aria-label={showPassword ? 'Hide password' : 'Show password'}>
+                {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+              </button>
+            </div>
             {fieldErrors.password && <p className="field-error">{fieldErrors.password}</p>}
           </div>
           <div>
             <label className="field-label">Confirm</label>
-            <input type="password" className="vv-input" placeholder="Repeat" value={form.confirm}
-              onChange={e => setForm({ ...form, confirm: e.target.value })} required />
+            <div className="relative">
+              <input type={showConfirm ? 'text' : 'password'} className="vv-input pr-10" placeholder="Repeat" value={form.confirm}
+                onChange={e => setForm({ ...form, confirm: e.target.value })} required />
+              <button type="button" onClick={() => setShowConfirm(v => !v)} tabIndex={-1}
+                className="absolute -translate-y-1/2 right-3 top-1/2"
+                style={{ color: 'rgba(101,29,50,0.5)', background: 'none', border: 'none', cursor: 'pointer' }}
+                aria-label={showConfirm ? 'Hide password' : 'Show password'}>
+                {showConfirm ? <EyeOff size={16} /> : <Eye size={16} />}
+              </button>
+            </div>
             {fieldErrors.confirm && <p className="field-error">{fieldErrors.confirm}</p>}
           </div>
         </div>

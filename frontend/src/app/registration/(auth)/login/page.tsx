@@ -1,7 +1,7 @@
 'use client'
-import { useState } from 'react'
+import { Suspense, useEffect, useState } from 'react'
 import Link from 'next/link'
-import { useRouter } from 'next/navigation'
+import { useRouter, useSearchParams } from 'next/navigation'
 import { useGoogleLogin } from '@react-oauth/google'
 import AuthLayout from '@/components/layout/AuthLayout'
 import api from '@/lib/api'
@@ -35,8 +35,10 @@ async function resolveTargetRoute(role: string, fallback: string): Promise<strin
   return fallback
 }
 
-export default function LoginPage() {
+function LoginContent() {
   const router = useRouter()
+  const params = useSearchParams()
+  const nextParam = params.get('next')
   const setAuth = useAuthStore((s) => s.setAuth)
 
   const [email, setEmail] = useState('')
@@ -49,6 +51,23 @@ export default function LoginPage() {
 
   const [fieldErrors, setFieldErrors] = useState<{ email?: string; password?: string }>({})
   const [touched, setTouched] = useState<{ email?: boolean; password?: boolean }>({})
+
+  // Pre-fills from the vendor KYC-upload handoff (registration -> KYC
+  // upload -> here) so the vendor doesn't have to retype what they just
+  // entered — but they still have to submit the form themselves, since
+  // no tokens are carried forward from registration anymore. The stashed
+  // password is read once and deleted immediately; it never touches a URL.
+  useEffect(() => {
+    const emailParam = params.get('email')
+    if (emailParam) setEmail(emailParam)
+    const stashedPassword = sessionStorage.getItem('vv_pending_login_password')
+    if (stashedPassword) {
+      setPassword(stashedPassword)
+      sessionStorage.removeItem('vv_pending_login_password')
+    }
+    sessionStorage.removeItem('vv_pending_login_email')
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   const validateEmail = (value: string) => {
     if (!value.trim()) return 'Email is required'
@@ -101,8 +120,10 @@ export default function LoginPage() {
       setAuth(res.data.user, res.data.access, res.data.refresh)
       localStorage.setItem('user_role', res.data.role)
 
-      // Changed fallback to check for role, otherwise default to a general dashboard route
-      const targetRoute = await resolveTargetRoute(res.data.role, dashboardMap[res.data.role] || '/dashboard')
+      // If we arrived here from the vendor KYC-upload handoff, honor that
+      // explicit `next` (the vendor dashboard) instead of the role default —
+      // KycGate there will show the pending-review screen until approved.
+      const targetRoute = nextParam || await resolveTargetRoute(res.data.role, dashboardMap[res.data.role] || '/dashboard')
       console.log('TARGET ROUTE:', targetRoute)
       router.push(targetRoute)
     } catch (err: any) {
@@ -133,8 +154,9 @@ export default function LoginPage() {
           return
         }
 
-        // Changed fallback to check for role, otherwise default to a general dashboard route
-        const targetRoute = await resolveTargetRoute(res.data.role, dashboardMap[res.data.role] || '/dashboard')
+        // Same nextParam override as the email/password path above — honors
+        // a pending KYC-upload handoff instead of the role default.
+        const targetRoute = nextParam || await resolveTargetRoute(res.data.role, dashboardMap[res.data.role] || '/dashboard')
         router.push(targetRoute)
       } catch {
         setError('Google sign-in failed. Please try again.')
@@ -266,5 +288,13 @@ export default function LoginPage() {
         </p>
       </form>
     </AuthLayout>
+  )
+}
+
+export default function LoginPage() {
+  return (
+    <Suspense fallback={null}>
+      <LoginContent />
+    </Suspense>
   )
 }

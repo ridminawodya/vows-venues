@@ -10,10 +10,11 @@ from rest_framework.views import APIView
 from rest_framework.permissions import (
     AllowAny, IsAuthenticated, IsAuthenticatedOrReadOnly, BasePermission, SAFE_METHODS
 )
-from rest_framework.exceptions import PermissionDenied
+from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.response import Response
 from django.db import transaction
 from django.db import models as django_models
+from django.db.models.deletion import ProtectedError
 
 from .models import (
     ServiceAgent,
@@ -287,6 +288,14 @@ class PackageListCreateView(ListCreateAPIView):
         if agent_id:
             qs = qs.filter(agent_id=agent_id)
 
+        # Deactivated packages stay hidden from everyone except the owning
+        # vendor viewing their own dashboard (?agent=<their own id>), so they
+        # can still see/reactivate them.
+        my_agent = _my_agent(self.request)
+        is_owner_view = bool(agent_id and my_agent and str(my_agent.id) == str(agent_id))
+        if not is_owner_view:
+            qs = qs.filter(is_active=True)
+
         category_key = self.request.query_params.get("category")
         if category_key:
             # Scope to the category itself first (attributes is only
@@ -318,6 +327,27 @@ class PackageDetailView(RetrieveUpdateDestroyAPIView):
     queryset = ServicePackage.objects.all()
     serializer_class = ServicePackageSerializer
     permission_classes = [IsAgentOwnerOrReadOnly]
+
+    def perform_destroy(self, instance):
+        from engagements.models import Engagement
+        from proposals.models import ProposalItem
+
+        has_bookings = (
+            Engagement.objects.filter(package=instance).exists()
+            or ProposalItem.objects.filter(package=instance).exists()
+        )
+        if has_bookings:
+            raise ValidationError(
+                "This package has bookings on it and can't be deleted. Deactivate it instead."
+            )
+        try:
+            instance.delete()
+        except ProtectedError:
+            # Safety net for any reference this check didn't already catch
+            # (ProposalItem.package is on_delete=PROTECT).
+            raise ValidationError(
+                "This package has bookings on it and can't be deleted. Deactivate it instead."
+            )
 
 
 # =========================

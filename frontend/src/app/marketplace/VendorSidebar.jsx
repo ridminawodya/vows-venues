@@ -13,6 +13,8 @@ import {
   Bell,
   ClipboardList,
   LifeBuoy,
+  Menu,
+  X,
 } from "lucide-react";
 import apiInstance from "@/lib/api";
 import { useMyVendor } from "./useMyVendor";
@@ -22,6 +24,12 @@ export default function VendorSidebar() {
   const { vendor: myVendor } = useMyVendor();
 
   const [notificationCount, setNotificationCount] = useState(0);
+  const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
+  // Sidebar is off-canvas by default below the md breakpoint (see the
+  // -translate-x-full/md:translate-x-0 classes below) — this only tracks
+  // whether it's been pulled into view on mobile via the hamburger button;
+  // at md+ it's always visible regardless of this state.
+  const [mobileOpen, setMobileOpen] = useState(false);
 
   const vendor = {
     name: myVendor?.name || "Vendor",
@@ -56,26 +64,58 @@ export default function VendorSidebar() {
     "flex items-center gap-3 p-4 rounded-2xl transition-all duration-300 text-[#651D32] hover:text-white";
 
   return (
-    <div
-      className="w-72 h-screen text-[#2E2B2B] fixed left-0 top-0 flex flex-col shadow-2xl border-r overflow-hidden"
-      style={{ background: "var(--bg-sidebar)", borderColor: "var(--border-gold)" }}
-    >
-      <div className="flex-1 min-h-0 overflow-y-auto">
-        {/* Logo */}
+    <>
+      {/* Mobile hamburger trigger — hidden at md+, where the sidebar is
+          always visible and this would be redundant. */}
+      <button
+        onClick={() => setMobileOpen(true)}
+        aria-label="Open menu"
+        className="md:hidden fixed top-4 left-4 z-[90] w-11 h-11 rounded-xl flex items-center justify-center shadow-lg"
+        style={{ background: "var(--bg-sidebar)", border: "1px solid var(--border-gold)", color: "#651D32" }}
+      >
+        <Menu size={20} />
+      </button>
 
-        <div className="p-8 border-b" style={{ borderColor: "var(--border-gold)" }}>
-          <h1 className="text-3xl font-bold text-[#2E2B2B]">
-            Vows
-            <span style={{ color: "var(--gold)" }}>&amp;</span>
-            Venues
-          </h1>
+      {/* Backdrop — only rendered (and only intercepts clicks) while the
+          mobile drawer is open. */}
+      {mobileOpen && (
+        <div
+          className="md:hidden fixed inset-0 z-[95] bg-black/50"
+          onClick={() => setMobileOpen(false)}
+        />
+      )}
 
-          <p className="text-sm vv-text-muted mt-2">Vendor Portal</p>
-        </div>
+      <div
+        className={`w-72 h-screen text-[#2E2B2B] fixed left-0 top-0 flex flex-col shadow-2xl border-r overflow-hidden z-[96] transition-transform duration-300 md:translate-x-0 ${
+          mobileOpen ? "translate-x-0" : "-translate-x-full"
+        }`}
+        style={{ background: "var(--bg-sidebar)", borderColor: "var(--border-gold)" }}
+      >
+        <button
+          onClick={() => setMobileOpen(false)}
+          aria-label="Close menu"
+          className="md:hidden absolute top-4 right-4 w-9 h-9 rounded-lg flex items-center justify-center"
+          style={{ background: "rgba(101,29,50,0.08)", color: "#651D32" }}
+        >
+          <X size={18} />
+        </button>
 
-        {/* Navigation */}
+        <div className="flex-1 min-h-0 overflow-y-auto" onClick={() => setMobileOpen(false)}>
+          {/* Logo */}
 
-        <div className="mt-8 px-4 space-y-3 pb-4">
+          <div className="p-8 border-b" style={{ borderColor: "var(--border-gold)" }}>
+            <h1 className="text-3xl font-bold text-[#2E2B2B]">
+              Vows
+              <span style={{ color: "var(--gold)" }}>&amp;</span>
+              Venues
+            </h1>
+
+            <p className="text-sm vv-text-muted mt-2">Vendor Portal</p>
+          </div>
+
+          {/* Navigation */}
+
+          <div className="mt-8 px-4 space-y-3 pb-4">
           <Link href="/marketplace/vendor-dashboard">
             <div className={linkClass} onMouseEnter={(e)=>{e.currentTarget.style.background="var(--pink-strong)"; e.currentTarget.style.color="#ffffff";}} onMouseLeave={(e)=>{e.currentTarget.style.background="transparent"; e.currentTarget.style.color="#651D32";}}>
               <LayoutDashboard size={22} />
@@ -176,15 +216,7 @@ export default function VendorSidebar() {
         </div>
 
         <button
-          onClick={() => {
-            const confirmLogout = window.confirm(
-              "Are you sure you want to logout?"
-            );
-
-            if (confirmLogout) {
-              router.push("/");
-            }
-          }}
+          onClick={() => setShowLogoutConfirm(true)}
           className="w-full flex items-center justify-center gap-2 font-semibold py-3 rounded-2xl hover:scale-105 transition-all duration-300"
           style={{ background: "linear-gradient(120deg, #7A2740 0%, #651D32 55%, #4E1626 100%)", color: "#ffffff" }}
         >
@@ -192,6 +224,51 @@ export default function VendorSidebar() {
           Logout
         </button>
       </div>
-    </div>
+
+      {showLogoutConfirm && (
+        <div
+          className="fixed inset-0 z-[100] flex items-center justify-center p-4"
+          style={{ background: "rgba(46,20,20,0.55)", backdropFilter: "blur(2px)" }}
+          onClick={() => setShowLogoutConfirm(false)}
+        >
+          <div
+            className="w-full max-w-sm rounded-2xl shadow-2xl overflow-hidden"
+            style={{ background: "#FFFDF8", border: "1px solid var(--border-gold)" }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="p-6 text-center">
+              <div
+                className="w-14 h-14 rounded-full flex items-center justify-center mx-auto mb-4"
+                style={{ background: "rgba(101,29,50,0.1)", color: "#651D32" }}
+              >
+                <LogOut size={26} />
+              </div>
+              <h3 className="text-lg font-semibold text-[#2E2B2B] mb-2">Log out?</h3>
+              <p className="text-sm vv-text-muted">
+                Are you sure you want to logout of your vendor account?
+              </p>
+            </div>
+
+            <div className="flex gap-3 p-5 pt-0">
+              <button
+                onClick={() => setShowLogoutConfirm(false)}
+                className="flex-1 py-3 rounded-2xl font-semibold transition-all duration-300 hover:scale-[1.02]"
+                style={{ background: "rgba(101,29,50,0.08)", color: "#651D32" }}
+              >
+                Cancel
+              </button>
+              <button
+                onClick={() => router.push("/")}
+                className="flex-1 py-3 rounded-2xl font-semibold text-white transition-all duration-300 hover:scale-[1.02]"
+                style={{ background: "linear-gradient(120deg, #7A2740 0%, #651D32 55%, #4E1626 100%)" }}
+              >
+                Logout
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+      </div>
+    </>
   );
 }

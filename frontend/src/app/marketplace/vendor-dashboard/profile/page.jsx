@@ -173,7 +173,7 @@ export default function VendorProfile() {
   return (
     <div className="flex">
       <VendorSidebar />
-      <div className="w-full min-h-screen p-10 ml-72 vv-page">
+      <div className="w-full min-h-screen p-6 pt-20 md:p-10 md:ml-72 vv-page">
         <h1 className="text-4xl font-bold text-white">Vendor Profile</h1>
 
         <div className="p-8 mt-8 vv-card">

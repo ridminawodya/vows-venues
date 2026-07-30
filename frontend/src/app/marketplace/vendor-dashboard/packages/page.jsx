@@ -386,6 +386,22 @@ export default function PackagesPage() {
       fetchPackages();
     } catch (error) {
       console.error(error);
+      const data = error?.response?.data;
+      const message = Array.isArray(data) ? data[0] : data?.detail || "Something went wrong";
+      alert(message);
+    }
+  };
+
+  // Toggle a package's visibility instead of deleting it — used for
+  // packages that already have bookings on them (see has_bookings below),
+  // since those can't be hard-deleted on the backend.
+  const togglePackageActive = async (pkg) => {
+    try {
+      await apiInstance.patch(`/packages/${pkg.id}/`, { is_active: !pkg.is_active });
+      fetchPackages();
+    } catch (error) {
+      console.error(error);
+      alert("Something went wrong");
     }
   };
 
@@ -394,7 +410,7 @@ export default function PackagesPage() {
 
       <VendorSidebar />
 
-      <div className="w-full min-h-screen p-10 ml-72 vv-page">
+      <div className="w-full min-h-screen p-6 pt-20 md:p-10 md:ml-72 vv-page">
 
         <h1 className="text-4xl font-bold text-white">
           Manage Packages
@@ -604,7 +620,7 @@ export default function PackagesPage() {
 
           {packages.map((pkg) => {
             return (
-              <div key={pkg.id} className="overflow-hidden vv-card">
+              <div key={pkg.id} className="overflow-hidden vv-card" style={!pkg.is_active ? { opacity: 0.6 } : undefined}>
 
                 {pkg.image && (
                   <img
@@ -618,6 +634,11 @@ export default function PackagesPage() {
 
                   <h2 className="text-2xl font-bold text-white">
                     {pkg.name}
+                    {!pkg.is_active && (
+                      <span className="ml-2 text-xs font-semibold vv-text-muted">
+                        (Inactive)
+                      </span>
+                    )}
                   </h2>
 
                   <p className="mt-2 text-xl font-bold" style={{ color: "var(--gold)" }}>
@@ -646,12 +667,22 @@ export default function PackagesPage() {
                       Edit
                     </button>
 
-                    <button
-                      onClick={() => deletePackage(pkg.id)}
-                      className="vv-btn-danger"
-                    >
-                      Delete
-                    </button>
+                    {pkg.has_bookings ? (
+                      <button
+                        onClick={() => togglePackageActive(pkg)}
+                        className={pkg.is_active ? "vv-btn-danger" : "vv-btn-gold"}
+                        title="This package has bookings on it, so it can't be deleted."
+                      >
+                        {pkg.is_active ? "Deactivate" : "Activate"}
+                      </button>
+                    ) : (
+                      <button
+                        onClick={() => deletePackage(pkg.id)}
+                        className="vv-btn-danger"
+                      >
+                        Delete
+                      </button>
+                    )}
 
                   </div>
 

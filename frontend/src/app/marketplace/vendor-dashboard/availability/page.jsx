@@ -291,11 +291,9 @@ export default function Availability() {
 
   return (
     <div className="flex">
-      <div className="w-[280px] shrink-0 fixed top-0 left-0 h-screen">
-        <VendorSidebar />
-      </div>
+      <VendorSidebar />
 
-      <div className="flex-1 ml-[280px] p-8 vv-page min-h-screen">
+      <div className="flex-1 md:ml-72 p-6 pt-20 md:p-8 vv-page min-h-screen">
         {/* Dashboard Summary */}
         <div className="mb-6">
           <h2 className="text-4xl font-bold text-white">
