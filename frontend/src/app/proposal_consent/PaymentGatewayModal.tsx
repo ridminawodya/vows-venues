@@ -12,15 +12,50 @@ interface PaymentGatewayModalProps {
   onSuccess: () => void;
 }
 
-// Cosmetic-only formatting so the fields look like a real card form while
-// typing — none of this is validated, and every value here is discarded on
-// submit (see onSuccess below). Purely a visual simulator, no real gateway.
+// Cosmetic formatting so the fields look like a real card form while
+// typing. Every value here is still discarded on submit (see onSuccess
+// below) — this is a simulator, not a real gateway — but the fields are now
+// validated for shape/plausibility before "completing" the payment.
 function formatCardNumber(value: string) {
   return value.replace(/[^0-9]/g, "").slice(0, 16).replace(/(.{4})/g, "$1 ").trim();
 }
 function formatExpiry(value: string) {
   const digits = value.replace(/[^0-9]/g, "").slice(0, 4);
   return digits.length > 2 ? `${digits.slice(0, 2)}/${digits.slice(2)}` : digits;
+}
+
+function validateCardNumber(value: string): string {
+  const digits = value.replace(/[^0-9]/g, "");
+  if (!digits) return "Card number is required";
+  if (digits.length < 13 || digits.length > 16) return "Enter a valid card number";
+  return "";
+}
+
+function validateCardName(value: string): string {
+  if (!value.trim()) return "Cardholder name is required";
+  if (!/^[a-zA-Z.\s'-]+$/.test(value.trim())) return "Name can only contain letters";
+  return "";
+}
+
+function validateExpiry(value: string): string {
+  const match = /^(\d{2})\/(\d{2})$/.exec(value);
+  if (!match) return "Enter expiry as MM/YY";
+  const month = Number(match[1]);
+  const year = Number(match[2]);
+  if (month < 1 || month > 12) return "Enter a valid month";
+  const now = new Date();
+  const currentYear = now.getFullYear() % 100;
+  const currentMonth = now.getMonth() + 1;
+  if (year < currentYear || (year === currentYear && month < currentMonth)) {
+    return "Card has expired";
+  }
+  return "";
+}
+
+function validateCvv(value: string): string {
+  if (!value) return "CVV is required";
+  if (value.length < 3 || value.length > 4) return "Enter a valid CVV";
+  return "";
 }
 
 export default function PaymentGatewayModal({
@@ -35,17 +70,34 @@ export default function PaymentGatewayModal({
   const [cardNumber, setCardNumber] = useState("");
   const [expiry, setExpiry] = useState("");
   const [cvv, setCvv] = useState("");
+  const [errors, setErrors] = useState<{ cardName?: string; cardNumber?: string; expiry?: string; cvv?: string }>({});
+  const [touched, setTouched] = useState<Record<string, boolean>>({});
 
   if (!open) return null;
 
-  // No validation on purpose — this is a demo gateway simulator, not a real
-  // payment integration, so every field here is optional/unchecked and
-  // submitting always succeeds regardless of what (if anything) was typed.
+  const markTouched = (field: string) => setTouched((t) => ({ ...t, [field]: true }));
+
+  // This is a demo gateway simulator, not a real payment integration — no
+  // card data is sent anywhere — but the fields must still look and behave
+  // like a real card form, so shape/plausibility is validated before the
+  // "payment" is allowed to complete.
   const handleComplete = () => {
+    const nextErrors = {
+      cardNumber: validateCardNumber(cardNumber),
+      cardName: validateCardName(cardName),
+      expiry: validateExpiry(expiry),
+      cvv: validateCvv(cvv),
+    };
+    setErrors(nextErrors);
+    setTouched({ cardNumber: true, cardName: true, expiry: true, cvv: true });
+    if (Object.values(nextErrors).some(Boolean)) return;
+
     setCardName("");
     setCardNumber("");
     setExpiry("");
     setCvv("");
+    setErrors({});
+    setTouched({});
     onSuccess();
   };
 
@@ -75,10 +127,18 @@ export default function PaymentGatewayModal({
                   inputMode="numeric"
                   placeholder="4242 4242 4242 4242"
                   value={cardNumber}
-                  onChange={(e) => setCardNumber(formatCardNumber(e.target.value))}
-                  className="w-full rounded-xl border border-zinc-300 py-2.5 pl-9 pr-3 text-sm text-zinc-800 outline-none transition focus:border-[#8A4258]"
+                  onChange={(e) => {
+                    const formatted = formatCardNumber(e.target.value);
+                    setCardNumber(formatted);
+                    if (touched.cardNumber) setErrors((er) => ({ ...er, cardNumber: validateCardNumber(formatted) }));
+                  }}
+                  onBlur={() => { markTouched("cardNumber"); setErrors((er) => ({ ...er, cardNumber: validateCardNumber(cardNumber) })); }}
+                  className={`w-full rounded-xl border py-2.5 pl-9 pr-3 text-sm text-zinc-800 outline-none transition focus:border-[#8A4258] ${errors.cardNumber && touched.cardNumber ? "border-red-400" : "border-zinc-300"}`}
                 />
               </div>
+              {errors.cardNumber && touched.cardNumber && (
+                <p className="mt-1 text-[11px] text-red-500">{errors.cardNumber}</p>
+              )}
             </div>
 
             <div>
@@ -89,9 +149,16 @@ export default function PaymentGatewayModal({
                 type="text"
                 placeholder="A. Perera"
                 value={cardName}
-                onChange={(e) => setCardName(e.target.value)}
-                className="w-full rounded-xl border border-zinc-300 px-3 py-2.5 text-sm text-zinc-800 outline-none transition focus:border-[#8A4258]"
+                onChange={(e) => {
+                  setCardName(e.target.value);
+                  if (touched.cardName) setErrors((er) => ({ ...er, cardName: validateCardName(e.target.value) }));
+                }}
+                onBlur={() => { markTouched("cardName"); setErrors((er) => ({ ...er, cardName: validateCardName(cardName) })); }}
+                className={`w-full rounded-xl border px-3 py-2.5 text-sm text-zinc-800 outline-none transition focus:border-[#8A4258] ${errors.cardName && touched.cardName ? "border-red-400" : "border-zinc-300"}`}
               />
+              {errors.cardName && touched.cardName && (
+                <p className="mt-1 text-[11px] text-red-500">{errors.cardName}</p>
+              )}
             </div>
 
             <div className="flex gap-3">
@@ -104,9 +171,17 @@ export default function PaymentGatewayModal({
                   inputMode="numeric"
                   placeholder="MM/YY"
                   value={expiry}
-                  onChange={(e) => setExpiry(formatExpiry(e.target.value))}
-                  className="w-full rounded-xl border border-zinc-300 px-3 py-2.5 text-sm text-zinc-800 outline-none transition focus:border-[#8A4258]"
+                  onChange={(e) => {
+                    const formatted = formatExpiry(e.target.value);
+                    setExpiry(formatted);
+                    if (touched.expiry) setErrors((er) => ({ ...er, expiry: validateExpiry(formatted) }));
+                  }}
+                  onBlur={() => { markTouched("expiry"); setErrors((er) => ({ ...er, expiry: validateExpiry(expiry) })); }}
+                  className={`w-full rounded-xl border px-3 py-2.5 text-sm text-zinc-800 outline-none transition focus:border-[#8A4258] ${errors.expiry && touched.expiry ? "border-red-400" : "border-zinc-300"}`}
                 />
+                {errors.expiry && touched.expiry && (
+                  <p className="mt-1 text-[11px] text-red-500">{errors.expiry}</p>
+                )}
               </div>
               <div className="w-24">
                 <label className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-zinc-500">
@@ -117,16 +192,20 @@ export default function PaymentGatewayModal({
                   inputMode="numeric"
                   placeholder="123"
                   value={cvv}
-                  onChange={(e) => setCvv(e.target.value.replace(/[^0-9]/g, "").slice(0, 4))}
-                  className="w-full rounded-xl border border-zinc-300 px-3 py-2.5 text-sm text-zinc-800 outline-none transition focus:border-[#8A4258]"
+                  onChange={(e) => {
+                    const digits = e.target.value.replace(/[^0-9]/g, "").slice(0, 4);
+                    setCvv(digits);
+                    if (touched.cvv) setErrors((er) => ({ ...er, cvv: validateCvv(digits) }));
+                  }}
+                  onBlur={() => { markTouched("cvv"); setErrors((er) => ({ ...er, cvv: validateCvv(cvv) })); }}
+                  className={`w-full rounded-xl border px-3 py-2.5 text-sm text-zinc-800 outline-none transition focus:border-[#8A4258] ${errors.cvv && touched.cvv ? "border-red-400" : "border-zinc-300"}`}
                 />
+                {errors.cvv && touched.cvv && (
+                  <p className="mt-1 text-[11px] text-red-500">{errors.cvv}</p>
+                )}
               </div>
             </div>
           </div>
-
-          <p className="mt-4 text-xs leading-6 text-zinc-500">
-            This is a demo gateway simulator — card details aren't validated or sent anywhere. Press complete payment to continue the profile unlock flow.
-          </p>
 
           <div className="mt-6 flex items-center justify-end gap-3">
             <button

@@ -52,7 +52,7 @@ export default function NotificationsPage() {
     <div className="flex">
       <VendorSidebar />
 
-      <div className="ml-72 w-full min-h-screen p-10 vv-page">
+      <div className="md:ml-72 w-full min-h-screen p-6 pt-20 md:p-10 vv-page">
         <h1 className="text-4xl font-bold text-white">
           Notifications
         </h1>

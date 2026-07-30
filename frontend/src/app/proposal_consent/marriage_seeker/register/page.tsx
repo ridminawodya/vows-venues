@@ -54,11 +54,17 @@ export default function RegisterPage() {
         }).then(r => r.json())
 
         const res = await api.post('/auth/google/', { userinfo: userInfo })
+        // Tokens are only kept alive so the KYC upload step (next) can
+        // authenticate — the upload page logs this session out again once
+        // documents are submitted, so the user still has to sign in for
+        // real (see registration/login) before reaching their dashboard.
         localStorage.setItem('access_token', res.data.access)
         localStorage.setItem('refresh_token', res.data.refresh)
         markWeddingOnly()
         const landing = await resolveLandingAfterRegister()
-        router.push(`/registration/kyc/upload?next=${encodeURIComponent(landing)}`)
+        // Google sign-up has no password to stash for pre-fill — email only.
+        sessionStorage.setItem('vv_pending_login_email', userInfo.email || '')
+        router.push(`/registration/kyc/upload?requireSignIn=1&next=${encodeURIComponent(landing)}`)
       } catch {
         setError('Google sign-up failed. Please try again.')
       } finally {
@@ -84,11 +90,19 @@ export default function RegisterPage() {
         password:   form.password,
         confirm:    form.confirm,
       })
+      // Tokens are only kept alive so the KYC upload step (next) can
+      // authenticate — the upload page logs this session out again once
+      // documents are submitted, so the user still has to sign in for
+      // real (see registration/login) before reaching their dashboard.
       localStorage.setItem('access_token', res.data.access)
       localStorage.setItem('refresh_token', res.data.refresh)
       markWeddingOnly()
       const landing = await resolveLandingAfterRegister()
-      router.push(`/registration/kyc/upload?next=${encodeURIComponent(landing)}`)
+      // Stashed only for pre-filling the login form after KYC upload —
+      // read once and deleted there, never sent in a URL.
+      sessionStorage.setItem('vv_pending_login_email', form.email)
+      sessionStorage.setItem('vv_pending_login_password', form.password)
+      router.push(`/registration/kyc/upload?requireSignIn=1&next=${encodeURIComponent(landing)}`)
     } catch (err: any) {
       const data = err?.response?.data
       if (data) {
