@@ -1,4 +1,5 @@
 from rest_framework import serializers
+from django.db.models import Q
 from profiles.models import Profile, HardConstraint, SoftPreference, Horoscope, MatchResult, UserAction, MatchInterest
 
 
@@ -310,10 +311,19 @@ class MatchCardSerializer(serializers.ModelSerializer):
             return None
 
     def _my_interest(self, obj):
+        # Symmetric on purpose: `obj` is whichever profile the CALLER is
+        # viewing, and the caller can be on either side of the
+        # MatchInterest — the initiator (who sent it) or the target (who
+        # received it). Looking up initiator-only meant the target's side
+        # of a mutual match never saw contact_unlocked/photo_unlocked/
+        # profile_revealed at all, no matter how far the match progressed.
         request = self.context.get('request')
         if not request or not hasattr(request.user, 'profile'):
             return None
-        return MatchInterest.objects.filter(initiator=request.user.profile, target=obj).first()
+        me = request.user.profile
+        return MatchInterest.objects.filter(
+            Q(initiator=me, target=obj) | Q(initiator=obj, target=me)
+        ).first()
  
     def get_phone(self, obj):
         interest = self._my_interest(obj)
