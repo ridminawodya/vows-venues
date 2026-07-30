@@ -7,9 +7,6 @@ import { useMyVendor } from "../../useMyVendor";
 
 export default function Reviews() {
   const { vendorId } = useMyVendor();
-  const [customerName, setCustomerName] = useState("");
-  const [rating, setRating] = useState(5);
-  const [comment, setComment] = useState("");
   const [reviews, setReviews] = useState([]);
 
   // Fetch Reviews — scoped to this vendor's own reviews
@@ -27,32 +24,6 @@ export default function Reviews() {
     fetchReviews();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [vendorId]);
-
-  // Submit Review
-  const submitReview = async () => {
-    if (customerName === "" || comment === "") {
-      alert("Please fill all fields.");
-      return;
-    }
-    if (!vendorId) return;
-
-    try {
-      await apiInstance.post("/reviews/", {
-        agent: vendorId,
-        customer_name: customerName,
-        rating: rating,
-        comment: comment,
-      });
-      alert("Review Added Successfully!");
-      setCustomerName("");
-      setRating(5);
-      setComment("");
-      fetchReviews();
-    } catch (error) {
-      console.error(error);
-      alert("Failed to add review.");
-    }
-  };
 
   // Dashboard Summary
   const totalReviews = reviews.length;
@@ -100,62 +71,8 @@ export default function Reviews() {
           </div>
         </div>
 
-        {/* Review Form */}
-        <div className="vv-card p-8">
-          <h2 className="text-2xl font-bold text-white mb-6">
-            Add Vendor Review
-          </h2>
-
-          <div className="grid grid-cols-1 gap-6">
-            {/* Customer Name */}
-            <div>
-              <label className="vv-label">Vendor Name</label>
-              <input
-                type="text"
-                value={customerName}
-                onChange={(e) => setCustomerName(e.target.value)}
-                placeholder="Enter vendor name"
-                className="vv-input"
-              />
-            </div>
-
-            {/* Rating */}
-            <div>
-              <label className="vv-label">Rating</label>
-              <select
-                value={rating}
-                onChange={(e) => setRating(Number(e.target.value))}
-                className="vv-input"
-              >
-                <option value={5}>⭐⭐⭐⭐⭐ (5)</option>
-                <option value={4}>⭐⭐⭐⭐ (4)</option>
-                <option value={3}>⭐⭐⭐ (3)</option>
-                <option value={2}>⭐⭐ (2)</option>
-                <option value={1}>⭐ (1)</option>
-              </select>
-            </div>
-
-            {/* Comment */}
-            <div>
-              <label className="vv-label">Review</label>
-              <textarea
-                rows={5}
-                value={comment}
-                onChange={(e) => setComment(e.target.value)}
-                placeholder="Write vendor review..."
-                className="vv-input"
-              />
-            </div>
-
-            {/* Submit Button */}
-            <button onClick={submitReview} className="vv-btn-gold">
-              Submit Review
-            </button>
-          </div>
-        </div>
-
         {/* Reviews List */}
-        <div className="vv-card p-8 mt-8">
+        <div className="vv-card p-8">
           <h2 className="text-2xl font-bold text-white mb-6">
             Vendor Reviews
           </h2>
