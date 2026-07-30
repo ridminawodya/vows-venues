@@ -42,7 +42,7 @@ export default function Reviews() {
     <div className="flex">
       <VendorSidebar />
 
-      <div className="ml-72 w-full min-h-screen vv-page p-10">
+      <div className="md:ml-72 w-full min-h-screen vv-page p-6 pt-20 md:p-10">
         <h1 className="text-4xl font-bold text-white mb-8">
           Vendor Reviews
         </h1>

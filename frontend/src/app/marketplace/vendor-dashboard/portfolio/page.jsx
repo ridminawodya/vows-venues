@@ -145,7 +145,7 @@ export default function Portfolio() {
 
       <VendorSidebar />
 
-      <div className="w-full min-h-screen p-10 ml-72 vv-page">
+      <div className="w-full min-h-screen p-6 pt-20 md:p-10 md:ml-72 vv-page">
 
         <div className="flex items-center justify-between">
 

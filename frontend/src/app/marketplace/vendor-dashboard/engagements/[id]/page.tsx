@@ -225,7 +225,7 @@ export default function VendorEngagementDetailPage() {
     return (
       <div className="flex">
         <VendorSidebar />
-        <div className="ml-72 p-10 vv-page w-full min-h-screen vv-text-muted">Loading…</div>
+        <div className="md:ml-72 p-6 pt-20 md:p-10 vv-page w-full min-h-screen vv-text-muted">Loading…</div>
       </div>
     );
   }
@@ -240,7 +240,7 @@ export default function VendorEngagementDetailPage() {
   return (
     <div className="flex">
       <VendorSidebar />
-      <div className="ml-72 p-10 min-h-screen w-full vv-page space-y-8">
+      <div className="md:ml-72 p-6 pt-20 md:p-10 min-h-screen w-full vv-page space-y-8">
         {/* Hero header */}
         <div className="vv-card p-6">
           <div className="flex items-center gap-4 flex-wrap">
@@ -298,7 +298,7 @@ export default function VendorEngagementDetailPage() {
           <div className="vv-card p-6 space-y-3">
             <h2 className="text-xl font-bold text-white">Offer sent — awaiting the couple</h2>
             {engagement.offer_notes && <p className="vv-text-muted text-sm">{engagement.offer_notes}</p>}
-            <div className="grid grid-cols-3 gap-4 text-center">
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 text-center">
               <div>
                 <p className="vv-text-muted text-xs uppercase tracking-widest">Total</p>
                 <p className="text-white font-bold mt-1">LKR {engagement.total_amount}</p>
@@ -331,7 +331,7 @@ export default function VendorEngagementDetailPage() {
               <p className="vv-text-muted text-xs mb-4">
                 Payments are held by the platform and released to you after review — not paid directly.
               </p>
-              <div className="grid grid-cols-3 gap-4 text-center">
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 text-center">
                 <div>
                   <p className="vv-text-muted text-xs uppercase tracking-widest">Total</p>
                   <p className="text-white font-bold mt-1">LKR {engagement.total_amount}</p>
