@@ -55,6 +55,7 @@ export interface EngagementCouple {
   id: number;
   partner_one_name: string;
   partner_two_name: string;
+  wedding_date: string | null;
 }
 
 export interface ChecklistItem {

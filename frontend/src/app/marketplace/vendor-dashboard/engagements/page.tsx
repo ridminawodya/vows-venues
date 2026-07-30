@@ -52,12 +52,19 @@ export default function VendorEngagementsPage() {
                         </p>
                       </div>
                     </div>
-                    <span
-                      className="px-3 py-1 rounded-full text-xs font-bold"
-                      style={{ background: statusMeta.bg, color: statusMeta.fg }}
-                    >
-                      {statusMeta.label}
-                    </span>
+                    <div className="flex items-center gap-2">
+                      {e.couple.wedding_date && (
+                        <span className="px-3 py-1 rounded-full text-xs font-bold" style={{ background: "rgba(198,161,91,0.15)", color: "var(--gold)" }}>
+                          💍 {new Date(e.couple.wedding_date + "T00:00:00").toLocaleDateString("en-LK", { day: "numeric", month: "short", year: "numeric" })}
+                        </span>
+                      )}
+                      <span
+                        className="px-3 py-1 rounded-full text-xs font-bold"
+                        style={{ background: statusMeta.bg, color: statusMeta.fg }}
+                      >
+                        {statusMeta.label}
+                      </span>
+                    </div>
                   </div>
                 </Link>
               );
