@@ -184,6 +184,12 @@ class ServicePackage(models.Model):
     # package-review UI) so the vendor sees why.
     rejection_reason = models.TextField(blank=True, default="")
 
+    # Vendor-controlled visibility toggle. Packages that already have
+    # ProposalItem/Engagement history can't be hard-deleted (ProposalItem.package
+    # is on_delete=PROTECT) — this lets the vendor hide them from the
+    # marketplace instead, while keeping the row intact for that history.
+    is_active = models.BooleanField(default=True)
+
     created_at = models.DateTimeField(
         auto_now_add=True
     )

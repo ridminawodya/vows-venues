@@ -49,12 +49,26 @@ class ServicePackageSerializer(serializers.ModelSerializer):
     agent_name = serializers.CharField(source='agent.name', read_only=True)
     agent_verified = serializers.BooleanField(source='agent.verified', read_only=True)
 
+    # True once this package has ever been proposed/engaged — the vendor
+    # dashboard uses this to swap the Delete button for Deactivate, since
+    # ProposalItem.package is on_delete=PROTECT and a hard delete would
+    # otherwise 500 (see PackageDetailView.perform_destroy).
+    has_bookings = serializers.SerializerMethodField()
+
     class Meta:
         model = ServicePackage
         fields = '__all__'
         # `agent` is set server-side from the authenticated vendor
         # (see PackageListCreateView) — never client-writable.
         read_only_fields = ['agent']
+
+    def get_has_bookings(self, obj):
+        from engagements.models import Engagement
+        from proposals.models import ProposalItem
+        return (
+            Engagement.objects.filter(package=obj).exists()
+            or ProposalItem.objects.filter(package=obj).exists()
+        )
 
     def validate_name(self, value):
         if not value.strip():
