@@ -3,10 +3,11 @@ from rest_framework import status
 from rest_framework.views import APIView
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
-from django.conf import settings
-User = settings.AUTH_USER_MODEL
+from django.contrib.auth import get_user_model
 from .models import Conversation, Message
 from .serializers import ConversationListSerializer, MessageSerializer
+
+User = get_user_model()
 
 
 class ConversationListCreateView(APIView):

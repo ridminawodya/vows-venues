@@ -46,6 +46,12 @@ export interface MatchInterestDTO {
   photo_unlocked: boolean;
   mutual: boolean;
   contact_unlocked: boolean;
+  // Mutual "reveal full profile" gate — separate from contact_unlocked
+  // (paid chat) and from CoupleProfile (marriage confirmation). True only
+  // once BOTH sides have called requestReveal.
+  profile_revealed: boolean;
+  my_reveal_requested: boolean;
+  partner_reveal_requested: boolean;
   direction: "sent" | "received" | null;
   created_at: string;
   responded_at: string | null;
@@ -98,6 +104,14 @@ export async function endMatch(id: number): Promise<MatchInterestDTO> {
 
 export async function unlockPhoto(id: number, gatewayRef = ""): Promise<MatchInterestDTO> {
   const res = await apiInstance.post(`/interests/${id}/unlock-photo/`, { gateway_ref: gatewayRef });
+  return res.data;
+}
+
+// Ask to reveal full profile details (real name/photo, exact age/location/
+// profession) inside Couple Room — sets only the caller's own flag;
+// profile_revealed only flips true once the partner also calls this.
+export async function requestProfileReveal(id: number): Promise<MatchInterestDTO> {
+  const res = await apiInstance.post(`/interests/${id}/request-reveal/`);
   return res.data;
 }
 

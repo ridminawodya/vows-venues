@@ -457,6 +457,24 @@ def me(request):
         'service_mode': user.service_mode,
     })
 
+
+# ── SUPPORT AGENT ──
+# Returns the subadmin/admin that users and vendors should message for
+# platform support — there's no per-user assignment, so this is just the
+# earliest-created staff account. Used by the frontend to start (or find)
+# a messaging.Conversation with support without hardcoding an id client-side.
+@api_view(['GET'])
+@permission_classes([IsAuthenticated])
+def support_agent(request):
+    agent = User.objects.filter(role__in=['subadmin', 'admin']).order_by('date_joined').first()
+    if not agent:
+        return Response({'error': 'No support agent available'}, status=404)
+    return Response({
+        'id':         agent.id,
+        'first_name': agent.first_name,
+        'last_name':  agent.last_name,
+    })
+
 @api_view(['GET'])
 @permission_classes([AllowAny])
 def couple_profile(request, couple_id):
@@ -538,6 +556,7 @@ def get_reports(request):
         'id':             r.id,
         'reporter':       f'{r.reporter.first_name} {r.reporter.last_name}',
         'reporter_email': r.reporter.email,
+        'reporter_id':    r.reporter.id,
         'reported':       f'{r.reported_user.first_name} {r.reported_user.last_name}',
         'reported_email': r.reported_user.email,
         'reported_id':    r.reported_user.id,

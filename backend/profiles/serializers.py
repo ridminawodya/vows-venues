@@ -142,8 +142,11 @@ class MatchInterestSerializer(serializers.ModelSerializer):
     target_name = serializers.SerializerMethodField()
     mutual = serializers.ReadOnlyField()
     contact_unlocked = serializers.ReadOnlyField()
+    profile_revealed = serializers.ReadOnlyField()
+    my_reveal_requested = serializers.SerializerMethodField()
+    partner_reveal_requested = serializers.SerializerMethodField()
     direction = serializers.SerializerMethodField()
- 
+
     def get_direction(self, obj):
         request = self.context.get('request')
         if not request or not hasattr(request.user, 'profile'):
@@ -155,12 +158,31 @@ class MatchInterestSerializer(serializers.ModelSerializer):
 
     def get_target_name(self, obj):
         return None
- 
+
+    def _am_i_initiator(self, obj):
+        request = self.context.get('request')
+        if not request or not hasattr(request.user, 'profile'):
+            return None
+        return obj.initiator_id == request.user.profile.id
+
+    def get_my_reveal_requested(self, obj):
+        am_i_initiator = self._am_i_initiator(obj)
+        if am_i_initiator is None:
+            return False
+        return obj.initiator_wants_reveal if am_i_initiator else obj.target_wants_reveal
+
+    def get_partner_reveal_requested(self, obj):
+        am_i_initiator = self._am_i_initiator(obj)
+        if am_i_initiator is None:
+            return False
+        return obj.target_wants_reveal if am_i_initiator else obj.initiator_wants_reveal
+
     class Meta:
         model = MatchInterest
         fields = [
             'id', 'initiator', 'initiator_name', 'target', 'target_name',
             'status', 'photo_unlocked', 'mutual', 'contact_unlocked',
+            'profile_revealed', 'my_reveal_requested', 'partner_reveal_requested',
             'created_at', 'responded_at',
             'direction'
         ]

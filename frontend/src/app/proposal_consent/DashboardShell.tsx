@@ -18,6 +18,7 @@ import {
   CalendarDays,
   ClipboardList,
   Mail,
+  LifeBuoy,
 } from "lucide-react";
 
 import FloatingParticles from "./FloatingParticles";
@@ -58,6 +59,7 @@ const navItems: NavItem[] = [
   { key: "profile", href: "/proposal_consent/marriage_seeker/profile", label: "Profile", icon: User },
   { key: "family-members", href: "/proposal_consent/marriage_seeker/family-members", label: "Family Members", icon: Users },
   { key: "chat", href: "/proposal_consent/marriage_seeker/chat", label: "Chat", icon: MessageCircle },
+  { key: "support", href: "/proposal_consent/marriage_seeker/support", label: "Help / Support", icon: LifeBuoy },
   { key: "settings", href: "/proposal_consent/marriage_seeker/settings", label: "Settings", icon: Settings },
 ];
 

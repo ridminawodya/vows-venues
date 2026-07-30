@@ -12,6 +12,7 @@ urlpatterns = [
     path('forgot-password/',       views.forgot_password),
     path('reset-password/',        views.reset_password),
     path('me/',                    views.me),
+    path('support-agent/',         views.support_agent),
 
     # KYC
     path('kyc/upload/',            views.kyc_upload),
