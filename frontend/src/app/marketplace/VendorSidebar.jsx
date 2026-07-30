@@ -12,6 +12,7 @@ import {
   LogOut,
   Bell,
   ClipboardList,
+  LifeBuoy,
 } from "lucide-react";
 import apiInstance from "@/lib/api";
 import { useMyVendor } from "./useMyVendor";
@@ -137,6 +138,13 @@ export default function VendorSidebar() {
             <div className={linkClass} onMouseEnter={(e)=>{e.currentTarget.style.background="var(--pink-strong)"; e.currentTarget.style.color="#ffffff";}} onMouseLeave={(e)=>{e.currentTarget.style.background="transparent"; e.currentTarget.style.color="#651D32";}}>
               ⭐
               <span>Reviews</span>
+            </div>
+          </Link>
+
+          <Link href="/marketplace/vendor-dashboard/support">
+            <div className={linkClass} onMouseEnter={(e)=>{e.currentTarget.style.background="var(--pink-strong)"; e.currentTarget.style.color="#ffffff";}} onMouseLeave={(e)=>{e.currentTarget.style.background="transparent"; e.currentTarget.style.color="#651D32";}}>
+              <LifeBuoy size={22} />
+              <span>Help / Support</span>
             </div>
           </Link>
         </div>

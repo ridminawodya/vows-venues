@@ -523,6 +523,32 @@ class MatchInterestViewSet(viewsets.ModelViewSet):
         data['conversation_id'] = str(conversation_id)
         return Response(data)
  
+    @action(detail=True, methods=['post'], url_path='request-reveal')
+    def request_reveal(self, request, pk=None):
+        """
+        Either side of a mutual match asks to reveal full profile details
+        (real name/photo, exact age/location/profession instead of the
+        anonymized Couple Room view) — separate from contact_unlocked
+        (paid chat) and from wedding.CoupleProfile (marriage confirmation).
+        Sets only the caller's own flag; profile_revealed only flips True
+        once both sides have called this.
+        """
+        interest = self.get_object()
+        me = _get_profile_or_404(request.user)
+        if me.id not in (interest.initiator_id, interest.target_id):
+            return Response({'error': 'Not part of this match'}, status=403)
+        if not interest.contact_unlocked:
+            return Response({'error': 'Chat must be unlocked before requesting a profile reveal'}, status=400)
+
+        if me.id == interest.initiator_id:
+            interest.initiator_wants_reveal = True
+            interest.save(update_fields=['initiator_wants_reveal'])
+        else:
+            interest.target_wants_reveal = True
+            interest.save(update_fields=['target_wants_reveal'])
+
+        return Response(MatchInterestSerializer(interest, context={'request': request}).data)
+
     @action(detail=True, methods=['get'], url_path='status')
     def status_check(self, request, pk=None):
         interest = self.get_object()

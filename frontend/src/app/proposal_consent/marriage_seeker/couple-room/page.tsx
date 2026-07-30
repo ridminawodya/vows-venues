@@ -26,6 +26,7 @@ import {
   ShieldCheck,
   Flag,
   X,
+  Eye,
 } from "lucide-react";
 
 import CoupleRoomShell from "../../Coupleroomshell";
@@ -50,6 +51,7 @@ import {
   endMatch,
   reportUser,
   REPORT_REASONS,
+  requestProfileReveal,
 } from "../lib/matchApi";
 
 // Confirmed couples land in the same shared Wedding Services area that
@@ -68,6 +70,28 @@ interface MutualMatch {
 
 type CtaKind = "propose" | "waiting" | "respond" | "blocked";
 
+// Fully anonymized view of a MatchCard for display in Couple Room until
+// both sides request a profile reveal (interest.profile_revealed) — name
+// and photo were already gated server-side (null unless revealed), but
+// age/location/profession/education came back as real values from the
+// card endpoint (legitimate for the browsing feed), so those are
+// generalized here purely for display, not by the API.
+function anonymizedDisplay(card: MatchCard | null, revealed: boolean) {
+  const name = revealed ? card?.full_name : null;
+  return {
+    name: name || "Anonymous Match",
+    photo: revealed ? card?.photo : null,
+    ageText: revealed
+      ? (card?.age ? `${card.age} yrs` : card?.age_range || "—")
+      : card?.age_range || "Age range hidden",
+    location: revealed
+      ? [card?.district, card?.province].filter(Boolean).join(", ")
+      : card?.province || "Region hidden",
+    profession: revealed ? card?.profession : card?.profession_category || "Profession hidden",
+    education: revealed ? card?.education_level : "",
+  };
+}
+
 export default function CoupleRoomPage() {
   const router = useRouter();
 
@@ -85,6 +109,7 @@ export default function CoupleRoomPage() {
   const [sending, setSending] = useState(false);
   const bottomRef = useRef<HTMLDivElement>(null);
 
+  const [requestingReveal, setRequestingReveal] = useState(false);
   const [confirmingEnd, setConfirmingEnd] = useState(false);
   const [endingMatch, setEndingMatch] = useState(false);
   const [showReportPanel, setShowReportPanel] = useState(false);
@@ -232,6 +257,31 @@ export default function CoupleRoomPage() {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages]);
 
+  // ── Poll the selected match's interest (reveal-request status) so the
+  // partner's request-reveal shows up here without a manual refresh ──
+  useEffect(() => {
+    const interestId = selected?.interest.id;
+    if (!interestId) return;
+    let cancelled = false;
+    async function pollInterest() {
+      try {
+        const updated = await getInterestStatus(interestId as number);
+        if (!cancelled) {
+          setMutualMatches((prev) =>
+            prev.map((m) => (m.interest.id === updated.id ? { ...m, interest: updated } : m))
+          );
+        }
+      } catch (err) {
+        console.error("Failed to refresh interest status", err);
+      }
+    }
+    const iv = setInterval(pollInterest, STATUS_POLL_MS);
+    return () => {
+      cancelled = true;
+      clearInterval(iv);
+    };
+  }, [selected?.interest.id]);
+
   // ── Actions ─────────────────────────────────────────────────────────
   const handlePropose = async (otherProfileId: number) => {
     setActingId(otherProfileId);
@@ -287,6 +337,22 @@ export default function CoupleRoomPage() {
       console.error("Failed to send message", err);
     } finally {
       setSending(false);
+    }
+  };
+
+  const handleRequestReveal = async () => {
+    if (!selected) return;
+    setRequestingReveal(true);
+    try {
+      const updated = await requestProfileReveal(selected.interest.id);
+      setMutualMatches((prev) =>
+        prev.map((m) => (m.interest.id === updated.id ? { ...m, interest: updated } : m))
+      );
+    } catch (err) {
+      console.error("Failed to request profile reveal", err);
+      setError("Could not send the request. Please try again.");
+    } finally {
+      setRequestingReveal(false);
     }
   };
 
@@ -392,6 +458,8 @@ export default function CoupleRoomPage() {
   // ── Main: match details + inline chat ───────────────────────────────
   const cta = selected ? ctaFor(selected.otherProfileId) : null;
   const card = selected?.card ?? null;
+  const revealed = !!selected?.interest.profile_revealed;
+  const disp = anonymizedDisplay(card, revealed);
 
   return (
     <CoupleRoomShell>
@@ -423,8 +491,8 @@ export default function CoupleRoomPage() {
             {/* Match list (anonymous) — only shown when there's more than one */}
             {mutualMatches.length > 1 && (
               <div className="w-full lg:w-56 flex-shrink-0 space-y-2">
-                {mutualMatches.map((m, i) => {
-                  const c = m.card;
+                {mutualMatches.map((m) => {
+                  const disp = anonymizedDisplay(m.card, m.interest.profile_revealed);
                   const isActive = m.interest.id === selected?.interest.id;
                   return (
                     <button
@@ -436,11 +504,9 @@ export default function CoupleRoomPage() {
                         color: isActive ? "white" : "var(--text-primary)",
                       }}
                     >
-                      <p className="text-sm font-bold">{c?.full_name || `Match #${i + 1}`}</p>
+                      <p className="text-sm font-bold">{disp.name}</p>
                       <p className="text-xs opacity-70 truncate mt-0.5">
-                        {[c?.age ? `${c.age}` : null, c?.district || c?.province, c?.profession]
-                          .filter(Boolean)
-                          .join(" · ") || "Anonymous"}
+                        {[disp.ageText, disp.location, disp.profession].filter(Boolean).join(" · ")}
                       </p>
                     </button>
                   );
@@ -456,32 +522,36 @@ export default function CoupleRoomPage() {
               >
                 <div className="flex items-center gap-3">
                   <div
-                    className="w-14 h-14 rounded-2xl flex items-center justify-center"
+                    className="w-14 h-14 rounded-2xl flex items-center justify-center overflow-hidden flex-shrink-0"
                     style={{ background: "var(--purple)" }}
                   >
-                    <Heart className="w-6 h-6 text-white" />
+                    {disp.photo ? (
+                      <img
+                        src={disp.photo}
+                        alt=""
+                        className="w-full h-full object-cover"
+                      />
+                    ) : (
+                      <Heart className="w-6 h-6 text-white" />
+                    )}
                   </div>
                   <div className="min-w-0">
                     <p className="font-black truncate" style={{ color: "var(--text-primary)" }}>
-                      {card?.full_name || "Anonymous Match"}
+                      {disp.name}
                     </p>
                     <p className="text-xs" style={{ color: "var(--text-muted)" }}>
-                      {card?.age ? `${card.age} yrs` : card?.age_range || "—"} ·{" "}
-                      {card?.compatibility ?? 0}% match
+                      {disp.ageText} · {card?.compatibility ?? 0}% match
                     </p>
                   </div>
                 </div>
 
                 <div className="space-y-2">
-                  <DetailRow
-                    icon={<MapPin className="w-4 h-4" />}
-                    text={[card?.district, card?.province].filter(Boolean).join(", ")}
-                  />
-                  <DetailRow icon={<Briefcase className="w-4 h-4" />} text={card?.profession} />
-                  <DetailRow icon={<GraduationCap className="w-4 h-4" />} text={card?.education_level} />
+                  <DetailRow icon={<MapPin className="w-4 h-4" />} text={disp.location} />
+                  <DetailRow icon={<Briefcase className="w-4 h-4" />} text={disp.profession} />
+                  <DetailRow icon={<GraduationCap className="w-4 h-4" />} text={disp.education} />
                 </div>
 
-                {card?.biography && (
+                {revealed && card?.biography && (
                   <p
                     className="text-xs leading-relaxed italic rounded-xl p-3"
                     style={{ background: "var(--bg-input)", color: "var(--text-muted)" }}
@@ -494,9 +564,60 @@ export default function CoupleRoomPage() {
                   className="rounded-xl p-3 flex items-center gap-2 text-[11px]"
                   style={{ background: "var(--bg-input)", color: "var(--text-faint)" }}
                 >
-                  <Lock className="w-3.5 h-3.5" /> Phone and email stay hidden until you both confirm
-                  you're a couple.
+                  <Lock className="w-3.5 h-3.5" />
+                  {revealed
+                    ? "Phone and email stay hidden until you both confirm you're a couple."
+                    : "Name, photo and exact details stay hidden until you both request to reveal profiles."}
                 </div>
+              </div>
+
+              {/* Reveal profile — mutual gate, separate from chat unlock
+                  and from "We're a Couple" */}
+              <div
+                className="rounded-3xl p-5 border border-white/10 space-y-3"
+                style={{ background: "var(--bg-card)" }}
+              >
+                {revealed ? (
+                  <p className="text-xs flex items-center gap-2" style={{ color: "var(--text-muted)" }}>
+                    <Sparkles className="w-3.5 h-3.5" style={{ color: "var(--gold)" }} />
+                    Profile revealed — you can both see full names, photos and details.
+                  </p>
+                ) : (
+                  <>
+                    <p className="text-sm font-bold" style={{ color: "var(--text-primary)" }}>
+                      Reveal full profiles?
+                    </p>
+                    <p className="text-xs" style={{ color: "var(--text-muted)" }}>
+                      {selected?.interest.partner_reveal_requested
+                        ? "They've asked to reveal names, photos and full details. Confirm to reveal for both of you."
+                        : selected?.interest.my_reveal_requested
+                        ? "You've asked to reveal. Waiting on them to confirm too."
+                        : "Both of you need to agree before names, photos and exact details are shown — separate from confirming you're a couple."}
+                    </p>
+                    {selected?.interest.my_reveal_requested ? (
+                      <p
+                        className="text-xs font-bold flex items-center gap-2"
+                        style={{ color: "var(--gold)" }}
+                      >
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" /> Waiting on their confirmation
+                      </p>
+                    ) : (
+                      <button
+                        onClick={handleRequestReveal}
+                        disabled={requestingReveal}
+                        className="w-full py-3 rounded-xl font-black text-sm flex items-center justify-center gap-2 disabled:opacity-50"
+                        style={{ background: "var(--gold)", color: "#1a0f2e" }}
+                      >
+                        {requestingReveal ? (
+                          <Loader2 className="w-4 h-4 animate-spin" />
+                        ) : (
+                          <Eye className="w-4 h-4" />
+                        )}
+                        {selected?.interest.partner_reveal_requested ? "Confirm Reveal" : "Request to Reveal Profile"}
+                      </button>
+                    )}
+                  </>
+                )}
               </div>
 
               {/* CTA */}
@@ -704,9 +825,25 @@ export default function CoupleRoomPage() {
               style={{ background: "var(--bg-input)" }}
             >
               <div className="p-4 border-b border-white/10 flex items-center justify-between">
-                <p className="font-bold" style={{ color: "var(--text-primary)" }}>
-                  {card?.full_name || "Anonymous Match"}
-                </p>
+                <div className="flex items-center gap-2.5">
+                  <div
+                    className="w-8 h-8 rounded-full flex items-center justify-center overflow-hidden flex-shrink-0"
+                    style={{ background: "var(--purple)" }}
+                  >
+                    {disp.photo ? (
+                      <img
+                        src={disp.photo}
+                        alt=""
+                        className="w-full h-full object-cover"
+                      />
+                    ) : (
+                      <Heart className="w-3.5 h-3.5 text-white" />
+                    )}
+                  </div>
+                  <p className="font-bold" style={{ color: "var(--text-primary)" }}>
+                    {disp.name}
+                  </p>
+                </div>
                 <span
                   className="text-[10px] font-bold px-2 py-1 rounded-full flex items-center gap-1"
                   style={{ background: "var(--bg-card)", color: "var(--text-faint)" }}

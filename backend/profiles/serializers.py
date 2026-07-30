@@ -142,8 +142,11 @@ class MatchInterestSerializer(serializers.ModelSerializer):
     target_name = serializers.SerializerMethodField()
     mutual = serializers.ReadOnlyField()
     contact_unlocked = serializers.ReadOnlyField()
+    profile_revealed = serializers.ReadOnlyField()
+    my_reveal_requested = serializers.SerializerMethodField()
+    partner_reveal_requested = serializers.SerializerMethodField()
     direction = serializers.SerializerMethodField()
- 
+
     def get_direction(self, obj):
         request = self.context.get('request')
         if not request or not hasattr(request.user, 'profile'):
@@ -155,12 +158,31 @@ class MatchInterestSerializer(serializers.ModelSerializer):
 
     def get_target_name(self, obj):
         return None
- 
+
+    def _am_i_initiator(self, obj):
+        request = self.context.get('request')
+        if not request or not hasattr(request.user, 'profile'):
+            return None
+        return obj.initiator_id == request.user.profile.id
+
+    def get_my_reveal_requested(self, obj):
+        am_i_initiator = self._am_i_initiator(obj)
+        if am_i_initiator is None:
+            return False
+        return obj.initiator_wants_reveal if am_i_initiator else obj.target_wants_reveal
+
+    def get_partner_reveal_requested(self, obj):
+        am_i_initiator = self._am_i_initiator(obj)
+        if am_i_initiator is None:
+            return False
+        return obj.target_wants_reveal if am_i_initiator else obj.initiator_wants_reveal
+
     class Meta:
         model = MatchInterest
         fields = [
             'id', 'initiator', 'initiator_name', 'target', 'target_name',
             'status', 'photo_unlocked', 'mutual', 'contact_unlocked',
+            'profile_revealed', 'my_reveal_requested', 'partner_reveal_requested',
             'created_at', 'responded_at',
             'direction'
         ]
@@ -193,6 +215,7 @@ class MatchCardSerializer(serializers.ModelSerializer):
     # once chat/contact is paid for. Everything else on this serializer
     # (age, district, profession, bio, etc.) is fair game at any stage.
     full_name = serializers.SerializerMethodField()
+    photo = serializers.SerializerMethodField()
 
     class Meta:
         model = Profile
@@ -201,7 +224,7 @@ class MatchCardSerializer(serializers.ModelSerializer):
             'education_level', 'religion', 'height_range', 'profession',
             'profession_category', 'interests', 'compatibility', 'compatibility_breakdown',
             'is_kyc_verified', 'biography', 'family_background',
-            'expectations', 'phone', 'email',
+            'expectations', 'phone', 'email', 'photo',
         ]
  
     def get_age_range(self, obj):
@@ -307,3 +330,13 @@ class MatchCardSerializer(serializers.ModelSerializer):
         # confirmed couple already knows who they're chatting with.
         interest = self._my_interest(obj)
         return obj.full_name if (interest and interest.contact_unlocked) else None
+
+    def get_photo(self, obj):
+        # Photo has its own paid unlock step (photo_unlocked) ahead of full
+        # contact_unlocked — see MatchInterestPayPhotoView — but a couple
+        # who went straight to contact_unlocked (e.g. mutual accept) should
+        # also see it rather than staying stuck behind a separate paywall.
+        interest = self._my_interest(obj)
+        if interest and (interest.photo_unlocked or interest.contact_unlocked):
+            return obj.photo or None
+        return None

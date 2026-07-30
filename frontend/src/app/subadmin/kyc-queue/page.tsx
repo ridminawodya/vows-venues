@@ -123,6 +123,7 @@ export default function SubAdminPage() {
   const [matches, setMatches] = useState<any[]>([])
   const [loadingMatches, setLoadingMatches] = useState(true)
   const [expanded, setExpanded]   = useState<number|null>(null)
+  const [kycVerifiedChecks, setKycVerifiedChecks] = useState<Record<number, boolean>>({})
   const [userSearch, setUserSearch] = useState('')
   const [matchSearch, setMatchSearch] = useState('')
   const [kycSearch, setKycSearch] = useState('')
@@ -138,6 +139,66 @@ export default function SubAdminPage() {
   const [loadingViewUserDetail, setLoadingViewUserDetail] = useState(false)
   const [viewKyc, setViewKyc] = useState<any|null>(null)
   const [suspendTarget, setSuspendTarget] = useState<ApiUser|null>(null)
+
+  /* ── CONTACT (SUPPORT CHAT) STATE ── */
+  const [contactTarget, setContactTarget] = useState<{ id: number, name: string, email: string } | null>(null)
+  const [contactConvoId, setContactConvoId] = useState<string|null>(null)
+  const [contactMessages, setContactMessages] = useState<any[]>([])
+  const [contactDraft, setContactDraft] = useState('')
+  const [contactLoading, setContactLoading] = useState(false)
+  const [contactSending, setContactSending] = useState(false)
+  const [myUserId, setMyUserId] = useState<number|null>(null)
+
+  useEffect(() => {
+    api.get('/auth/me/').then(res => setMyUserId(res.data.id)).catch(() => setMyUserId(null))
+  }, [])
+
+  const openContact = async (target: { id: number, name: string, email: string }) => {
+    setContactTarget(target)
+    setContactConvoId(null)
+    setContactMessages([])
+    setContactLoading(true)
+    try {
+      const res = await api.post('/messaging/conversations/', { user_id: target.id })
+      setContactConvoId(res.data.conversation_id)
+    } catch (err) {
+      console.error('Failed to start conversation', err)
+      alert('Failed to start conversation')
+      setContactTarget(null)
+    } finally {
+      setContactLoading(false)
+    }
+  }
+
+  useEffect(() => {
+    if (!contactConvoId) return
+    let cancelled = false
+    const loadMessages = async () => {
+      try {
+        const res = await api.get(`/messaging/conversations/${contactConvoId}/messages/`)
+        if (!cancelled) setContactMessages(res.data)
+      } catch (err) {
+        console.error('Failed to load messages', err)
+      }
+    }
+    loadMessages()
+    const interval = setInterval(loadMessages, 5000)
+    return () => { cancelled = true; clearInterval(interval) }
+  }, [contactConvoId])
+
+  const handleContactSend = async () => {
+    if (!contactConvoId || !contactDraft.trim()) return
+    setContactSending(true)
+    try {
+      const res = await api.post(`/messaging/conversations/${contactConvoId}/messages/`, { content: contactDraft.trim() })
+      setContactMessages(prev => [...prev, res.data])
+      setContactDraft('')
+    } catch (err) {
+      console.error('Failed to send message', err)
+    } finally {
+      setContactSending(false)
+    }
+  }
 
   // Fetches the richer per-user payload (profile/KYC/activity) only when
   // the view modal is actually opened for someone — keeping it off the
@@ -632,9 +693,18 @@ export default function SubAdminPage() {
                           </div>
                         )}
                       </div>
-                      {entry.status==='pending'&&(
+                      {entry.status==='pending'&&(<>
+                        <label onClick={e=>e.stopPropagation()}
+                          style={{display:'flex',alignItems:'flex-start',gap:'8px',marginBottom:'12px',cursor:'pointer'}}>
+                          <input type="checkbox" checked={!!kycVerifiedChecks[entry.id]}
+                            onChange={e=>setKycVerifiedChecks(prev=>({...prev,[entry.id]:e.target.checked}))}
+                            style={{marginTop:'2px',cursor:'pointer'}}/>
+                          <span style={{fontSize:'12px',color:'#5C554D',lineHeight:1.4}}>
+                            I have checked the details and documents of this person, verified their identity, and take accountability for this decision.
+                          </span>
+                        </label>
                         <div style={{display:'flex',gap:'10px'}}>
-                          <button onClick={async e=>{
+                          <button disabled={!kycVerifiedChecks[entry.id]} onClick={async e=>{
                             e.stopPropagation()
                             try {
                               await api.patch(`/auth/kyc/${entry.id}/review/`, { status: 'approved' })
@@ -644,7 +714,9 @@ export default function SubAdminPage() {
                               alert('Failed to approve')
                             }
                             }}
-                            style={{flex:1,height:'38px',borderRadius:'9px',border:'none',cursor:'pointer',
+                            style={{flex:1,height:'38px',borderRadius:'9px',border:'none',
+                              cursor:kycVerifiedChecks[entry.id]?'pointer':'not-allowed',
+                              opacity:kycVerifiedChecks[entry.id]?1:0.45,
                               background:'linear-gradient(135deg,#155534,#16a34a)',color:'#86efac',
                               fontSize:'13px',fontWeight:500,fontFamily:"'Jost',sans-serif"}}>✓ Approve</button>
                           <button onClick={async e=>{
@@ -661,7 +733,7 @@ export default function SubAdminPage() {
                               background:'rgba(220,38,38,0.08)',color:'#fca5a5',
                               fontSize:'13px',fontFamily:"'Jost',sans-serif"}}>✕ Reject</button>
                         </div>
-                      )}
+                      </>)}
                     </div>
                   )}
                 </div>
@@ -694,6 +766,9 @@ export default function SubAdminPage() {
             <div style={{display:'flex',flexDirection:'column',gap:'10px'}}>
               {visibleReports.map((r,idx)=>{
                 const busy = reportActionLoading === r.id
+                const reportedUser = users.find(u => u.id === r.reported_id)
+                const userBusy = reportedUser ? userActionLoading === reportedUser.id : false
+                const isVendorReport = r.reported_role === 'agent'
                 return (
                 <div key={r.id} className="stagger-item hover-lift" style={{animationDelay:`${Math.min(idx,10)*35}ms`,
                   background:'rgba(255,255,255,0.72)',border:'1px solid rgba(101,29,50,0.12)',borderRadius:'14px',padding:'18px 20px'}}>
@@ -708,6 +783,11 @@ export default function SubAdminPage() {
                         </span>
                         <span style={{fontSize:'11px',color:'#5C554D'}}>({r.reported_email})</span>
                         <Pill label={r.status} color={reportStatusColor[r.status] ?? reportStatusColor.open} bg={reportStatusBg[r.status] ?? reportStatusBg.open}/>
+                        {reportedUser && (
+                          <Pill label={reportedUser.is_active ? 'active' : 'suspended'}
+                            color={reportedUser.is_active ? 'rgba(34,197,94,0.8)' : 'rgba(220,38,38,0.8)'}
+                            bg={reportedUser.is_active ? 'rgba(34,197,94,0.06)' : 'rgba(220,38,38,0.06)'}/>
+                        )}
                       </div>
                       <p style={{fontSize:'13px',color:'#5C554D',marginBottom:'4px',lineHeight:1.5}}>
                         <strong>{REASON_LABELS[r.reason] ?? r.reason}</strong>
@@ -717,8 +797,8 @@ export default function SubAdminPage() {
                         Reported by <strong style={{color:'#651D32'}}>{r.reporter}</strong> ({r.reporter_email}) · {formatDate(r.created_at)}
                       </p>
                     </div>
-                    {r.status==='open'&&(
-                      <div style={{display:'flex',gap:'6px',flexShrink:0}}>
+                    <div style={{display:'flex',gap:'6px',flexShrink:0,flexWrap:'wrap',justifyContent:'flex-end',maxWidth:'220px'}}>
+                      {r.status==='open'&&(<>
                         <button disabled={busy} onClick={()=>handleReportAction(r.id,'actioned')}
                           style={{padding:'6px 12px',borderRadius:'8px',fontSize:'11px',cursor:busy?'wait':'pointer',fontFamily:"'Jost',sans-serif",
                             opacity:busy?0.5:1,background:'rgba(34,197,94,0.1)',border:'1px solid rgba(34,197,94,0.3)',color:'#16a34a'}}>
@@ -729,8 +809,32 @@ export default function SubAdminPage() {
                             opacity:busy?0.5:1,background:'rgba(255,255,255,0.86)',border:'1px solid rgba(101,29,50,0.2)',color:'#5C554D'}}>
                           Dismiss
                         </button>
-                      </div>
-                    )}
+                      </>)}
+                      {isVendorReport && (
+                        <button onClick={()=>openContact({ id: r.reporter_id, name: r.reporter, email: r.reporter_email })}
+                          style={{padding:'6px 12px',borderRadius:'8px',fontSize:'11px',cursor:'pointer',fontFamily:"'Jost',sans-serif",
+                            background:'rgba(101,29,50,0.06)',border:'1px solid rgba(101,29,50,0.2)',color:'#651D32'}}>
+                          💬 Contact User
+                        </button>
+                      )}
+                      {isVendorReport && (
+                        <button onClick={()=>openContact({ id: r.reported_id, name: r.reported, email: r.reported_email })}
+                          style={{padding:'6px 12px',borderRadius:'8px',fontSize:'11px',cursor:'pointer',fontFamily:"'Jost',sans-serif",
+                            background:'rgba(101,29,50,0.06)',border:'1px solid rgba(101,29,50,0.2)',color:'#651D32'}}>
+                          💬 Contact Vendor
+                        </button>
+                      )}
+                      {reportedUser && (
+                        <button disabled={userBusy} onClick={()=>reportedUser.is_active ? setSuspendTarget(reportedUser) : handleSuspendReinstate(reportedUser)}
+                          style={{padding:'6px 12px',borderRadius:'8px',fontSize:'11px',cursor:userBusy?'wait':'pointer',fontFamily:"'Jost',sans-serif",
+                            opacity:userBusy?0.5:1,
+                            background:reportedUser.is_active?'rgba(220,38,38,0.08)':'rgba(34,197,94,0.08)',
+                            border:`1px solid ${reportedUser.is_active?'rgba(220,38,38,0.25)':'rgba(34,197,94,0.25)'}`,
+                            color:reportedUser.is_active?'#dc2626':'#16a34a'}}>
+                          {reportedUser.is_active ? 'Suspend' : 'Reinstate'}
+                        </button>
+                      )}
+                    </div>
                   </div>
                 </div>
               )})}
@@ -758,7 +862,6 @@ export default function SubAdminPage() {
                 <tbody>
                   {visibleUsers.map((u,i)=>{
                     const fullName = `${u.first_name} ${u.last_name}`.trim() || u.email
-                    const busy = userActionLoading === u.id
                     return (
                     <tr key={u.id} className="stagger-item" style={{animationDelay:`${Math.min(i,12)*30}ms`,
                       borderBottom:'1px solid rgba(101,29,50,0.08)',
@@ -797,14 +900,6 @@ export default function SubAdminPage() {
                           <button onClick={()=>setViewUser(u)}
                             style={{padding:'4px 10px',borderRadius:'6px',fontSize:'10px',cursor:'pointer',fontFamily:"'Jost',sans-serif",
                             background:'rgba(255,255,255,0.86)',border:'1px solid rgba(101,29,50,0.2)',color:'#5C554D'}}>View</button>
-                          <button disabled={busy} onClick={()=>u.is_active ? setSuspendTarget(u) : handleSuspendReinstate(u)}
-                            style={{padding:'4px 10px',borderRadius:'6px',fontSize:'10px',cursor:busy?'wait':'pointer',fontFamily:"'Jost',sans-serif",
-                            opacity:busy?0.5:1,
-                            background:u.is_active?'rgba(220,38,38,0.08)':'rgba(34,197,94,0.08)',
-                            border:`1px solid ${u.is_active?'rgba(220,38,38,0.25)':'rgba(34,197,94,0.25)'}`,
-                            color:u.is_active?'#fca5a5':'#86efac'}}>
-                            {u.is_active ? 'Suspend' : 'Reinstate'}
-                          </button>
                         </div>
                       </td>
                     </tr>
@@ -970,41 +1065,6 @@ export default function SubAdminPage() {
               <div style={{fontSize:'12px',color:'#5C554D',padding:'8px 0'}}>Loading more details…</div>
             )}
 
-            {/* ── Matchmaking profile ── */}
-            {viewUserDetail?.profile && (
-              <>
-                <div style={{fontSize:'11px',letterSpacing:'0.1em',textTransform:'uppercase',color:'#9f7d3f',fontWeight:600,margin:'16px 0 10px'}}>
-                  Profile
-                </div>
-                <div style={{display:'flex',flexDirection:'column',gap:'10px',marginBottom:'18px'}}>
-                  {([
-                    ['Age', viewUserDetail.profile.age ? `${viewUserDetail.profile.age} yrs` : '—'],
-                    ['Gender', viewUserDetail.profile.gender || '—'],
-                    ['District', viewUserDetail.profile.district || '—'],
-                    ['Province', viewUserDetail.profile.province || '—'],
-                    ['Religion', viewUserDetail.profile.religion || '—'],
-                    ['Caste', viewUserDetail.profile.caste || '—'],
-                    ['Education', viewUserDetail.profile.education_level || '—'],
-                    ['Profession', viewUserDetail.profile.profession_title || '—'],
-                    ['Height', viewUserDetail.profile.height_cm ? `${viewUserDetail.profile.height_cm} cm` : '—'],
-                    ['Civil status', viewUserDetail.profile.civil_status || '—'],
-                    ['Family background', viewUserDetail.profile.family_background || '—'],
-                    ['Profile completion', `${viewUserDetail.profile.profile_completion_pct}%`],
-                  ] as const).map(([label, val])=>(
-                    <div key={label} style={{display:'flex',justifyContent:'space-between',fontSize:'13px'}}>
-                      <span style={{color:'#5C554D'}}>{label}</span>
-                      <span style={{color:'#2E2B2B',fontWeight:500}}>{val}</span>
-                    </div>
-                  ))}
-                  {viewUserDetail.profile.bio && (
-                    <div style={{fontSize:'12px',color:'#5C554D',fontStyle:'italic',marginTop:'4px'}}>
-                      "{viewUserDetail.profile.bio}"
-                    </div>
-                  )}
-                </div>
-              </>
-            )}
-
             {/* ── KYC ── */}
             {viewUserDetail?.kyc && (
               <>
@@ -1143,9 +1203,9 @@ export default function SubAdminPage() {
             <div style={{display:'flex',flexDirection:'column',gap:'8px',marginBottom:'18px'}}>
               {[
                 ['Role', viewKyc.role],
-                ['Phone', viewKyc.phone || '—'],
                 ['Date of birth', viewKyc.dob || '—'],
                 ['Age', viewKyc.age ?? '—'],
+                ['Gender', viewKyc.profile?.gender || '—'],
               ].map(([label, val])=>(
                 <div key={String(label)} style={{display:'flex',justifyContent:'space-between',fontSize:'13px'}}>
                   <span style={{color:'#5C554D'}}>{label}</span>
@@ -1153,35 +1213,6 @@ export default function SubAdminPage() {
                 </div>
               ))}
             </div>
-
-            {viewKyc.profile && (
-              <>
-                <p style={{fontSize:'11px',color:'#5C554D',marginBottom:'8px',letterSpacing:'0.1em',textTransform:'uppercase'}}>Matchmaking profile</p>
-                <div style={{display:'flex',flexDirection:'column',gap:'8px',marginBottom:'18px'}}>
-                  {[
-                    ['Gender', viewKyc.profile.gender],
-                    ['District', viewKyc.profile.district],
-                    ['Province', viewKyc.profile.province],
-                    ['Religion', viewKyc.profile.religion],
-                    ['Caste', viewKyc.profile.caste],
-                    ['Family background', viewKyc.profile.family_background],
-                    ['Profession', viewKyc.profile.profession_title],
-                    ['Civil status', viewKyc.profile.civil_status],
-                  ].filter(([, v])=>v).map(([label, val])=>(
-                    <div key={String(label)} style={{display:'flex',justifyContent:'space-between',fontSize:'13px'}}>
-                      <span style={{color:'#5C554D'}}>{label}</span>
-                      <span style={{color:'#2E2B2B',fontWeight:500}}>{val}</span>
-                    </div>
-                  ))}
-                  {viewKyc.profile.bio && (
-                    <div style={{fontSize:'12px',color:'#5C554D',fontStyle:'italic',marginTop:'4px',
-                      background:'rgba(101,29,50,0.05)',borderRadius:'8px',padding:'8px 10px'}}>
-                      &ldquo;{viewKyc.profile.bio}&rdquo;
-                    </div>
-                  )}
-                </div>
-              </>
-            )}
 
             <p style={{fontSize:'11px',color:'#5C554D',marginBottom:'8px',letterSpacing:'0.1em',textTransform:'uppercase'}}>KYC document</p>
             <div style={{display:'flex',flexDirection:'column',gap:'6px',fontSize:'13px',marginBottom:'14px'}}>
@@ -1215,6 +1246,64 @@ export default function SubAdminPage() {
                 No file attached to this submission.
               </div>
             )}
+          </div>
+        </div>
+      )}
+
+      {/* ── CONTACT (SUPPORT CHAT) MODAL ── */}
+      {contactTarget && (
+        <div onClick={()=>setContactTarget(null)} className="fade-in" style={{position:'fixed',inset:0,background:'rgba(46,43,43,0.45)',
+          backdropFilter:'blur(4px)',display:'flex',alignItems:'center',justifyContent:'center',zIndex:200,padding:'20px'}}>
+          <div onClick={e=>e.stopPropagation()} className="scale-in" style={{width:'440px',maxWidth:'90vw',height:'560px',maxHeight:'85vh',
+            display:'flex',flexDirection:'column',
+            background:'linear-gradient(145deg, rgba(255,255,255,0.98) 0%, rgba(244,241,234,0.98) 100%)',border:'1px solid rgba(101,29,50,0.2)',
+            borderRadius:'16px',padding:'20px',boxShadow:'0 24px 70px rgba(101,29,50,0.22)'}}>
+            <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',marginBottom:'12px'}}>
+              <div>
+                <div style={{fontFamily:"'Cormorant Garamond',serif",fontSize:'18px',color:'#651D32'}}>{contactTarget.name}</div>
+                <div style={{fontSize:'11px',color:'#5C554D'}}>{contactTarget.email}</div>
+              </div>
+              <button onClick={()=>setContactTarget(null)}
+                style={{border:'none',background:'rgba(101,29,50,0.08)',borderRadius:'8px',width:'28px',height:'28px',
+                  cursor:'pointer',color:'#651D32',fontSize:'14px'}}>✕</button>
+            </div>
+            <div className="gold-rule" style={{marginBottom:'12px'}}/>
+
+            <div style={{flex:1,overflowY:'auto',display:'flex',flexDirection:'column',gap:'8px',
+              padding:'8px',background:'rgba(101,29,50,0.03)',borderRadius:'10px'}}>
+              {contactLoading ? (
+                <div style={{margin:'auto',fontSize:'12px',color:'#5C554D'}}>Starting conversation…</div>
+              ) : contactMessages.length === 0 ? (
+                <div style={{margin:'auto',fontSize:'12px',color:'#5C554D',textAlign:'center'}}>
+                  No messages yet. Say hello to start the conversation.
+                </div>
+              ) : contactMessages.map((m:any)=>{
+                const mine = myUserId != null && String(m.sender_id) === String(myUserId)
+                return (
+                  <div key={m.id} style={{display:'flex',justifyContent:mine?'flex-end':'flex-start'}}>
+                    <div style={{maxWidth:'75%',padding:'8px 12px',borderRadius:'12px',fontSize:'13px',
+                      background:mine?'#651D32':'#fff',color:mine?'#fff':'#2E2B2B',
+                      border:mine?'none':'1px solid rgba(101,29,50,0.12)'}}>
+                      {m.content}
+                    </div>
+                  </div>
+                )
+              })}
+            </div>
+
+            <div style={{display:'flex',gap:'8px',marginTop:'12px'}}>
+              <input value={contactDraft} onChange={e=>setContactDraft(e.target.value)}
+                onKeyDown={e=>e.key==='Enter' && handleContactSend()}
+                placeholder="Type a message…" disabled={contactLoading || !contactConvoId}
+                style={{flex:1,height:'40px',padding:'0 14px',borderRadius:'10px',
+                  border:'1px solid rgba(101,29,50,0.2)',color:'#2E2B2B',fontSize:'13px',
+                  fontFamily:"'Jost',sans-serif",outline:'none'}}/>
+              <button onClick={handleContactSend} disabled={contactSending || !contactDraft.trim() || !contactConvoId}
+                style={{width:'40px',height:'40px',borderRadius:'10px',border:'none',cursor:'pointer',
+                  background:'#651D32',color:'#fff',fontSize:'14px',opacity:(contactSending||!contactDraft.trim())?0.5:1}}>
+                ➤
+              </button>
+            </div>
           </div>
         </div>
       )}

@@ -6,10 +6,11 @@ import { useRouter } from "next/navigation";
 import { Eye, EyeOff } from "lucide-react";
 
 import { useAppState } from "@/app/proposal_consent/AppStateContext";
+import AuthLayout from "@/components/layout/AuthLayout";
 
 const TRIAL_EMAIL_KEY = "vv_trial_email";
 
-type Step = "register" | "claim_check" | "claim_preview";
+type Step = "register" | "sign_in" | "claim_check" | "claim_preview";
 
 const COUPLE_ROOM_ROUTE = "/proposal_consent/marriage_seeker/couple-room";
 
@@ -61,6 +62,13 @@ export default function CompleteRegistrationPage() {
   const [step, setStep] = useState<Step>("register");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+
+  // ── Sign-in step (shown right after account creation, before the
+  // KYC "under review" gate) ──
+  const [signInPassword, setSignInPassword] = useState("");
+  const [showSignInPassword, setShowSignInPassword] = useState(false);
+  const [signInError, setSignInError] = useState("");
+  const [signInLoading, setSignInLoading] = useState(false);
 
   const [email, setEmail] = useState("");
   const [form, setForm] = useState({
@@ -231,13 +239,51 @@ export default function CompleteRegistrationPage() {
         // know to retry from KycGate's resubmit flow.
       }
 
-      setStep("claim_check");
-      await checkTrialClaim(data.access);
+      // Registration itself already returns tokens (the account is
+      // technically logged in), but jumping straight to the "under
+      // review" gate reads as if signing up never happened. Show the
+      // familiar sign-in screen first — password pre-filled from what
+      // they just chose — so the account-creation moment reads clearly
+      // before the review gate takes over.
+      setSignInPassword(form.password);
+      setStep("sign_in");
     } catch (err) {
       console.error("Registration failed", err);
       setError("Network error — please try again.");
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleSignIn = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSignInError("");
+    setSignInLoading(true);
+    try {
+      const res = await fetch("http://127.0.0.1:8000/api/auth/login/", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, password: signInPassword }),
+      });
+      if (!res.ok) {
+        setSignInError("Incorrect email or password.");
+        return;
+      }
+      const data = await res.json();
+      // /auth/login/ (like /auth/register/) returns a flat token payload,
+      // not a `user` object — see the same note in marriage_seeker/chat.
+      // Persisting the tokens directly (as this page already does after
+      // register) is all that's needed to keep the session valid.
+      localStorage.setItem("access_token", data.access);
+      localStorage.setItem("refresh_token", data.refresh);
+
+      setStep("claim_check");
+      await checkTrialClaim(data.access);
+    } catch (err) {
+      console.error("Sign in failed", err);
+      setSignInError("Network error — please try again.");
+    } finally {
+      setSignInLoading(false);
     }
   };
 
@@ -288,6 +334,71 @@ export default function CompleteRegistrationPage() {
       setLoading(false);
     }
   };
+
+  if (step === "sign_in") {
+    return (
+      <AuthLayout quote="Thousands of Sri Lankan families trust us to find their perfect match.">
+        <div className="anim-fade-up" style={{ marginBottom: "28px" }}>
+          <div style={{ fontSize: "12px", letterSpacing: "0.16em", textTransform: "uppercase", color: "rgba(101,29,50,0.7)", marginBottom: "8px" }}>
+            Account created
+          </div>
+          <h1 className="display-title cream-text" style={{ fontSize: "40px", marginBottom: "6px" }}>
+            Sign <span className="gold-text italic">in</span>
+          </h1>
+          <p style={{ fontSize: "13px", color: "rgba(92,85,77,0.68)", fontWeight: 300 }}>
+            Your account was created — sign in to continue to Couple Room.
+          </p>
+        </div>
+
+        <form onSubmit={handleSignIn} noValidate>
+          <div className="anim-fade-up-1" style={{ marginBottom: "16px" }}>
+            <label className="field-label">Email address</label>
+            <input
+              type="email"
+              className="vv-input"
+              value={email}
+              disabled
+              style={{ background: "rgba(0,0,0,0.05)", cursor: "not-allowed" }}
+            />
+          </div>
+
+          <div className="anim-fade-up-2" style={{ marginBottom: "8px" }}>
+            <label className="field-label">Password</label>
+            <div style={{ position: "relative" }}>
+              <input
+                type={showSignInPassword ? "text" : "password"}
+                className="vv-input"
+                style={{ paddingRight: "48px" }}
+                value={signInPassword}
+                onChange={(e) => setSignInPassword(e.target.value)}
+                required
+                autoFocus
+              />
+              <button
+                type="button"
+                onClick={() => setShowSignInPassword((v) => !v)}
+                style={{ position: "absolute", right: "14px", top: "50%", transform: "translateY(-50%)", background: "none", border: "none", cursor: "pointer", color: "rgba(101,29,50,0.6)", fontSize: "16px" }}
+              >
+                {showSignInPassword ? "👁️" : "🙈"}
+              </button>
+            </div>
+          </div>
+
+          {signInError && (
+            <div className="anim-scale-in" style={{ margin: "16px 0", padding: "12px 16px", borderRadius: "10px", fontSize: "13px", background: "rgba(220,38,38,0.1)", border: "1px solid rgba(220,38,38,0.3)", color: "#fca5a5" }}>
+              {signInError}
+            </div>
+          )}
+
+          <div className="anim-fade-up-3" style={{ marginTop: "20px" }}>
+            <button type="submit" disabled={signInLoading} className="btn-gold">
+              {signInLoading ? "Signing in..." : "Sign In →"}
+            </button>
+          </div>
+        </form>
+      </AuthLayout>
+    );
+  }
 
   if (step === "claim_check") {
     return (

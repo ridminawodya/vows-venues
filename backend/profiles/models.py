@@ -180,7 +180,17 @@ class MatchInterest(models.Model):
         'payments.Payment', null=True, blank=True, on_delete=models.SET_NULL,
         related_name='unlocked_interest'
     )
- 
+
+    # Mutual "reveal full profile" gate — separate from contact_unlocked
+    # (paid chat access) and separate from wedding.CoupleProfile (marriage
+    # confirmation). Either side can flip their own flag on any time after
+    # chat is unlocked; the profile (real name/photo, exact age/location/
+    # profession instead of anonymized ranges) only reveals in Couple Room
+    # once BOTH flags are set — same mutual-consent shape as CoupleProfile's
+    # propose/confirm, just an earlier, lighter-weight gate.
+    initiator_wants_reveal = models.BooleanField(default=False)
+    target_wants_reveal = models.BooleanField(default=False)
+
     created_at = models.DateTimeField(auto_now_add=True)
     responded_at = models.DateTimeField(null=True, blank=True)
  
@@ -206,4 +216,12 @@ class MatchInterest(models.Model):
         """Contact details + chat unlock as soon as it's mutual, OR the
         initiator pays to unlock early without waiting on a response."""
         return self.mutual or (self.photo_unlocked and self.status not in ('declined', 'withdrawn'))
+
+    @property
+    def profile_revealed(self) -> bool:
+        """True once BOTH sides have asked to reveal the full profile —
+        this is what actually shows the real name/photo/exact age/location
+        in Couple Room (see couple-room's anonymized display), independent
+        of contact_unlocked which only gates chat/phone/email."""
+        return self.initiator_wants_reveal and self.target_wants_reveal
  

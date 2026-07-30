@@ -145,6 +145,12 @@ export function useMatchInterface(onChatUnlocked?: () => void) {
   const [isFullProfileModalOpen, setIsFullProfileModalOpen] = useState(false);
   const [isProfileHidden, setIsProfileHidden] = useState(false);
   const [showPhotoPayment, setShowPhotoPayment] = useState(false);
+  // True once the target has paired up with someone else after we sent
+  // interest but before we paid — the interest is already withdrawn
+  // server-side at that point, but we hold on the "match no longer
+  // available" state and let the person explicitly ask for a new one,
+  // instead of silently swapping the card out from under them.
+  const [matchUnavailable, setMatchUnavailable] = useState(false);
 
   const proposalStatus: ProposalStatus = interest ? mapStatus(interest) : "pending";
   const photoUnlocked = !!interest?.photo_unlocked;
@@ -261,7 +267,46 @@ export function useMatchInterface(onChatUnlocked?: () => void) {
     }
   };
 
+  const handleFindNewMatch = async () => {
+    setMatchUnavailable(false);
+    setCard(null);
+    try {
+      const cards = await fetchCards();
+      if (cards.length > 0) {
+        setCard(cards[0]);
+      } else {
+        setIsProfileHidden(true);
+      }
+    } catch (err) {
+      console.warn("Failed to load next candidate:", err);
+    }
+  };
+
   const renderMatchInterface = () => {
+    if (matchUnavailable) {
+      return (
+        <div className="flex flex-col items-center justify-center min-h-[420px] text-center animate-in fade-in duration-300">
+          <div className="relative w-24 h-24 mb-6">
+            <div className="absolute inset-2 rounded-full bg-[#651D32]/5 flex items-center justify-center">
+              <Heart className="w-8 h-8 text-[#651D32]/40" />
+            </div>
+          </div>
+          <h2 className="text-2xl font-black text-zinc-800 mb-2">Match No Longer Available</h2>
+          <p className="text-zinc-500 text-sm mb-8 max-w-xs">
+            This member has paired up with someone else in the meantime.
+          </p>
+          <button
+            onClick={handleFindNewMatch}
+            className="px-8 py-3 bg-gradient-to-r from-[#7A2740] to-[#651D32] text-white font-bold text-sm rounded-2xl shadow-lg hover:shadow-[#651D32]/30 hover:shadow-xl transition-all"
+          >
+            <span className="flex items-center gap-2">
+              <Sparkles className="w-4 h-4" /> Find New Match
+            </span>
+          </button>
+        </div>
+      );
+    }
+
     if (isProfileHidden) {
       return (
         <div className="flex flex-col items-center justify-center min-h-[420px] text-center animate-in fade-in duration-300">
@@ -341,9 +386,11 @@ export function useMatchInterface(onChatUnlocked?: () => void) {
 
             if (message === "One of you is already exclusively matched with someone else") {
               // The target paired up with someone else after we sent this
-              // interest — it's a dead end, so withdraw it automatically and
-              // pull a fresh candidate instead of leaving a pay button that
-              // will 403 forever.
+              // interest — it's a dead end, so withdraw it (still automatic,
+              // there's nothing to keep) but stop short of picking a new
+              // candidate ourselves; show "match no longer available" and
+              // let the person explicitly ask for a new one instead of the
+              // card silently changing under them.
               stopPolling();
               try {
                 await withdrawInterest(interest.id);
@@ -351,17 +398,11 @@ export function useMatchInterface(onChatUnlocked?: () => void) {
                 console.error("Failed to auto-withdraw stale interest", withdrawErr);
               }
               setInterest(null);
-              setCard(null);
+              setMatchUnavailable(true);
               triggerNotification(
                 "Match No Longer Available",
-                "This member has matched with someone else. Here's a new candidate."
+                "This member has matched with someone else."
               );
-              try {
-                const cards = await fetchCards();
-                if (cards.length > 0) setCard(cards[0]);
-              } catch (fetchErr) {
-                console.warn("Failed to load next candidate:", fetchErr);
-              }
               return;
             }
 

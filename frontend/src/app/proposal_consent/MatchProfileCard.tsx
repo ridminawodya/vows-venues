@@ -5,7 +5,6 @@ import {
   Heart,
   Sparkles,
   MapPin,
-  BookOpen,
   Briefcase,
   Ruler,
   Crown,
@@ -19,6 +18,7 @@ import {
   Check,
   X,
   MessageCircle,
+  Users,
 } from "lucide-react";
 
 // ─── Types ───────────────────────────────────────────────────────────────────
@@ -38,6 +38,7 @@ export interface MatchProfile {
   educationLevel: string;
   religion: string;
   heightRange: string;
+  familyValues: string;
   interests: string[];
   compatibility: number;
   compatibilityBreakdown: Record<string, number> | { dealbreaker_failed: true } | null;
@@ -77,7 +78,7 @@ interface MatchProfileCardProps {
 const TONE = {
   age: "#8A4258",
   province: "#651D32",
-  education: "#9B7D3F",
+  family: "#9B7D3F",
   religion: "#7A2740",
   career: "#C6A15B",
   height: "#4E1626",
@@ -262,7 +263,7 @@ export default function MatchProfileCard({
                 Anonymous Match
               </h3>
               <p className="text-xs text-white/70 mt-1.5 font-medium">
-                {profile.professionCategory || "Profession not shared"}
+                {profile.profession || "Profession not shared"}
               </p>
             </div>
 
@@ -298,10 +299,10 @@ export default function MatchProfileCard({
             <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">
               <AttrChip icon={Sparkles} label="Age Range" value={profile.ageRange} tone={TONE.age} />
               <AttrChip icon={MapPin} label="Province" value={profile.province} tone={TONE.province} />
-              <AttrChip icon={BookOpen} label="Education" value={profile.educationLevel} tone={TONE.education} />
               <AttrChip icon={Heart} label="Religion" value={profile.religion} tone={TONE.religion} />
-              <AttrChip icon={Briefcase} label="Career" value={profile.professionCategory} tone={TONE.career} />
+              <AttrChip icon={Briefcase} label="Career" value={profile.profession} tone={TONE.career} />
               <AttrChip icon={Ruler} label="Height Range" value={profile.heightRange} tone={TONE.height} />
+              <AttrChip icon={Users} label="Family Background" value={profile.familyValues} tone={TONE.family} />
             </div>
 
             {/* Compatibility breakdown — shows WHY the % is what it is,
