@@ -6,9 +6,18 @@ import VendorSidebar from "../../VendorSidebar";
 import { listEngagements, Engagement } from "@/lib/engagementApi";
 import { ENGAGEMENT_STATUS_META } from "@/lib/engagementStatus";
 
+type TabKey = "all" | "requested" | "in_progress";
+
+const TABS: { key: TabKey; label: string }[] = [
+  { key: "all", label: "All" },
+  { key: "requested", label: "Awaiting Offer" },
+  { key: "in_progress", label: "In Progress" },
+];
+
 export default function VendorEngagementsPage() {
   const [engagements, setEngagements] = useState<Engagement[]>([]);
   const [loading, setLoading] = useState(true);
+  const [activeTab, setActiveTab] = useState<TabKey>("all");
 
   useEffect(() => {
     listEngagements()
@@ -16,6 +25,8 @@ export default function VendorEngagementsPage() {
       .catch((err) => console.error("Failed to load engagements", err))
       .finally(() => setLoading(false));
   }, []);
+
+  const filteredEngagements = activeTab === "all" ? engagements : engagements.filter((e) => e.status === activeTab);
 
   return (
     <div className="flex">
@@ -26,15 +37,40 @@ export default function VendorEngagementsPage() {
           <p className="vv-text-muted mt-2">Couples who've requested your packages — offers, milestones, and payments.</p>
         </div>
 
+        <div className="flex items-center gap-2 mb-6">
+          {TABS.map((tab) => {
+            const isActive = activeTab === tab.key;
+            const count = tab.key === "all" ? engagements.length : engagements.filter((e) => e.status === tab.key).length;
+            return (
+              <button
+                key={tab.key}
+                onClick={() => setActiveTab(tab.key)}
+                className="px-4 py-2 rounded-full text-sm font-bold transition-colors"
+                style={
+                  isActive
+                    ? { background: "var(--gold)", color: "#1a1a1a" }
+                    : { background: "rgba(255,255,255,0.06)", color: "var(--text-muted, #9ca3af)" }
+                }
+              >
+                {tab.label} ({count})
+              </button>
+            );
+          })}
+        </div>
+
         {loading ? (
           <p className="vv-text-muted">Loading…</p>
-        ) : engagements.length === 0 ? (
+        ) : filteredEngagements.length === 0 ? (
           <div className="vv-card p-8">
-            <p className="vv-text-muted">No requests yet — you&apos;ll appear here once a couple requests one of your packages.</p>
+            <p className="vv-text-muted">
+              {engagements.length === 0
+                ? "No requests yet — you'll appear here once a couple requests one of your packages."
+                : "No engagements in this tab."}
+            </p>
           </div>
         ) : (
           <div className="space-y-5">
-            {engagements.map((e) => {
+            {filteredEngagements.map((e) => {
               const done = e.milestones.filter((m) => m.status === "done").length;
               const statusMeta = ENGAGEMENT_STATUS_META[e.status];
               return (
