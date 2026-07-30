@@ -456,10 +456,18 @@ export default function CoupleRoomPage() {
               >
                 <div className="flex items-center gap-3">
                   <div
-                    className="w-14 h-14 rounded-2xl flex items-center justify-center"
+                    className="w-14 h-14 rounded-2xl flex items-center justify-center overflow-hidden flex-shrink-0"
                     style={{ background: "var(--purple)" }}
                   >
-                    <Heart className="w-6 h-6 text-white" />
+                    {card?.photo ? (
+                      <img
+                        src={card.photo}
+                        alt=""
+                        className="w-full h-full object-cover"
+                      />
+                    ) : (
+                      <Heart className="w-6 h-6 text-white" />
+                    )}
                   </div>
                   <div className="min-w-0">
                     <p className="font-black truncate" style={{ color: "var(--text-primary)" }}>
@@ -704,9 +712,25 @@ export default function CoupleRoomPage() {
               style={{ background: "var(--bg-input)" }}
             >
               <div className="p-4 border-b border-white/10 flex items-center justify-between">
-                <p className="font-bold" style={{ color: "var(--text-primary)" }}>
-                  {card?.full_name || "Anonymous Match"}
-                </p>
+                <div className="flex items-center gap-2.5">
+                  <div
+                    className="w-8 h-8 rounded-full flex items-center justify-center overflow-hidden flex-shrink-0"
+                    style={{ background: "var(--purple)" }}
+                  >
+                    {card?.photo ? (
+                      <img
+                        src={card.photo}
+                        alt=""
+                        className="w-full h-full object-cover"
+                      />
+                    ) : (
+                      <Heart className="w-3.5 h-3.5 text-white" />
+                    )}
+                  </div>
+                  <p className="font-bold" style={{ color: "var(--text-primary)" }}>
+                    {card?.full_name || "Anonymous Match"}
+                  </p>
+                </div>
                 <span
                   className="text-[10px] font-bold px-2 py-1 rounded-full flex items-center gap-1"
                   style={{ background: "var(--bg-card)", color: "var(--text-faint)" }}

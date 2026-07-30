@@ -193,6 +193,7 @@ class MatchCardSerializer(serializers.ModelSerializer):
     # once chat/contact is paid for. Everything else on this serializer
     # (age, district, profession, bio, etc.) is fair game at any stage.
     full_name = serializers.SerializerMethodField()
+    photo = serializers.SerializerMethodField()
 
     class Meta:
         model = Profile
@@ -201,7 +202,7 @@ class MatchCardSerializer(serializers.ModelSerializer):
             'education_level', 'religion', 'height_range', 'profession',
             'profession_category', 'interests', 'compatibility', 'compatibility_breakdown',
             'is_kyc_verified', 'biography', 'family_background',
-            'expectations', 'phone', 'email',
+            'expectations', 'phone', 'email', 'photo',
         ]
  
     def get_age_range(self, obj):
@@ -307,3 +308,13 @@ class MatchCardSerializer(serializers.ModelSerializer):
         # confirmed couple already knows who they're chatting with.
         interest = self._my_interest(obj)
         return obj.full_name if (interest and interest.contact_unlocked) else None
+
+    def get_photo(self, obj):
+        # Photo has its own paid unlock step (photo_unlocked) ahead of full
+        # contact_unlocked — see MatchInterestPayPhotoView — but a couple
+        # who went straight to contact_unlocked (e.g. mutual accept) should
+        # also see it rather than staying stuck behind a separate paywall.
+        interest = self._my_interest(obj)
+        if interest and (interest.photo_unlocked or interest.contact_unlocked):
+            return obj.photo or None
+        return None

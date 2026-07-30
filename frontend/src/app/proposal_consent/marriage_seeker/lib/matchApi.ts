@@ -28,6 +28,9 @@ export interface MatchCard {
   expectations: string;
   phone: string | null;
   email: string | null;
+  // Data URL — gated server-side by photo_unlocked/contact_unlocked; null
+  // until then, same as full_name/phone/email above.
+  photo: string | null;
 }
 
 export interface MatchInterestDTO {
