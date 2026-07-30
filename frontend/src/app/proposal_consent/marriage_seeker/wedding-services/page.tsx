@@ -4,7 +4,7 @@ import React, { useEffect, useMemo, useState, useCallback } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { Lock, CheckCircle2, Clock, Sparkles, ArrowRight, AlertTriangle, Heart, Send, FileText, ShieldAlert, Handshake } from "lucide-react";
+import { Lock, CheckCircle2, Clock, Sparkles, ArrowRight, AlertTriangle, Heart, Send, FileText, ShieldAlert, Handshake, X } from "lucide-react";
 
 import { useAppState } from "../../AppStateContext";
 import {
@@ -26,7 +26,7 @@ import {
 } from "../lib/weddingApi";
 import { requestPackage, getHeldPackageIds, listEngagements, Engagement } from "@/lib/engagementApi";
 import { ENGAGEMENT_STATUS_META } from "@/lib/engagementStatus";
-import { WEDDING_ONLY_REQUEST_KEY } from "./WeddingServicesForm";
+import WeddingServicesForm, { WEDDING_ONLY_REQUEST_KEY } from "./WeddingServicesForm";
 import PartnerCard from "./PartnerCard";
 
 type Field = CategoryPreferenceField;
@@ -933,6 +933,15 @@ export default function WeddingServicesPage() {
   >(null);
   const [packageSearchLoading, setPackageSearchLoading] = useState(false);
 
+  // Greets the couple with exactly one next step each time they land here:
+  // no partner yet → invite prompt; partner confirmed but no requirements
+  // submitted yet → the form. Checked once per fresh page load (not on
+  // every state change) so dismissing one doesn't make it reappear
+  // mid-session as other data refreshes.
+  const [showPartnerPopup, setShowPartnerPopup] = useState(false);
+  const [showFormPopup, setShowFormPopup] = useState(false);
+  const [hasCheckedPopups, setHasCheckedPopups] = useState(false);
+
   const loadData = useCallback(async () => {
     setLoading(true);
     try {
@@ -970,6 +979,16 @@ export default function WeddingServicesPage() {
   useEffect(() => {
     loadData();
   }, [loadData]);
+
+  useEffect(() => {
+    if (loading || hasCheckedPopups || !status) return;
+    setHasCheckedPopups(true);
+    if (!status.has_couple) {
+      setShowPartnerPopup(true);
+    } else if (!status.has_submitted_request && !soloRequest) {
+      setShowFormPopup(true);
+    }
+  }, [loading, status, soloRequest, hasCheckedPopups]);
 
   const handleSavePreference = async (categoryId: string, choices: Choices) => {
     if (!status?.has_couple) {
@@ -1402,6 +1421,58 @@ export default function WeddingServicesPage() {
             error={saveError}
           />
         )
+      )}
+
+      {/* No partner yet — greet with an inviting prompt instead of leaving
+          them to notice the inline "My Partner" card on their own. */}
+      {showPartnerPopup && (
+        <div className="fixed inset-0 z-[70] flex items-center justify-center p-4 overflow-y-auto"
+             style={{ background: "rgba(0,0,0,0.75)" }} onClick={() => setShowPartnerPopup(false)}>
+          <div className="relative w-full max-w-md my-8" onClick={(e) => e.stopPropagation()}>
+            <div className="absolute -inset-3 rounded-[2rem] opacity-70 blur-2xl pointer-events-none"
+                 style={{ background: "linear-gradient(135deg,var(--gold),#8b2a47)" }} />
+            <div className="relative rounded-3xl border p-6" style={{ background: "var(--bg-card)", borderColor: "rgba(198,161,91,0.3)" }}>
+              <button onClick={() => setShowPartnerPopup(false)}
+                      className="absolute top-4 right-4 p-1 rounded-full transition hover:bg-white/5"
+                      style={{ color: "var(--text-faint)" }}>
+                <X className="w-5 h-5" />
+              </button>
+              <div className="mb-5 text-center">
+                <div className="inline-flex items-center justify-center w-16 h-16 mb-3 rounded-2xl"
+                     style={{ background: "linear-gradient(135deg,#651D32,#8b2a47)" }}>
+                  <Heart className="w-8 h-8 text-white" fill="currentColor" />
+                </div>
+                <h2 className="text-xl font-black" style={{ color: "var(--text-primary)" }}>Before we begin…</h2>
+                <p className="mt-1 text-sm" style={{ color: "var(--text-muted)" }}>
+                  Wedding Services is a two-person job — add your partner first so you can plan everything together.
+                </p>
+              </div>
+              <PartnerCard />
+              <button onClick={() => setShowPartnerPopup(false)}
+                      className="w-full mt-4 text-xs font-bold text-center transition hover:underline"
+                      style={{ color: "var(--text-faint)" }}>
+                I&apos;ll do this later
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Partner confirmed, requirements not submitted yet — pop the form
+          up directly instead of making them find the "Fill Requirements
+          Form" link themselves. */}
+      {showFormPopup && (
+        <div className="fixed inset-0 z-[70] flex items-center justify-center p-4 overflow-y-auto"
+             style={{ background: "rgba(0,0,0,0.75)" }} onClick={() => setShowFormPopup(false)}>
+          <div className="relative w-full max-w-3xl my-8" onClick={(e) => e.stopPropagation()}>
+            <button onClick={() => setShowFormPopup(false)}
+                    className="absolute z-10 p-2 text-white rounded-full -top-2 -right-2 transition hover:bg-black/70"
+                    style={{ background: "rgba(0,0,0,0.5)" }}>
+              <X className="w-5 h-5" />
+            </button>
+            <WeddingServicesForm onComplete={() => { setShowFormPopup(false); loadData(); }} />
+          </div>
+        </div>
       )}
     </>
   );

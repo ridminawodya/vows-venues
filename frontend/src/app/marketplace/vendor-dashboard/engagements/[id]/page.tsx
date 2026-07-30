@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
-import { CalendarClock, CheckCircle2, Clock, Heart, TrendingUp, Wallet, AlertTriangle, MessageSquarePlus, Check, X, Star } from "lucide-react";
+import { CalendarClock, CheckCircle2, Clock, Heart, TrendingUp, Wallet, AlertTriangle, MessageSquarePlus, Check, X, Star, Calendar } from "lucide-react";
 import VendorSidebar from "../../../VendorSidebar";
 import {
   getEngagement, completeMilestone, sendOffer, addChecklistItem, toggleChecklistItem, deleteChecklistItem, setChecklistComment,
@@ -261,6 +261,14 @@ export default function VendorEngagementDetailPage() {
               </div>
               <p className="vv-text-muted mt-1">
                 <span className="mr-1.5">{engagement.category.icon}</span>{engagement.category.label} — {engagement.package?.name}
+              </p>
+              <p className="mt-1.5 flex items-center gap-1.5 text-sm font-semibold" style={{ color: "var(--gold)" }}>
+                <Calendar className="w-3.5 h-3.5" />
+                {engagement.couple.wedding_date
+                  ? new Date(engagement.couple.wedding_date + "T00:00:00").toLocaleDateString("en-LK", {
+                      weekday: "long", day: "numeric", month: "long", year: "numeric",
+                    })
+                  : "Wedding date not set yet"}
               </p>
             </div>
           </div>

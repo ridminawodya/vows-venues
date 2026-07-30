@@ -1,7 +1,7 @@
 from rest_framework import serializers
 
 from vendors.models import ServiceAgent, ServicePackage, Review
-from wedding_services.models import Couple, ServiceCategory
+from wedding_services.models import Couple, ServiceCategory, WeddingEvent
 
 from .models import ChecklistItem, ChecklistRequest, Engagement, Milestone
 
@@ -13,16 +13,25 @@ def _full_name(user):
 class EngagementCoupleSerializer(serializers.ModelSerializer):
     partner_one_name = serializers.SerializerMethodField()
     partner_two_name = serializers.SerializerMethodField()
+    wedding_date = serializers.SerializerMethodField()
 
     class Meta:
         model = Couple
-        fields = ["id", "partner_one_name", "partner_two_name"]
+        fields = ["id", "partner_one_name", "partner_two_name", "wedding_date"]
 
     def get_partner_one_name(self, obj):
         return _full_name(obj.user_one)
 
     def get_partner_two_name(self, obj):
         return _full_name(obj.user_two)
+
+    def get_wedding_date(self, obj):
+        # Live lookup, not a copied/frozen value — reflects whatever the
+        # couple most recently saved via the requirement form (see
+        # wedding_services.WeddingEventViewSet.perform_create's upsert),
+        # so a vendor viewing an older engagement still sees the current date.
+        event = obj.wedding_events.filter(event_type="wedding").first()
+        return event.event_date if event else None
 
 
 class EngagementVendorSerializer(serializers.ModelSerializer):
