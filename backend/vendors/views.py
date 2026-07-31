@@ -213,24 +213,36 @@ class VendorDashboardStatsView(APIView):
     """
     GET /api/vendors/me/dashboard/
     Summary stats for the logged-in vendor's own dashboard overview.
-    "Bookings"/"revenue" are derived from confirmed proposals containing
-    this vendor's packages, since there's no separate booking model tied
-    to vendors.
+    "Bookings"/"pending requests"/"revenue" are derived from this vendor's
+    Engagement records (the real marketplace booking flow) and their linked
+    Payment ledger entries, mirroring engagements.views.AdminSummaryView's
+    status buckets but scoped to this vendor.
     """
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
-        from proposals.models import Proposal, ProposalItem
+        from django.db.models import Sum
+
+        from engagements.models import Engagement
+        from payments.models import Payment
 
         agent = _my_agent(request)
         if not agent:
             return Response({"detail": "No vendor profile is linked to this account."}, status=404)
 
-        items = ProposalItem.objects.filter(package__agent=agent)
-        confirmed_items = items.filter(proposal__status=Proposal.STATUS_CONFIRMED)
-        pending_items = items.filter(
-            proposal__status__in=[Proposal.STATUS_PENDING, Proposal.STATUS_UNDER_REVIEW]
-        )
+        engagements = Engagement.objects.filter(agent=agent)
+        pending_count = engagements.filter(
+            status__in=[Engagement.STATUS_REQUESTED, Engagement.STATUS_OFFERED, Engagement.STATUS_HELD],
+        ).count()
+        booked_count = engagements.filter(
+            status__in=[Engagement.STATUS_IN_PROGRESS, Engagement.STATUS_COMPLETED],
+        ).count()
+
+        # Vendor's own revenue is their payout (amount minus platform
+        # commission), not the gross payment amount.
+        revenue = Payment.objects.filter(
+            engagement__agent=agent, status="completed",
+        ).aggregate(total=Sum("vendor_payout_lkr"))["total"] or 0
 
         reviews = Review.objects.filter(agent=agent).order_by("-created_at")
         avg_rating = reviews.aggregate(avg=django_models.Avg("rating"))["avg"] or 0
@@ -238,9 +250,9 @@ class VendorDashboardStatsView(APIView):
         return Response({
             "vendor_id": agent.id,
             "vendor_name": agent.name,
-            "total_bookings": confirmed_items.values("proposal_id").distinct().count(),
-            "pending_requests": pending_items.values("proposal_id").distinct().count(),
-            "total_revenue": float(sum(i.price_snapshot for i in confirmed_items)),
+            "total_bookings": booked_count,
+            "pending_requests": pending_count,
+            "total_revenue": float(revenue),
             "portfolio_images": PortfolioImage.objects.filter(agent=agent).count(),
             "average_rating": round(avg_rating, 1),
             "total_packages": ServicePackage.objects.filter(agent=agent).count(),
